@@ -223,6 +223,7 @@ button,input,select{font:inherit;color:inherit}
   <div class="gaped" id="gapEd">
     <div class="row">
       <input type="text" id="selText" placeholder="Текст выбранной реплики: введите его и нажмите на слово, которое нужно спрятать" aria-label="Текст выбранной реплики" style="flex:1;min-width:180px">
+      <button class="btn sm" id="asrOne" type="button" title="Заменить текст выбранной реплики распознанным заново, по её нынешним границам">Распознать заново</button>
       <button class="btn sm" id="gapTl" type="button">Пропуск на дорожке</button>
       <button class="btn sm" id="gapOff" type="button">Убрать пропуск</button>
       <label class="tlz" for="gapAns">Спрятано: <input type="text" id="gapAns" placeholder="слово-ответ" style="width:150px"></label>
@@ -242,7 +243,7 @@ button,input,select{font:inherit;color:inherit}
     <summary>Ввести текст всех реплик сразу</summary>
     <textarea id="bulkText" rows="6" placeholder="По одной реплике на строку, в том же порядке. Спрятанное слово можно взять в [скобки]." aria-label="Текст всех реплик, по одной на строку"></textarea>
     <div class="row"><button class="btn" id="bulkApply" type="button">Разложить по репликам</button><span class="note" id="bulkNote" style="margin:0"></span></div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="asrBtn" type="button">Распознать текст автоматически</button><span class="note" id="asrNote" style="margin:0">Распознаватель речи (tinyasr, открытая модель Telegram) работает на вашем компьютере и лежит в папке «контент/_речь». Интернет не нужен.</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="asrBtn" type="button">Распознать текст автоматически</button><button class="btn" id="asrAll" type="button" title="Заменить текст во всех репликах распознанным заново, по их нынешним границам">Распознать заново все реплики</button><span class="note" id="asrNote" style="margin:0">Распознаватель речи (tinyasr, открытая модель Telegram) работает на вашем компьютере и лежит в папке «контент/_речь». Интернет не нужен.</span></div>
   </details>
   </details>
 </section>
@@ -670,6 +671,7 @@ function renderSide(){
   $('sideNote').textContent='Нажмите на реплику, чтобы перейти к ней.'+(gs.length?' Звёздочка: реплика с пропуском. Угадано пропусков: '+ans.filter(q=>q.guess).length+' из '+gs.length+'.':'');
 }
 function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();
+  $('homeTop').hidden=!(name==='fin'||(name==='mark'&&segs.length&&curClip&&curClip.entry)); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна
   $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
@@ -1529,6 +1531,9 @@ function onFolder(){
 }
 /* Распознавание текста реплик: Whisper запускается прямо в браузере, звук никуда не отправляется. */
 let afterPick=null,asrW=null,asrBusy=false,asrFailed=false,asrMsg='';
+// asrForce: что перераспознать поверх уже введённого текста ('all' или одна реплика); asrCache: слова последнего распознанного ролика,
+// чтобы после сдвига границ текст раскладывался заново сразу, без повторного прослушивания.
+let asrForce=null,asrCache=null;
 // Распознаватель речи tinyasr (GPL-3.0, github.com/dkaraush/tinyasr): работает в отдельном потоке, файлы берёт из «контент/_речь».
 const ASR_WORKER=`let x,M=0;const mem=()=>new Uint8Array(x.memory.buffer);
 function str(p){if(!p)return null;const m=mem();let e=p;while(m[e])e++;return new TextDecoder().decode(m.slice(p,e))}
@@ -1544,10 +1549,13 @@ onmessage=ev=>{const m=ev.data;try{
     x.tinyasr_file_finish(f);drain();x.tinyasr_file_free(f);postMessage({type:'done',words})}
 }catch(e){postMessage({type:'error',text:String(e&&e.message||e)})}}`;
 async function recognize(f){
-  const note=$('asrNote'),say=t=>{note.textContent=t;asrMsg=t;const k=$('kara');if(!k.hidden&&k.className==='kara empty')k.textContent=t};
+  const force=asrForce;asrForce=null;
+  const note=$('asrNote'),say=t=>{note.textContent=t;asrMsg=t;const k=$('kara');if(!k.hidden&&k.className==='kara empty')k.textContent=t;if(force&&!$('mark').hidden)$('tlState').textContent=t};
   if(!f){asrFailed=true;say('В выбранной папке нет файлов этого ролика. Выберите папку «контент» из папки игры.');return}
-  if(asrBusy)return;asrBusy=true;asrFailed=false;$('asrBtn').disabled=true;const mine=segs;
+  if(asrBusy)return;asrBusy=true;asrFailed=false;$('asrBtn').disabled=true;$('asrAll').disabled=true;$('asrOne').disabled=true;const mine=segs,clip=curClip;
   try{
+    let words=asrCache&&asrCache.clip===clip?asrCache.words:null;
+    if(!words){
     say('Читаю звук ролика, чтобы распознать текст…');
     const buf=await ac().decodeAudioData(await f.video.arrayBuffer());
     const off=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
@@ -1566,30 +1574,37 @@ async function recognize(f){
     }
     say('Распознаю текст…');
     // Ролик распознаётся целиком: так у модели есть контекст. Потом слова раскладываются по репликам по времени.
-    const words=await new Promise((res,rej)=>{const x=pcm.slice();asrW.onmessage=e=>{const d=e.data;if(d.type==='progress')say('Распознаю текст: '+Math.round(d.done*100)+'%');else if(d.type==='done')res(d.words);else rej(new Error(d.text))};asrW.postMessage({type:'file',langs:'ru',x},[x.buffer])});
+    words=await new Promise((res,rej)=>{const x=pcm.slice();asrW.onmessage=e=>{const d=e.data;if(d.type==='progress')say('Распознаю текст: '+Math.round(d.done*100)+'%');else if(d.type==='done')res(d.words);else rej(new Error(d.text))};asrW.postMessage({type:'file',langs:'ru',x},[x.buffer])});
     if(segs!==mine)return; // открыли другой ролик
+    asrCache={clip,words};
+    }
     window.__asrWords=words.length;let filled=0;
     for(const s of mine){
-      if(s.text)continue;
+      const redo=force==='all'||force===s;if(s.text&&!redo)continue;if(redo)s.text='';
       const t=words.filter(w=>{const m=(w.start+w.end)/2;return m>=s.a-.12&&m<=s.b+.12}).map(w=>String(w.text).trim()).filter(Boolean).join(' ').replace(/\s+([,.!?…:;])/g,'$1').trim();
       if(t){applyText(s,t);filled++}
     }
     if(segs!==mine)return;
+    if(force&&!$('mark').hidden){renderSegs();touch();say('Готово: текст распознан заново, реплик: '+filled+'. Если стало хуже, нажмите «Отменить».');return}
     save();if(!$('mark').hidden)renderSegs();
     say('Готово, заполнено реплик: '+filled+'. Проверьте текст: распознаватель ошибается, особенно в песнях и на шуме. Реплики с уже введённым текстом он не трогает.');
   }catch(e){
     asrFailed=true;const why=String(e&&e.message||e||'').replace(/\s+/g,' ').slice(0,160);
     say(why==='NOLIB'?'В папке «контент» нет папки «_речь» с распознавателем. Выберите папку «контент» из папки игры целиком.':'Не получилось распознать текст. Нужен свежий Chrome. Причина: '+(why||'неизвестна')+'.');
-  }finally{asrBusy=false;$('asrBtn').disabled=false;if(!busy&&!$('dub').hidden)drawWaves(0)}
+  }finally{asrBusy=false;$('asrBtn').disabled=false;$('asrAll').disabled=false;$('asrOne').disabled=false;if(!busy&&!$('dub').hidden)drawWaves(0)}
 }
 // Караоке включено, а текста нет: распознаём сами, как только есть доступ к файлам ролика.
 function autoText(){if(WEB||!karaoke||asrBusy||asrFailed||!curClip||!segs.length||segs.every(s=>s.text))return;const f=clipFiles();if(f)recognize(f)}
-function askText(){
+function askText(force){
+  asrForce=force&&typeof force!=='object'||force&&force.a!==undefined?force:null;
   if(WEB){$('asrNote').textContent='В версии по ссылке распознавания речи нет: текст вписывается заранее или вручную.';return}
   if(asrBusy)return;asrFailed=false;const f=clipFiles();if(f){recognize(f);return}
   afterPick=recognize;$('asrNote').textContent='Игре нужен доступ к файлу ролика: выберите папку «контент», она лежит рядом с игрой.';pickFolder();
 }
-$('asrBtn').addEventListener('click',askText);
+$('asrBtn').addEventListener('click',()=>askText());
+$('asrAll').addEventListener('click',()=>askText('all'));
+$('asrOne').addEventListener('click',()=>{const q=segs[sel];if(q)askText(q)});
+if(WEB){$('asrAll').hidden=true;$('asrOne').hidden=true}
 $('kara').addEventListener('click',()=>{if($('kara').className==='kara empty')askText()});
 /* Быстрая сборка: картинка берётся из файла ролика как есть (без перекодирования), звук сводится сразу целиком,
    и всё складывается в MP4. Занимает секунды. С маской кадры перерисовываются и кодируются заново, это дольше, но всё равно
