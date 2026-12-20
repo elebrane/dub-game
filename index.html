@@ -746,6 +746,19 @@ function renderGapEd(){
   $('gapOff').disabled=!q.gap||busy;$('gapTl').disabled=busy;$('gapTl').textContent=q.gap?'Пропуск: поставить на бегунок':'Пропуск на дорожке';
   $('gapInfo').textContent=q.gap?'Пропуск '+q.gap.a.toFixed(2)+' – '+q.gap.b.toFixed(2)+' с. '+(w.length?'Нажмите на слово или потяните заштрихованный участок.':'Потяните заштрихованный участок на дорожке.'):(w.length?'Нажмите на слово, которое нужно спрятать.':'Пропуска нет.');
 }
+/* Обработка голоса игрока под сцену. Задаётся в настройках ролика полем fx. Сейчас есть один вид:
+   "pa" — голос как из микрофона на площади: срезаны низы и верхи, подчёркнута середина, лёгкое эхо с двумя-тремя повторами.
+   Действует на прослушивание дубля, премьеру и сохранённое видео; на оценку совпадения не влияет. */
+function fxIn(ctx,dest){
+  const kind=curClip&&curClip.entry&&curClip.entry.fx;if(kind!=='pa')return dest;
+  const bq=(type,f,q,g)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;if(g)n.gain.value=g;return n};
+  const inp=ctx.createGain(),hp=bq('highpass',230,.7),pk=bq('peaking',2300,1,5),lp=bq('lowpass',5200,.7),dry=ctx.createGain();
+  const dl=ctx.createDelay(1),fb=ctx.createGain(),dark=bq('lowpass',2800,.7),wet=ctx.createGain();
+  dry.gain.value=.95;dl.delayTime.value=.14;fb.gain.value=.3;wet.gain.value=.3;
+  inp.connect(hp);hp.connect(pk);pk.connect(lp);lp.connect(dry);dry.connect(dest);
+  lp.connect(dl);dl.connect(dark);dark.connect(fb);fb.connect(dl);dark.connect(wet);wet.connect(dest);
+  return inp;
+}
 function dropTakes(){segs.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);s.url=null;s.score=null;s.renv=null;s.guess=null;s.au=null;s.pre=0;s.post=0;s.gain=1})}
 
 /* ---------- загрузка ---------- */
@@ -1159,7 +1172,7 @@ function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.freq
 function p90(a){if(!a||!a.length)return 0;const s=Array.from(a).sort((x,y)=>y-x),n=Math.max(1,Math.round(s.length*.15));let q=0;for(let i=0;i<n;i++)q+=s[i]*s[i];return Math.sqrt(q/n)}
 function takeAudio(s){
   if(s.au)return s.au;const au=new Audio(s.url);
-  try{const c=ac(),g=c.createGain();g.gain.value=s.gain||1;c.createMediaElementSource(au).connect(g);g.connect(c.destination)}catch(e){au.volume=Math.min(1,s.gain||1)}
+  try{const c=ac(),g=c.createGain();g.gain.value=s.gain||1;c.createMediaElementSource(au).connect(g);g.connect(fxIn(c,c.destination))}catch(e){au.volume=Math.min(1,s.gain||1)}
   return s.au=au;
 }
 function recordLine(){return guard(async()=>{
@@ -1626,7 +1639,7 @@ async function mixOffline(f){
   for(const s of segs){
     if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer())}catch(e){continue}
     gV.gain.setValueAtTime(0,s.a);gV.gain.setValueAtTime(1,s.b);if(gB){gB.gain.setValueAtTime(1,s.a);gB.gain.setValueAtTime(0,s.b)}
-    const p0=s.a-(s.pre||0),st=Math.max(0,p0),n=off.createBufferSource(),tg=off.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(off.destination);
+    const p0=s.a-(s.pre||0),st=Math.max(0,p0),n=off.createBufferSource(),tg=off.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(off,off.destination));
     n.start(st,st-p0,Math.max(.05,s.b-st+(s.post||0)));
   }
   return off.startRendering();
@@ -1709,7 +1722,7 @@ async function exportVideoSlow(f){
       const a=Math.max(ctx.currentTime,t0+s.a),b=t0+s.b;
       gV.gain.setValueAtTime(0,a);gV.gain.setValueAtTime(1,b);
       if(gB){gB.gain.setValueAtTime(1,a);gB.gain.setValueAtTime(0,b)}
-      const p0=t0+s.a-(s.pre||0),st=Math.max(ctx.currentTime,p0),n=ctx.createBufferSource(),tg=ctx.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(out);n.start(st,st-p0,Math.max(.05,b-st+(s.post||0)));
+      const p0=t0+s.a-(s.pre||0),st=Math.max(ctx.currentTime,p0),n=ctx.createBufferSource(),tg=ctx.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(ctx,out));n.start(st,st-p0,Math.max(.05,b-st+(s.post||0)));
     }
     await new Promise(res=>{ev.onended=res;const iv=setInterval(()=>{
       note.textContent='Собираю видео: '+fmt(ev.currentTime)+' из '+fmt(ev.duration)+'. Ролик проигрывается целиком, не закрывайте и не сворачивайте вкладку.';
