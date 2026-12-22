@@ -80,7 +80,7 @@ button,input,select{font:inherit;color:inherit}
         <button type="button" data-v="0" aria-pressed="false">Без пропусков: повторять за оригиналом</button><button type="button" data-v="1" aria-pressed="true">С пропусками: часть слов по памяти</button>
       </div></div>
     <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
-    <p class="note" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: значок с ползунками, затем «Изменить разметку реплик».</p>
+    <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: значок с ползунками, затем «Изменить разметку реплик».</p>
   </div>
 </section>
 
@@ -204,7 +204,7 @@ button,input,select{font:inherit;color:inherit}
 .bulk{margin:0 0 14px}.bulk summary{cursor:pointer;color:var(--gold-soft)}
 .bulk textarea{width:100%;margin:10px 0;background:var(--lacquer);border:1px solid #6b5230;border-radius:10px;padding:10px;color:var(--cream);font:inherit}
 .seg button{width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);background:transparent;cursor:pointer;color:var(--gold-soft)}
-.empty{padding:14px;border:1px dashed #6b5230;border-radius:10px;color:var(--muted)}
+.empty{grid-column:1/-1;padding:14px;border:1px dashed #6b5230;border-radius:10px;color:var(--muted)}
 </style>
 <section class="panel" id="mark">
   <div class="tlbar">
@@ -449,7 +449,9 @@ details.more{margin-top:8px}details.more>summary{cursor:pointer;color:var(--gold
   body.inwork .wrap{padding:6px 8px}
   .waves canvas{height:clamp(64px,13dvh,110px)}
   #dub .ctl{gap:8px}
-  #dub .ctl .btn{padding:10px 14px}
+  #dub .ctl .btn{padding:10px 9px;font-size:13px;white-space:nowrap}
+  #dub .ctl:not(#guessRow){gap:6px;flex-wrap:nowrap}
+  #dub .ctl .icon{width:40px;height:40px}
   .pc span{font-size:12px}
   .tlin{height:92px}
   .tlseg .hl,.tlseg .hr{width:14px}
@@ -787,6 +789,7 @@ function renderLib(){
   const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
   const list=DUB.clips.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
+  document.querySelector('.filters').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
@@ -849,7 +852,10 @@ async function openClip(o){
       if(mine!==clipKey)return;
       const mono=new Float32Array(buf.length);
       for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/buf.numberOfChannels}
-      env=envelope(mono,buf.sampleRate);lvl=loud(mono,buf.sampleRate);$('markNote').textContent=ready();
+      env=envelope(mono,buf.sampleRate);lvl=loud(mono,buf.sampleRate);
+      // Новый ролик размечается сам, без нажатия кнопки: остаётся проверить границы. «Отменить» возвращает пустую дорожку.
+      if(!segs.length){segs=detect(env);renderSegs();if(segs.length)touch()}else renderTL();
+      $('markNote').textContent=saved?ready():segs.length?'Найдено реплик: '+segs.length+'. Проверьте границы на дорожке и нажмите «К озвучке»':'Речь не нашлась. Поставьте бегунок в начало фразы и нажмите «+ Реплика»';
     }catch(err){
       $('markNote').textContent='Не получилось прочитать звук этого файла: автопоиск реплик и процент совпадения будут недоступны. Разметить вручную и записать дубляж можно. Попробуйте файл MP4 покороче.';
     }
@@ -894,7 +900,7 @@ $('addSeg').addEventListener('click',()=>{
 });
 $('bulkApply').addEventListener('click',()=>{
   const lines=$('bulkText').value.split(/\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;
-  segs.forEach((s,i)=>{if(lines[i]!=null){s.text=lines[i];s.kc=null}});touch();renderSegs();
+  segs.forEach((s,i)=>{if(lines[i]!=null&&lines[i]!==(s.text||'')){applyText(s,lines[i]);dropTake(s)}});touch();renderSegs();
   $('bulkNote').textContent=lines.length===segs.length?'Готово: текст разложен по '+segs.length+' репликам.':'Строк '+lines.length+', реплик '+segs.length+'. Проверьте, что всё на своих местах.';
 });
 $('toDub').addEventListener('click',()=>{v.pause();cur=0;panel('dub');renderDub()});
@@ -1135,7 +1141,7 @@ function karaText(s){
 function drawKara(frac){
   const box=$('kara'),s=segs[cur];if(!karaoke||!s){box.hidden=true;return}
   box.hidden=false;const t=karaText(s);
-  if(!t){box.className='kara empty';delete box.dataset.t;box.textContent=(asrBusy||asrFailed)&&asrMsg?asrMsg:'Текст ещё не распознан. Нажмите сюда и выберите папку «контент»: дальше игра будет распознавать текст сама.';return}
+  if(!t){box.className='kara empty';delete box.dataset.t;box.textContent=(asrBusy||asrFailed)&&asrMsg?asrMsg:WEB?'Для этой реплики текста нет. Его можно ввести в редакторе реплик.':'Текст ещё не распознан. Нажмите сюда и выберите папку «контент»: дальше игра будет распознавать текст сама.';return}
   box.className='kara';const w=t.split(/\s+/);
   if(box.dataset.t!==t){box.dataset.t=t;box.textContent='';w.forEach(x=>box.append(el('span',null,x),' '))}
   // Подсветка идёт по речи, а не по часам: на паузах оригинала она стоит.
@@ -1543,7 +1549,7 @@ function onFolder(){
   autoText();
   if(f){$('dlPickRow').hidden=true;exportVideo(f)}else askFolder('В выбранной папке нет файлов этого ролика. Выберите папку «контент» из папки игры.');
 }
-/* Распознавание текста реплик: Whisper запускается прямо в браузере, звук никуда не отправляется. */
+/* Распознавание текста реплик работает прямо в браузере, звук никуда не отправляется. */
 let afterPick=null,asrW=null,asrBusy=false,asrFailed=false,asrMsg='';
 // asrForce: что перераспознать поверх уже введённого текста ('all' или одна реплика); asrCache: слова последнего распознанного ролика,
 // чтобы после сдвига границ текст раскладывался заново сразу, без повторного прослушивания.
@@ -1618,7 +1624,7 @@ function askText(force){
 $('asrBtn').addEventListener('click',()=>askText());
 $('asrAll').addEventListener('click',()=>askText('all'));
 $('asrOne').addEventListener('click',()=>{const q=segs[sel];if(q)askText(q)});
-if(WEB){$('asrAll').hidden=true;$('asrOne').hidden=true}
+if(WEB){for(const id of['asrBtn','asrAll','asrOne','asrNote'])$(id).hidden=true;$('karaHint').textContent='В роликах картотеки текст уже вписан. Для своего ролика его можно ввести в редакторе реплик.'}
 $('kara').addEventListener('click',()=>{if($('kara').className==='kara empty')askText()});
 /* Быстрая сборка: картинка берётся из файла ролика как есть (без перекодирования), звук сводится сразу целиком,
    и всё складывается в MP4. Занимает секунды. С маской кадры перерисовываются и кодируются заново, это дольше, но всё равно
