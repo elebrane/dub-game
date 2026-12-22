@@ -81,6 +81,8 @@ button,input,select{font:inherit;color:inherit}
       </div></div>
     <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
     <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: карандаш, затем «Изменить разметку реплик».</p>
+    <div><label class="row"><input type="checkbox" id="camOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Записывать видео с камеры: вы в кружке внизу слева, во время записи и в готовом ролике</label>
+      <p class="note" id="camNote" style="margin:6px 0 0" hidden></p></div>
     <div id="kidsRow"><label class="row"><input type="checkbox" id="kidsOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Детский фильтр: скрыть ролики 18+ (секс, мат, насилие)</label>
       <p class="note" id="kidsNote" style="margin:6px 0 0" hidden></p></div>
   </div>
@@ -150,6 +152,7 @@ button,input,select{font:inherit;color:inherit}
 .flag.rec{background:var(--cinnabar);border-color:#e8604c;color:#fff}
 .stage #maskImg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;background:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.stage #camCv{inset:auto;z-index:2;pointer-events:none;background:none;border-radius:50%;transition:bottom .25s}
 .masked{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-bottom:12px}
 .masked canvas{border-radius:12px;border:1px solid #6b5230;touch-action:none;cursor:grab;max-width:100%}
 .masked .side{display:flex;flex-direction:column;gap:10px;max-width:300px}
@@ -179,6 +182,7 @@ button,input,select{font:inherit;color:inherit}
   <video id="clip" playsinline preload="auto"></video>
   <div class="flag" id="flag" hidden></div>
   <canvas id="maskImg" hidden></canvas>
+  <canvas id="camCv" hidden></canvas>
   <div class="gapcard" id="gapCard" hidden><b id="gapBig"></b><small id="gapSmall"></small></div>
   <div class="pc" id="finBar">
     <button class="pb" id="finPlay" type="button" aria-label="Пуск или пауза"><svg id="icoPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg><svg id="icoPause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
@@ -685,7 +689,7 @@ function renderSide(){
 }
 function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();
   $('homeTop').hidden=!(name==='fin'||(name==='mark'&&segs.length&&curClip&&curClip.entry)); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна
-  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;
+  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
 function key(){return clipKey}
@@ -1131,6 +1135,63 @@ async function micOn(){
   }catch(err){stream=null;micState(true);return false}
 }
 function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;micState()}
+/* ---------- видео с камеры: кружок внизу слева ---------- */
+// Камера пишется отдельно от голоса, но стартует вместе с ним, поэтому у кадра и звука один запас (s.pre).
+// Камера включена только на экране озвучки. Записи живут в памяти страницы и никуда не отправляются.
+let camOn=false,camStream=null,camWait=null,camMine=null,camRec=false;try{camOn=localStorage.getItem('dub:cam')==='1'}catch(e){}
+const camLive=document.createElement('video');camLive.muted=camLive.playsInline=true;
+function camStop(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;camLive.srcObject=null}
+const camWanted=()=>camOn&&curPanel==='dub'&&!$('work').hidden;
+function camStart(){
+  if(camStream&&camStream.active)return Promise.resolve(true);
+  return camWait=camWait||(async()=>{
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+      camStream=st;camLive.srcObject=st;await camLive.play().catch(()=>{});$('camNote').hidden=true;return true;
+    }catch(e){$('camNote').hidden=false;$('camNote').textContent='Камера недоступна. Разрешите доступ к ней в браузере или проверьте, не занята ли она другой программой. Голос запишется и без неё.';return false}
+    finally{camWait=null}})();
+}
+function camSync(){if(!camWanted()){camMine=null;camStop();return}camStart().then(()=>{if(!camWanted())camStop()})}
+$('camOn').checked=camOn;
+$('camOn').addEventListener('change',async e=>{
+  camOn=e.target.checked;if(camOn&&!await camStart()){camOn=false;e.target.checked=false}
+  try{localStorage.setItem('dub:cam',camOn?'1':'0')}catch(err){}camSync();
+});
+// Видео относится к конкретной записи голоса: если голос стёрт или переписан, старый кружок не показываем.
+const camTake=s=>camOn&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
+// Чей кружок виден в момент t: сначала тот, кто говорит, затем хвост прошлой реплики или запас перед следующей.
+function camAt(t){const q=segs.filter(camTake);return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
+function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob)}return c.el}
+function camFollow(s,t,playing){ // ведём запись камеры вслед за роликом
+  const e=camEl(s);if(!e)return null;const want=Math.max(0,t-s.a+(s.pre||0)),off=Math.abs(e.currentTime-want);
+  if(playing){if(e.paused&&!e.ended){if(off>.05)e.currentTime=want;e.play().catch(()=>{})}else if(off>.25&&!e.seeking)e.currentTime=want}
+  else{if(!e.paused)e.pause();if(off>.05&&!e.seeking)e.currentTime=want}
+  return e.readyState>=2?e:null;
+}
+function camPause(but){for(const s of segs)if(s.cam&&s.cam.el&&s!==but&&!s.cam.el.paused)s.cam.el.pause()}
+const camSize=(w,h)=>Math.min(w,h)*.3;
+function drawCam(x,put,iw,ih,cx,cy,d,o){
+  const n=Math.min(iw,ih),lw=Math.max(2,d*.025),r=d/2;if(!n)return;
+  x.save();x.beginPath();x.arc(cx,cy,r-lw/2,0,Math.PI*2);x.save();x.clip();if(o&&o.mirror){x.translate(cx*2,0);x.scale(-1,1)}
+  put(x,(iw-n)/2,(ih-n)/2,n,n,cx-r,cy-r,d,d);x.restore();x.lineWidth=lw;x.strokeStyle=o&&o.rec?'#e5351f':'#f5ead8';x.stroke();x.restore();
+}
+const putEl=e=>(x,...a)=>x.drawImage(e,...a);
+// Кружок в готовом файле: те же место и размер, что и на экране.
+function camFrame(x,put,iw,ih,W,H){const d=camSize(W,H),p=Math.min(W,H)*.04;drawCam(x,put,iw,ih,p+d/2,H-p-d/2,d)}
+(function camTick(){
+  requestAnimationFrame(camTick);const c=$('camCv');if($('work').hidden)return;if(exporting){c.hidden=true;return}
+  let e=null,who=null,live=false;const t=v.currentTime;
+  if(camOn&&v.videoWidth){
+    if(curPanel==='fin'&&fin.mode==='dub'){who=camAt(t);if(who)e=camFollow(who,t,!v.paused&&!v.ended)}
+    else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if(camStream&&camLive.readyState>=2){e=camLive;live=true}}
+  }
+  camPause(who);if(!e||!e.videoWidth){if(!who||!camTake(who))c.hidden=true;return}
+  const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
+  const d=Math.round(Math.max(84,camSize(dw,dh))),p=Math.min(dw,dh)*.04,dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
+  if(c.width!==px)c.width=c.height=px;
+  const low=(H-dh)/2+p,css=c.style;css.width=css.height=d+'px';css.left=(W-dw)/2+p+'px';css.bottom=(st.classList.contains('idle')?low:Math.max(low,62))+'px';
+  const x=c.getContext('2d');x.clearRect(0,0,px,px);drawCam(x,putEl(e),e.videoWidth,e.videoHeight,px/2,px/2,px,{mirror:live,rec:live&&camRec});c.hidden=false;
+})();
 // Две дорожки: сверху громкость оригинала, снизу ваш голос. frac — где сейчас проигрывание (0..1).
 function lane(x,vals,y,h,w,frac,dim,bright,floor,hide){
   if(!vals||!vals.length)return;const n=vals.length,m=Math.max(peak(vals),floor||0)||1,bw=Math.max(1,w/n-.5);
@@ -1222,6 +1283,7 @@ function takeAudio(s){
 function recordLine(){return guard(async()=>{
   const s=segs[cur],len=s.b-s.a;ac();
   if(!await micOn()){$('dubStatus').textContent='Нет доступа к микрофону. Подробности в настройках.';$('setBox').hidden=false;return}
+  if(camOn)await camStart();
   const none=new Float32Array(0);
   $('dubStatus').textContent='Слушайте оригинал.';flag('Оригинал');
   const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;s.guess=null;$('guessRow').hidden=true;
@@ -1240,8 +1302,14 @@ function recordLine(){return guard(async()=>{
   try{rec=new MediaRecorder(stream)}catch(e){$('dubStatus').textContent='Браузер не смог начать запись.';return}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   const stopped=new Promise(r=>rec.onstop=r);
+  let vrec=null,vStopped=null;const vChunks=[];
+  if(camOn&&camStream&&camStream.active)try{
+    const m=['video/webm;codecs=vp8','video/webm','video/mp4'].find(q=>MediaRecorder.isTypeSupported(q));
+    vrec=new MediaRecorder(camStream,Object.assign({videoBitsPerSecond:1.5e6},m?{mimeType:m}:{}));vrec.ondataavailable=e=>{if(e.data.size)vChunks.push(e.data)};vStopped=new Promise(r=>vrec.onstop=r);
+  }catch(e){vrec=null}
+  const vStop=async()=>{camRec=false;if(vrec&&vrec.state!=='inactive'){vrec.stop();await vStopped}};
   // Запись включаем с запасом до начала реплики, иначе первые звуки съедаются. Запас запоминаем (pre), чтобы дубль встал точно на место.
-  const PRE=.8;let recWall=0,pre=0;const startRec=()=>{if(!recWall){try{rec.start()}catch(e){}recWall=performance.now()}};
+  const PRE=.8;let recWall=0,pre=0;const startRec=()=>{if(!recWall){try{rec.start()}catch(e){}if(vrec)try{vrec.start();camRec=true}catch(e){vrec=null}recWall=performance.now()}};
   let lead2=Math.min(COUNT+GO,s.a-(cur>0?segs[cur-1].b:0),s.a);if(!(lead2>=.3))lead2=0;const from2=s.a-lead2,hold=COUNT+GO-lead2;
   await seek(from2);
   for(const t0=performance.now();;){const dt=(performance.now()-t0)/1000;if(dt>=hold)break;const left=lead2+hold-dt;cueFor(left);if(left<=PRE)startRec();await wait(40)}
@@ -1258,11 +1326,13 @@ function recordLine(){return guard(async()=>{
   bgOn=null;gapCard();
   // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного.
   const TAIL=1;$('dubStatus').textContent='Договаривайте, запись ещё идёт…';await wait(TAIL*1000);
-  if(rec.state==='inactive'){if(!ok)$('dubStatus').textContent='Не удалось запустить ролик.';return}
-  rec.stop();await stopped;
+  if(rec.state==='inactive'){await vStop();if(!ok)$('dubStatus').textContent='Не удалось запустить ролик.';return}
+  rec.stop();await Promise.all([stopped,vStop()]);
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
   s.url=URL.createObjectURL(blob);s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=TAIL;
+  if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
+  s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
     const buf=await actx.decodeAudioData(await blob.arrayBuffer());
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
@@ -1285,8 +1355,8 @@ function recordLine(){return guard(async()=>{
 $('dubGo').addEventListener('click',recordLine);
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
-  s.au=null;const au=takeAudio(s);bgOn=()=>true;
-  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play().catch(()=>{}),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();drawWaves(0);
+  s.au=null;const au=takeAudio(s);bgOn=()=>true;camMine=s;
+  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play().catch(()=>{}),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
 }));
 function setGuess(y){const s=segs[cur];if(!s||!s.url)return;s.guess=y;renderDub()}
 $('guessYes').addEventListener('click',()=>setGuess(true));
@@ -1306,7 +1376,7 @@ function renderResume(){
 function goHome(){
   if(busy||exporting)return;finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
-  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=true;$('work').hidden=true;$('load').hidden=false;renderResume();window.scrollTo(0,0);
+  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=true;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
@@ -1341,8 +1411,8 @@ function renderFin(){
 const fin={mode:'dub',on:false};let exporting=false,curClip=null,libFiles=null;
 const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 function setMode(m){fin.mode=m;$('modeDub').setAttribute('aria-pressed',String(m==='dub'));$('modeOrig').setAttribute('aria-pressed',String(m==='orig'))}
-function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(s.au)s.au.pause()});bgTick(0,false);v.muted=false}
-function finStart(){v.pause();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(s.au)s.au.pause()});camPause(null);bgTick(0,false);v.muted=false}
+function finStart(){v.pause();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(camEl);$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
   const t=v.currentTime,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended;
@@ -1698,8 +1768,8 @@ async function exportFast(f,note){
   const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
   const acodec=await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192e3})?'aac':'opus';
   const aSrc=new MB.AudioBufferSource({codec:acodec,bitrate:192e3}),dur=mixed.duration;
-  const withMask=!!(face&&maskPic);let feed;
-  if(!withMask){
+  const withMask=!!(face&&maskPic),withCam=segs.some(camTake);let feed;
+  if(!withMask&&!withCam){
     if(!output.format.getSupportedVideoCodecs().includes(vt.codec))throw new Error('кодек видео '+vt.codec);
     const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc);
     const sink=new MB.EncodedPacketSink(vt),cfg=await vt.getDecoderConfig();
@@ -1707,9 +1777,23 @@ async function exportFast(f,note){
   }else{
     const sc=Math.min(1,1280/vt.displayWidth),w=Math.round(vt.displayWidth*sc/2)*2,h=Math.round(vt.displayHeight*sc/2)*2,cv=new OffscreenCanvas(w,h),cx=cv.getContext('2d');
     const vSrc=new MB.CanvasSource(cv,{codec:'avc',bitrate:5e6});output.addVideoTrack(vSrc);
+    // Записи камеры читаем подряд, рядом с кадрами ролика: для каждой реплики держим текущий и следующий кадр.
+    const cams=new Map(),camGet=async(s,want)=>{
+      let q=cams.get(s);
+      if(!q){const inp=new MB.Input({source:new MB.BlobSource(s.cam.blob),formats:MB.ALL_FORMATS}),tr=await inp.getPrimaryVideoTrack();q={it:tr?new MB.VideoSampleSink(tr).samples():null,cur:null,next:null,t0:null};cams.set(s,q)}
+      while(q.it){
+        if(!q.next){const n=await q.it.next();if(n.done){q.it=null;break}q.next=n.value;if(q.t0===null)q.t0=q.next.timestamp}
+        if(q.cur&&q.next.timestamp-q.t0>want)break;
+        if(q.cur)q.cur.close();q.cur=q.next;q.next=null;
+      }
+      return q.cur;
+    };
     feed=async()=>{let n=0;for await(const smp of new MB.VideoSampleSink(vt).samples()){
-      smp.draw(cx,0,0,w,h);drawFace(cx,faceAt(smp.timestamp),0,0,w,h);await vSrc.add(smp.timestamp,smp.duration);
-      if(++n%15===0)note.textContent='Собираю видео с маской: '+Math.min(99,Math.round(smp.timestamp/dur*100))+'%';smp.close()}vSrc.close()};
+      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp),0,0,w,h);
+      const s=withCam?camAt(smp.timestamp):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
+      if(c)camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);
+      await vSrc.add(smp.timestamp,smp.duration);
+      if(++n%15===0)note.textContent=(withMask?'Собираю видео с маской: ':'Собираю видео с камерой: ')+Math.min(99,Math.round(smp.timestamp/dur*100))+'%';smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
   }
   output.addAudioTrack(aSrc);await output.start();
   await Promise.all([feed(),(async()=>{await aSrc.add(mixed);aSrc.close()})()]);
@@ -1717,7 +1801,7 @@ async function exportFast(f,note){
   const blob=new Blob([output.target.buffer],{type:'video/mp4'});
   const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=String(curClip&&curClip.title||'Дубляж').replace(/[\\/:*?"<>|]/g,'')+' — мой дубляж.mp4';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);
-  window.__lastExport={size:blob.size,type:blob.type,name:a.download,fast:true,audio:acodec,mask:withMask,sec:Math.round((performance.now()-t0)/100)/10};
+  window.__lastExport={size:blob.size,type:blob.type,name:a.download,fast:true,audio:acodec,mask:withMask,cam:withCam,sec:Math.round((performance.now()-t0)/100)/10};
   note.textContent='Готово: файл «'+a.download+'» сохранён в загрузки.'+(acodec==='opus'?' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.':'');
 }
 async function exportVideo(f){
@@ -1748,11 +1832,11 @@ async function exportVideoSlow(f){
     const bufs=[];
     for(const s of segs){if(!s.url)continue;try{bufs.push([s,await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer())])}catch(e){}}
     let vTracks=ev.captureStream().getVideoTracks();
-    if(face&&maskPic){ // с маской кадр собираем на холсте: видео плюс фото поверх лица
+    if(face&&maskPic||segs.some(camTake)){ // с маской или камерой кадр собираем на холсте: видео, фото поверх лица, кружок
       cv=document.createElement('canvas');const sc=Math.min(1,1280/ev.videoWidth);cv.width=Math.round(ev.videoWidth*sc/2)*2;cv.height=Math.round(ev.videoHeight*sc/2)*2;ev.after(cv);
       const cx=cv.getContext('2d'),draw=()=>{
-        cx.drawImage(ev,0,0,cv.width,cv.height);const f=faceAt(ev.currentTime);
-        drawFace(cx,f,0,0,cv.width,cv.height);
+        cx.drawImage(ev,0,0,cv.width,cv.height);if(face&&maskPic)drawFace(cx,faceAt(ev.currentTime),0,0,cv.width,cv.height);
+        const s=camAt(ev.currentTime),e=s&&camFollow(s,ev.currentTime,!ev.paused&&!ev.ended);camPause(s);if(e)camFrame(cx,putEl(e),e.videoWidth,e.videoHeight,cv.width,cv.height);
         craf=requestAnimationFrame(draw)};
       draw();vTracks=cv.captureStream(30).getVideoTracks();
     }
@@ -1783,7 +1867,7 @@ async function exportVideoSlow(f){
     note.textContent=err&&err.message==='capture'?'Этот браузер не умеет записывать видео со страницы. Откройте игру в Chrome.':'Не получилось собрать видео. Попробуйте ещё раз в свежем Chrome.';
   }finally{
     if(rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}
-    cancelAnimationFrame(craf);if(cv)cv.remove();
+    cancelAnimationFrame(craf);camPause(null);if(cv)cv.remove();
     if(ev){ev.pause();ev.remove()}if(eb)eb.pause();urls.forEach(u=>URL.revokeObjectURL(u));
     exporting=false;lock(false);$('finSeek').disabled=false;
     if(wasOn&&!$('fin').hidden){fin.on=true;requestAnimationFrame(finTick)}
