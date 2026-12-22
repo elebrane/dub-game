@@ -81,7 +81,7 @@ button,input,select{font:inherit;color:inherit}
       </div></div>
     <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
     <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: карандаш, затем «Изменить разметку реплик».</p>
-    <div><label class="row"><input type="checkbox" id="camOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Записывать видео с камеры: вы в кружке внизу слева, во время записи и в готовом ролике</label>
+    <div><label class="row"><input type="checkbox" id="camOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Записывать видео с камеры: вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</label>
       <p class="note" id="camNote" style="margin:6px 0 0" hidden></p></div>
     <div id="kidsRow"><label class="row"><input type="checkbox" id="kidsOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Детский фильтр: скрыть ролики 18+ (секс, мат, насилие)</label>
       <p class="note" id="kidsNote" style="margin:6px 0 0" hidden></p></div>
@@ -152,7 +152,18 @@ button,input,select{font:inherit;color:inherit}
 .flag.rec{background:var(--cinnabar);border-color:#e8604c;color:#fff}
 .stage #maskImg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none;background:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.stage #camCv{inset:auto;z-index:2;pointer-events:none;background:none;border-radius:50%;transition:bottom .25s}
+.stage #camCv{inset:auto;z-index:2;background:none;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s}
+.stage #camCv:hover{box-shadow:0 0 0 3px rgba(245,234,216,.35)}
+.stage #camCv.auto{transition:top .25s,box-shadow .15s}
+.stage #camCv.edge{cursor:nwse-resize}
+.stage #camCv.held{cursor:grabbing;box-shadow:0 0 0 4px rgba(245,234,216,.5),0 12px 34px rgba(0,0,0,.55)}
+.stage #camCv.held.edge{cursor:nwse-resize}
+#camGrip{position:absolute;z-index:2;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;touch-action:none;cursor:nwse-resize;display:grid;place-items:center;transition:opacity .25s}
+#camGrip[hidden]{display:none}
+#camGrip::before{content:"";width:12px;height:12px;border-radius:50%;background:#f5ead8;box-shadow:0 0 0 2px rgba(14,12,11,.7);transition:transform .15s}
+#camGrip:hover::before,.held+#camGrip::before{transform:scale(1.4)}
+#camGrip.auto{transition:opacity .25s,top .25s}
+.stage.idle #camGrip{opacity:0}
 .masked{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-bottom:12px}
 .masked canvas{border-radius:12px;border:1px solid #6b5230;touch-action:none;cursor:grab;max-width:100%}
 .masked .side{display:flex;flex-direction:column;gap:10px;max-width:300px}
@@ -182,7 +193,8 @@ button,input,select{font:inherit;color:inherit}
   <video id="clip" playsinline preload="auto"></video>
   <div class="flag" id="flag" hidden></div>
   <canvas id="maskImg" hidden></canvas>
-  <canvas id="camCv" hidden></canvas>
+  <canvas id="camCv" title="Тяните кружок, чтобы передвинуть, за край, чтобы изменить размер. Двойной щелчок вернёт на место" hidden></canvas>
+  <div id="camGrip" aria-hidden="true" hidden></div>
   <div class="gapcard" id="gapCard" hidden><b id="gapBig"></b><small id="gapSmall"></small></div>
   <div class="pc" id="finBar">
     <button class="pb" id="finPlay" type="button" aria-label="Пуск или пауза"><svg id="icoPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg><svg id="icoPause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
@@ -1169,7 +1181,14 @@ function camFollow(s,t,playing){ // ведём запись камеры всл�
   return e.readyState>=2?e:null;
 }
 function camPause(but){for(const s of segs)if(s.cam&&s.cam.el&&s!==but&&!s.cam.el.paused)s.cam.el.pause()}
-const camSize=(w,h)=>Math.min(w,h)*.3;
+// Место кружка: центр в долях ширины и высоты картинки, диаметр в долях её меньшей стороны. null: стандартное место, внизу слева.
+const stageEl=$('stage');let camPos=null;try{const q=JSON.parse(localStorage.getItem('dub:campos')||'null');if(q&&[q.x,q.y,q.d].every(Number.isFinite))camPos=q}catch(e){}
+function camBox(W,H,min){
+  const m=Math.min(W,H),lim=(a,q,b)=>Math.max(a,Math.min(b,q));
+  if(!camPos){const d=Math.max(min||0,m*.3);return{d,cx:m*.04+d/2,cy:H-m*.04-d/2}}
+  const d=lim(m*.12,camPos.d*m,m);return{d,cx:lim(d/2,camPos.x*W,W-d/2),cy:lim(d/2,camPos.y*H,H-d/2)};
+}
+let camHeld=false,camView=null; // где кружок сейчас на экране: картинка ролика (ox, oy, w, h) и сам кружок
 function drawCam(x,put,iw,ih,cx,cy,d,o){
   const n=Math.min(iw,ih),lw=Math.max(2,d*.025),r=d/2;if(!n)return;
   x.save();x.beginPath();x.arc(cx,cy,r-lw/2,0,Math.PI*2);x.save();x.clip();if(o&&o.mirror){x.translate(cx*2,0);x.scale(-1,1)}
@@ -1177,21 +1196,48 @@ function drawCam(x,put,iw,ih,cx,cy,d,o){
 }
 const putEl=e=>(x,...a)=>x.drawImage(e,...a);
 // Кружок в готовом файле: те же место и размер, что и на экране.
-function camFrame(x,put,iw,ih,W,H){const d=camSize(W,H),p=Math.min(W,H)*.04;drawCam(x,put,iw,ih,p+d/2,H-p-d/2,d)}
+function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,q.cy,q.d)}
 (function camTick(){
-  requestAnimationFrame(camTick);const c=$('camCv');if($('work').hidden)return;if(exporting){c.hidden=true;return}
+  requestAnimationFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
   let e=null,who=null,live=false;const t=v.currentTime;
   if(camOn&&v.videoWidth){
     if(curPanel==='fin'&&fin.mode==='dub'){who=camAt(t);if(who)e=camFollow(who,t,!v.paused&&!v.ended)}
     else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if(camStream&&camLive.readyState>=2){e=camLive;live=true}}
   }
-  camPause(who);if(!e||!e.videoWidth){if(!who||!camTake(who))c.hidden=true;return}
+  camPause(who);const pic=!!(e&&e.videoWidth);
+  // Пока кружок держат, он не пропадает, даже если реплика закончилась: остаётся последний кадр.
+  if(!pic&&(!camHeld||c.hidden)){if(!who||!camTake(who))c.hidden=grip.hidden=true;return}
   const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
-  const d=Math.round(Math.max(84,camSize(dw,dh))),p=Math.min(dw,dh)*.04,dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
-  if(c.width!==px)c.width=c.height=px;
-  const low=(H-dh)/2+p,css=c.style;css.width=css.height=d+'px';css.left=(W-dw)/2+p+'px';css.bottom=(st.classList.contains('idle')?low:Math.max(low,62))+'px';
-  const x=c.getContext('2d');x.clearRect(0,0,px,px);drawCam(x,putEl(e),e.videoWidth,e.videoHeight,px/2,px/2,px,{mirror:live,rec:live&&camRec});c.hidden=false;
+  const ox=(W-dw)/2,oy=(H-dh)/2,q=camBox(dw,dh,84),d=Math.round(q.d),dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
+  // На стандартном месте кружок приподнимается, чтобы не закрывать кнопки плеера; выбранное игроком место не меняем.
+  let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.min(cy,H-62-d/2);
+  if(pic&&c.width!==px)c.width=c.height=px;
+  const css=c.style;css.width=css.height=d+'px';css.left=cx-d/2+'px';css.top=cy-d/2+'px';
+  grip.style.left=cx+d*.354+'px';grip.style.top=cy+d*.354+'px';grip.hidden=false;c.classList.toggle('auto',!camPos);grip.classList.toggle('auto',!camPos);
+  camView={ox,oy,w:dw,h:dh,cx,cy,d};
+  if(!pic)return;const x=c.getContext('2d');x.clearRect(0,0,px,px);drawCam(x,putEl(e),e.videoWidth,e.videoHeight,px/2,px/2,px,{mirror:live,rec:live&&camRec});c.hidden=false;
 })();
+// Кружок двигается мышью или пальцем; за край или точку на краю меняется размер. Место запоминается для всех роликов.
+{
+  let g=null;const c=$('camCv'),grip=$('camGrip'),at=e=>{const b=stageEl.getBoundingClientRect();return[e.clientX-b.left-stageEl.clientLeft,e.clientY-b.top-stageEl.clientTop]};
+  const onEdge=e=>{const[x,y]=at(e),q=camView;return!!q&&Math.hypot(x-q.cx,y-q.cy)>q.d/2-Math.max(12,q.d*.12)};
+  const set=(cx,cy,d)=>{const q=camView,m=Math.min(q.w,q.h);d=Math.max(m*.12,Math.min(m,d));
+    camPos={x:Math.max(d/2,Math.min(q.w-d/2,cx-q.ox))/q.w,y:Math.max(d/2,Math.min(q.h-d/2,cy-q.oy))/q.h,d:d/m}};
+  const down=e=>{
+    if(!camView||g||e.button)return;const[x,y]=at(e),q=camView;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
+    const size=e.currentTarget===grip||onEdge(e);g={id:e.pointerId,size,x,y,cx:q.cx,cy:q.cy,d:q.d,r:Math.hypot(x-q.cx,y-q.cy),moved:false};
+    camHeld=true;c.classList.add('held');c.classList.toggle('edge',size);
+  };
+  const move=e=>{
+    if(!g){if(e.currentTarget===c)c.classList.toggle('edge',onEdge(e));return}
+    if(e.pointerId!==g.id)return;const[x,y]=at(e);if(!g.moved&&Math.hypot(x-g.x,y-g.y)<3)return;g.moved=true;
+    if(g.size)set(g.cx,g.cy,g.d+2*(Math.hypot(x-g.cx,y-g.cy)-g.r));else set(g.cx+x-g.x,g.cy+y-g.y,g.d);
+  };
+  const up=e=>{if(!g||e.pointerId!==g.id)return;if(g.moved)try{localStorage.setItem('dub:campos',JSON.stringify(camPos))}catch(err){}g=null;camHeld=false;c.classList.remove('held','edge')};
+  for(const n of[c,grip]){n.addEventListener('pointerdown',down);n.addEventListener('pointermove',move);n.addEventListener('pointerup',up);n.addEventListener('pointercancel',up);
+    n.addEventListener('click',e=>e.stopPropagation()); // иначе щелчок запустит ролик
+    n.addEventListener('dblclick',e=>{e.stopPropagation();camPos=null;try{localStorage.removeItem('dub:campos')}catch(err){}})}
+}
 // Две дорожки: сверху громкость оригинала, снизу ваш голос. frac — где сейчас проигрывание (0..1).
 function lane(x,vals,y,h,w,frac,dim,bright,floor,hide){
   if(!vals||!vals.length)return;const n=vals.length,m=Math.max(peak(vals),floor||0)||1,bw=Math.max(1,w/n-.5);
@@ -1438,7 +1484,7 @@ $('finFull').addEventListener('click',()=>{const w=$('stageWrap');if(document.fu
 $('modeDub').addEventListener('click',()=>setMode('dub'));
 $('modeOrig').addEventListener('click',()=>setMode('orig'));
 // Кнопки плеера прячутся, пока ролик идёт и мышь не двигается; на паузе они видны всегда.
-const stageEl=$('stage');let idleT=0;
+let idleT=0;
 function poke(){stageEl.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!v.paused||busy)stageEl.classList.add('idle')},2600)}
 for(const ev of['pointermove','pointerdown','focusin'])stageEl.addEventListener(ev,poke);
 stageEl.addEventListener('click',e=>{if(e.target.closest('.pc'))return;if(!busy&&!exporting)$('finPlay').click();poke()});
