@@ -786,7 +786,7 @@ function renderLib(){
   const box=$('lib');box.textContent='';
   const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
-  const list=DUB.clips.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.year].join(' ').toLowerCase().includes(q)));
+  const list=DUB.clips.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
@@ -795,7 +795,8 @@ function renderLib(){
     b.append(shot);if(c.kind)b.append(el('span','kind',c.kind));
     b.append(el('span','t',c.title),el('span','sc',c.scene||''));
     if(c.role){const r=el('span','role','Вы озвучиваете: ');r.append(el('b',null,c.role));b.append(r);if(c.actor)b.append(el('span','meta',c.actor))}
-    b.append(el('span','meta',[c.year,'реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
+    if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
+    b.append(el('span','meta',['реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
     if(srcOf(c))b.append(el('span','meta src',srcOf(c)));
     b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):''),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
