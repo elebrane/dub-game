@@ -80,7 +80,9 @@ button,input,select{font:inherit;color:inherit}
         <button type="button" data-v="0" aria-pressed="false">Без пропусков: повторять за оригиналом</button><button type="button" data-v="1" aria-pressed="true">С пропусками: часть слов по памяти</button>
       </div></div>
     <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
-    <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: значок с ползунками, затем «Изменить разметку реплик».</p>
+    <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: карандаш, затем «Изменить разметку реплик».</p>
+    <div id="kidsRow"><label class="row"><input type="checkbox" id="kidsOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Детский фильтр: скрыть ролики 18+ (секс, мат, насилие)</label>
+      <p class="note" id="kidsNote" style="margin:6px 0 0" hidden></p></div>
   </div>
 </section>
 
@@ -264,6 +266,10 @@ button,input,select{font:inherit;color:inherit}
 .kara span.on{color:var(--gold)}
 .kara.empty{cursor:pointer;font-family:var(--body);font-size:14px}
 .ctl{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+label.row{flex-wrap:nowrap}label.row input{flex:none}
+.metaed{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.metaed label:not(.row){display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:14px}
+.metaed input[type=text]{background:var(--lacquer);border:1px solid var(--line,#6b5230);border-radius:10px;padding:10px 12px;color:var(--cream);font:inherit;font-size:16px;min-width:0;width:100%}
 .setbox{margin-top:14px;padding:14px;border:1px dashed #6b5230;border-radius:12px}
 .status{font-family:var(--head);font-size:24px;color:var(--gold-soft);margin:10px 0 14px;min-height:36px}
 </style>
@@ -274,7 +280,7 @@ button,input,select{font:inherit;color:inherit}
       <div class="pct" id="linePct" hidden></div>
     </div>
     <button class="btn sm" id="sideBtn" type="button" aria-expanded="false" aria-controls="side">Подробности</button>
-    <button class="icon" id="setBtn" type="button" aria-label="Настройки" title="Настройки" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
+    <button class="icon" id="setBtn" type="button" aria-label="Редактировать ролик" title="Редактировать" aria-expanded="false" aria-controls="setBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
   </div>
   <div class="waves">
     <canvas id="waves"></canvas>
@@ -294,7 +300,12 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <div class="setbox" id="setBox" hidden>
     <button class="icon xclose" type="button" data-close="setBox" aria-label="Закрыть">×</button>
-    <h2 style="font-size:22px;margin-bottom:12px">Настройки ролика</h2>
+    <h2 style="font-size:22px;margin-bottom:12px">Редактировать ролик</h2>
+    <div class="metaed">
+      <label>Название <input type="text" id="metaTitle" maxlength="120" autocomplete="off"></label>
+      <label id="metaSceneRow">Сцена <input type="text" id="metaScene" maxlength="120" autocomplete="off"></label>
+      <label class="row" id="metaAdultRow"><input type="checkbox" id="metaAdult" style="width:20px;height:20px;accent-color:var(--cinnabar)"> 18+: скрывать, когда включён детский фильтр</label>
+    </div>
     <div class="row" id="maskRow" hidden style="margin-bottom:12px">
       <button class="btn" id="maskBtn" type="button">Маска: прикрепить своё фото</button>
       <button class="btn" id="maskOff" type="button" hidden>Убрать маску</button>
@@ -776,6 +787,12 @@ const BASE='контент/';
 const WEB=/^https?:$/.test(location.protocol);
 let hard=true;try{hard=localStorage.getItem('dub:hard')!=='0'}catch(e){}
 const filt={q:'',origin:'',music:''};
+// Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
+let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
+const clipLabel=c=>c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
+const metaKey=c=>'dub:meta:'+c.id;
+// Правки названия и пометки 18+ из этого браузера: лежат здесь, пока их не удалось записать в файл ролика.
+function metaLoad(){for(const c of DUB.clips)try{const m=JSON.parse(localStorage.getItem(metaKey(c))||'null');if(m&&typeof m==='object'){c._meta=m;Object.assign(c,m)}}catch(e){}}
 function tabs(id,value,onPick){const g=$(id),set=v=>[...g.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));set(value);
   g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);onPick(b.dataset.v)})}
 // Название и год уже стоят в карточке, поэтому отдельной строкой показывается только то, чего там нет:
@@ -788,7 +805,9 @@ function renderLib(){
   const box=$('lib');box.textContent='';
   const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
-  const list=DUB.clips.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
+  const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
+  $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
+  const list=all.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   document.querySelector('.filters').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
@@ -801,20 +820,22 @@ function renderLib(){
     if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
     b.append(el('span','meta',['реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
     if(srcOf(c))b.append(el('span','meta src',srcOf(c)));
-    b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):''),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
+    b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:clipLabel(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
   });
   renderLib.seen=1;
 }
 tabs('fOrigin','',v=>{filt.origin=v;renderLib()});
 tabs('fMusic','',v=>{filt.music=v;renderLib()});
+$('kidsOn').checked=kids;
+$('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
 tabs('fLevel',hard?'1':'0',v=>{hard=v==='1';try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(e){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('setBox').hidden=true;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
 (function loadLib(){
   let left=DUB.folders.length;if(!left){renderLib();return}
-  const done=()=>{if(--left<=0){const order=DUB.folders;DUB.clips.sort((x,y)=>order.indexOf(x.id)-order.indexOf(y.id));renderLib()}};
+  const done=()=>{if(--left<=0){const order=DUB.folders;DUB.clips.sort((x,y)=>order.indexOf(x.id)-order.indexOf(y.id));metaLoad();renderLib()}};
   DUB.folders.forEach(f=>{const sc=document.createElement('script');sc.src=BASE+f+'/settings.js';sc.onload=sc.onerror=done;document.head.append(sc)});
 })();
 $('clipFile').addEventListener('change',e=>{
@@ -1171,7 +1192,23 @@ $('karaOn').addEventListener('change',e=>{karaoke=e.target.checked;try{localStor
   if(karaoke&&curClip&&segs.length&&!segs.every(s=>s.text)){if(clipFiles())autoText();else if(curClip.entry)askText()}});
 $('sideBtn').addEventListener('click',()=>{sideOpen=!sideOpen;sideShow();requestAnimationFrame(()=>{if(!busy)drawWaves(0)})});
 $('sideClose').addEventListener('click',()=>{sideOpen=false;sideShow();requestAnimationFrame(()=>{if(!busy)drawWaves(0)})});
-$('setBtn').addEventListener('click',()=>{const b=$('setBox');b.hidden=!b.hidden;$('setBtn').setAttribute('aria-expanded',String(!b.hidden));maskButtons()});
+// Название, сцена и пометка 18+ правятся под карандашом и сохраняются сразу.
+function metaFill(){
+  const c=curClip&&curClip.entry;$('metaTitle').value=c?c.title:curClip?curClip.title:'';$('metaScene').value=c&&c.scene||'';
+  $('metaSceneRow').hidden=$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
+}
+function metaSave(m){
+  const c=curClip&&curClip.entry;
+  if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;$('clipName').textContent=m.title}return}
+  Object.assign(c,m);c._meta=Object.assign({},c._meta,m);try{localStorage.setItem(metaKey(c),JSON.stringify(c._meta))}catch(e){}
+  curClip.title=c.title+(c.scene?' — '+c.scene:'');$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
+  renderLib();if(libDir)fileSave(c,segs);
+}
+$('metaTitle').addEventListener('change',e=>{const t=e.target.value.trim();if(t)metaSave({title:t});else metaFill()});
+$('metaScene').addEventListener('change',e=>metaSave({scene:e.target.value.trim()}));
+$('metaAdult').addEventListener('change',e=>metaSave({adult:e.target.checked}));
+for(const i of['metaTitle','metaScene'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('setBtn').addEventListener('click',()=>{const b=$('setBox');b.hidden=!b.hidden;metaFill();$('setBtn').setAttribute('aria-expanded',String(!b.hidden));maskButtons()});
 $('micBtn').addEventListener('click',async()=>{if(stream)micOff();else await micOn()});
 function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.09);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1)}catch(e){}}
 // Громкость дубля подгоняем под оригинал: сравниваем громкие места реплики в оригинале и в записи.
@@ -1261,9 +1298,9 @@ $('dubNext').addEventListener('click',()=>{
 });
 // Домой уходим без потерь: реплики с записями остаются в памяти страницы, и ролик можно открыть снова с того же места.
 const kept=new Map();let lastOpen=null;
-function closeModals(){let was=false;for(const id of['topSet','setBox'])if(!$(id).hidden){$(id).hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');$('setBtn').setAttribute('aria-expanded','false');return was}
+function closeModals(){let was=false;if($('setBox').contains(document.activeElement))document.activeElement.blur();for(const id of['topSet','setBox'])if(!$(id).hidden){$(id).hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');$('setBtn').setAttribute('aria-expanded','false');return was}
 function renderResume(){
-  const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k;
+  const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k||(kids&&lastOpen.entry&&lastOpen.entry.adult!==false);
   if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?lastOpen.entry.title:String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
 }
 function goHome(){
@@ -1509,13 +1546,15 @@ const plain=q=>{const o={a:q.a,b:q.b};if(q.gap)o.gap={a:q.gap.a,b:q.gap.b};if(q.
 function fileSave(c,list){
   return fileQ=fileQ.then(async()=>{
     if(!libDir)return false;
-    const next=list.map(plain);if(JSON.stringify(next)===JSON.stringify((c.segs||[]).map(plain)))return true;
+    const next=list.map(plain),same=JSON.stringify(next)===JSON.stringify((c.segs||[]).map(plain)),meta=c._meta;if(same&&!meta)return true;
     const dir=await libDir.getDirectoryHandle(c.id),fh=await dir.getFileHandle('settings.js'),txt=await(await fh.getFile()).text();
     const i=txt.indexOf('DUB.add('),j=txt.lastIndexOf(')');if(i<0||j<i)throw new Error('settings.js');
-    const d=JSON.parse(txt.slice(i+8,j)),big={};d.segs=next;d.rev=(d.rev||0)+1;
+    const d=JSON.parse(txt.slice(i+8,j)),big={};if(meta)Object.assign(d,meta);if(!same){d.segs=next;d.rev=(d.rev||0)+1}
     for(const k of['env','lvl','face'])if(d[k]!==undefined){big[k]=d[k];d[k]='@@'+k+'@@'}
     let body=JSON.stringify(d,null,1);for(const k in big)body=body.replace('"@@'+k+'@@"',()=>JSON.stringify(big[k]));
     const w=await fh.createWritable();await w.write(txt.slice(0,i)+'DUB.add('+body+');\n');await w.close();
+    if(meta&&c._meta===meta){delete c._meta;try{localStorage.removeItem(metaKey(c))}catch(e){}}
+    if(same)return true;
     // Файл стал главным: запоминаем его новую версию и переносим под неё то, что хранит браузер.
     const oldKey='dub:'+c.id+':r'+(c.rev||0);c.segs=next;c.rev=d.rev;const nk='dub:'+c.id+':r'+c.rev;
     if(kept.has(oldKey)){kept.set(nk,kept.get(oldKey));kept.delete(oldKey)}
@@ -1533,7 +1572,7 @@ function fileSaveSoon(){
 function syncAll(){
   for(const c of (window.DUB&&DUB.clips)||[]){
     if(curClip&&curClip.entry===c)continue;
-    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,q.map(seg))}catch(e){}
+    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,q.map(seg));else if(c._meta)fileSave(c,(c.segs||[]).map(seg))}catch(e){}
   }
   fileSaveSoon();
 }
