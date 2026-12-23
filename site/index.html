@@ -10,18 +10,32 @@
 <style>
 :root{--bg:#0e0c0b;--ink:#f7e9cf;--soft:#c9b08a;--gold:#e2b04a;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Golos Text",system-ui,Arial,sans-serif}
+html{overflow-x:hidden}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:17px/1.5 "Golos Text",system-ui,Arial,sans-serif}
 main{max-width:880px;margin:0 auto;padding:40px 16px 56px}
 h1,h2{font-family:"Dela Gothic One","Golos Text",Arial,sans-serif;font-weight:400;margin:0;line-height:1.1}
 h1{font-size:clamp(28px,6vw,44px)}
 #sub{margin:8px 0 28px;color:var(--soft);font-size:19px}
 #games{display:grid;gap:16px;list-style:none;margin:0;padding:0}
-#games a{display:block;padding:clamp(22px,5vw,40px);border-radius:14px;color:#fff;text-decoration:none}
+#games a{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;padding:clamp(22px,5vw,40px);border-radius:14px;color:#fff;text-decoration:none}
+#games li{padding:20px 0}
 #games a:hover h2{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 #games a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-h2{font-size:clamp(32px,8vw,60px);overflow-wrap:anywhere}
+h2{font-size:clamp(32px,6.4vw,54px);overflow-wrap:anywhere}
 p{margin:14px 0 0;max-width:48ch}
-small{display:block;margin-top:12px;font-size:15px}
+.who{display:flex;align-items:center;gap:8px;margin-top:20px;font-size:22px;font-weight:600;line-height:1}
+.who svg{width:26px;height:26px;fill:currentColor}
+/* Кадр наклонён и выходит за края карточки: сверху, снизу и справа. */
+.shot{display:block;border:3px solid var(--ink);width:calc(100% + 64px);height:auto;margin:-64px -64px -64px 0;border-radius:14px;transform:rotate(4deg);box-shadow:0 14px 36px rgba(0,0,0,.5);transition:transform .25s}
+#games a:hover .shot{transform:rotate(2deg) scale(1.02)}
+@media (max-width:940px){.shot{width:calc(100% + 40px)}}
+@media (max-width:640px){
+  #games a{grid-template-columns:minmax(0,1fr);gap:26px}
+  h2{font-size:clamp(32px,11vw,54px)}
+  .shot{width:calc(100% + 30px);margin:0 -30px -44px 0;transform:rotate(3deg)}
+  #games li{padding:0 0 32px}
+}
+@media (prefers-reduced-motion:reduce){.shot{transition:none}}
 </style>
 </head>
 <body>
@@ -35,9 +49,16 @@ small{display:block;margin-top:12px;font-size:15px}
 <script>
 const list=document.getElementById('games');
 for(const g of GAMES){
-  const li=document.createElement('li'),a=document.createElement('a'),add=(t,s)=>{if(!s)return;const e=document.createElement(t);e.textContent=s;a.append(e)};
-  a.href=encodeURIComponent(g.folder)+'/';a.style.background=g.color||'#5a4424';
-  add('h2',g.title);add('p',g.text);add('small',g.players);li.append(a);list.append(li);
+  const li=document.createElement('li'),a=document.createElement('a'),box=document.createElement('div');
+  const add=(t,s)=>{const e=document.createElement(t);e.textContent=s;box.append(e);return e};
+  a.href=encodeURIComponent(g.folder)+'/';a.style.background=g.color||'#5a4424';a.append(box);
+  add('h2',g.title);if(g.text)add('p',g.text);
+  if(g.players){
+    const w=add('div','');w.className='who';w.setAttribute('role','img');w.setAttribute('aria-label','Игроков: '+g.players);
+    w.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><path d="M3 22c0-5.5 3.8-9 9-9s9 3.5 9 9z"/></svg>';w.append(g.players);
+  }
+  if(g.shot){const i=new Image();i.className='shot';i.alt='';i.width=1100;i.height=908;i.src=g.shot;a.append(i)}
+  li.append(a);list.append(li);
 }
 </script>
 </body>
