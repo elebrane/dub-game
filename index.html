@@ -981,7 +981,7 @@ function setBg(src,name,blob){
 const BASE='контент/';
 // Версия по ссылке (сайт): файлы роликов лежат на том же сайте, папку выбирать не нужно; распознавания речи и записи правок в папку в ней нет.
 const WEB=/^https?:$/.test(location.protocol);
-let hard=true;try{hard=localStorage.getItem('dub:hard')!=='0'}catch(e){}
+let hard=false;try{hard=localStorage.getItem('dub:hard')==='1'}catch(e){}
 const filt={q:'',cat:''};
 // Раздел ролика: один на ролик, он же подпись на карточке. Считается из settings.js: kind «Мем», origin и год (советское: по 1991-й включительно).
 const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное']];
