@@ -353,7 +353,6 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   </div>
   <p class="kara" id="kara" hidden></p>
   <p class="status" id="dubStatus"></p>
-  <div class="marks" id="marks" hidden></div>
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="btn red" id="dubGo" type="button">● Записать</button>
@@ -409,13 +408,6 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
 <!-- ============ ПРЕМЬЕРА ============ -->
 <style>
 .total{text-align:center}
-.marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;margin:4px 0 8px;font-size:15px;color:var(--muted)}
-.marks[hidden]{display:none}
-.marks div{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:baseline;text-align:left}
-.marks strong{color:var(--cream);font-variant-numeric:tabular-nums}
-.marks i{grid-column:1/-1;height:6px;border-radius:999px;background:var(--lacquer-3);overflow:hidden}
-.marks b{display:block;height:100%;background:var(--cinnabar)}
-#finMarks{max-width:460px;margin:10px auto}
 .total .big{font-family:var(--display);font-size:clamp(64px,16vw,120px);line-height:1;color:var(--gold);text-shadow:0 3px 0 #6b4a12;font-variant-numeric:tabular-nums}
 .total .rank{font-family:var(--head);font-size:28px;color:var(--gold-soft)}
 .lines{display:flex;flex-direction:column;gap:6px;margin:16px 0}
@@ -429,9 +421,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <div class="total">
     <div class="big" id="totalPct"></div>
     <div class="rank" id="rank"></div>
-    <div class="marks" id="finMarks" hidden></div>
     <p class="note" id="finSrc" hidden></p>
-    <p class="note" id="finNote">Время 50%, интонация 30%, энергия 20%. Слова и тембр игра не оценивает.</p>
   </div>
   <div class="lines" id="lines"></div>
   <div class="row center">
@@ -765,10 +755,10 @@ const blur=(a,w)=>a.map((_,i)=>mean(a.slice(Math.max(0,i-w),i+w+1)));
 const curve=(x,...p)=>{for(let i=2;i<p.length;i+=2)if(x<p[i])return Math.max(p[1],p[i-1]+(p[i+1]-p[i-1])*(x-p[i-2])/(p[i]-p[i-2]));return p[p.length-1]};
 /* R — приметы голоса героя во всём ролике, [a,b) — реплика в секундах, gap — спрятанное место, его не оцениваем.
    K — приметы записи, pre — сколько секунд записано до начала реплики.
-   Итог: score = время 50% + интонация 30% + энергия 20%, каждая 0..100, и подсказка tip.
+   Итог: score = время 50% + интонация 30% + энергия 20%, каждая 0..100. Игроку показываем только score.
    Числа в curve подобраны по пробным записям: старательный дубль чужим голосом около 70–85, посторонняя речь 20–40, тишина 0. */
 function judge(R,a,b,gap,K,pre){
-  const P=50,A=Math.round(a*VHZ),n=Math.min(R.e.length,Math.round(b*VHZ))-A,pr=Math.round(pre*VHZ),none={score:0,t:0,i:0,e:0,tip:'Голоса почти не слышно. Проверьте микрофон или говорите громче.'};
+  const P=50,A=Math.round(a*VHZ),n=Math.min(R.e.length,Math.round(b*VHZ))-A,pr=Math.round(pre*VHZ),none={score:0,t:0,i:0,e:0};
   if(n<15)return null;
   const g0=gap?gap.a*VHZ-A-6:1e9,g1=gap?gap.b*VHZ-A+6:-1e9,use=i=>i<g0||i>=g1,I=[...Array(n).keys()].filter(use);if(I.length<15)return null;
   const re=Array.from(R.e.subarray(A,A+n)),rp=Array.from(R.p.subarray(A,A+n)),ke=[],kp=[]; // ke, kp: запись с запасом в секунду с обеих сторон
@@ -804,22 +794,7 @@ function judge(R,a,b,gap,K,pre){
   const ex=q1.map(v=>v-m1),ey=q2.map(v=>v-m2),qe=curve(sd(ex),.7,.2,2,.6),ee=mean(ex.map((v,i)=>Math.abs(v-ey[i])));
   const E=curve(F,.4,.2,.9,1)*(qe*curve(corr(ex,ey),.2,0,.6,.35,.85,.8,.97,1)+(1-qe)*curve(-ee,-4,0,-2.2,.35,-1.1,.85,-.3,1));
   const t=Math.round(100*T),i=N===null?null:Math.round(100*N),e=Math.round(100*E),score=Math.round(i===null?(t*5+e*2)/7:t*.5+i*.3+e*.2);
-  // Подсказка: одна, самая полезная.
-  const run=(m,from,to,s)=>{for(let k=from;k!==to;k+=s)if(m[k]&&m[k+s]&&m[k+2*s])return k;return null},sec=f=>(Math.abs(f)/VHZ).toFixed(1).replace('.',',')+' с';
-  const r0=run(ra,0,n,1),r1=run(ra,n-1,-1,-1),k0=run(ka,P-15,P+n,1),k1=run(ka,P+n+40,P,-1);let tip='';
-  const d0=r0===null||k0===null||r0>=g0?0:k0-P-r0,d1=r1===null||k1===null||r1<g1?0:k1-P-r1,third=Math.max(1,Math.floor(ex.length/3)),dif=mean(ey.slice(-third))-mean(ex.slice(-third))-mean(ey.slice(0,third))+mean(ex.slice(0,third));
-  const lowT=t<85,wi=i===null?0:(100-i)*.3,we=(100-e)*.2;
-  if(d0>15&&lowT)tip='Начали поздно, примерно на '+sec(d0)+'.';
-  else if(d0<-15&&lowT)tip='Начали рано, примерно на '+sec(d0)+'.';
-  else if(d1<-20&&lowT)tip='Закончили раньше героя, примерно на '+sec(d1)+'.';
-  else if(d1>20&&lowT)tip='Договорили позже героя, примерно на '+sec(d1)+'.';
-  else if(rec<.8)tip='Местами герой ещё говорит, а вы уже молчите.';
-  else if(quiet>=12&&kept/quiet<.5)tip='Герой делает паузу, а вы говорите без остановки.';
-  else if(score>=85)tip='Отличное попадание!';
-  else if((100-t)*.5>=Math.max(wi,we))tip='Послушайте ритм: где герой ускоряется, а где тянет слова.';
-  else if(wi>=we)tip=x.length<10?'Говорите в полный голос: интонацию почти не слышно.':sd(cy)<sd(cx)*.6?'Играйте смелее: у героя голос сильнее ходит вверх и вниз.':sd(cy)>sd(cx)*1.8?'Спокойнее: у героя голос ровнее.':'Послушайте, где голос героя идёт вверх, а где вниз.';
-  else tip=dif>3?'К концу герой говорит тише, чем вы.':dif<-3?'К концу герой говорит громче, чем вы.':'Послушайте, какие слова герой выделяет громкостью.';
-  return{score,t,i,e,tip};
+  return{score,t,i,e};
 }
 /*END*/
 
@@ -865,7 +840,7 @@ function edUndo(){
   if(!undo.length||busy)return;const snap=undo.pop(),old=segs;
   segs=JSON.parse(snap).map(seg);
   // записи остаются у тех реплик, чьи границы после отмены те же
-  segs.forEach(q=>{const o=old.find(x=>x.url&&x.a===q.a&&x.b===q.b);if(o){for(const k of['url','score','sub','tip','renv','guess','pre','post','gain'])q[k]=o[k];o.url=null}});
+  segs.forEach(q=>{const o=old.find(x=>x.url&&x.a===q.a&&x.b===q.b);if(o){for(const k of['url','score','renv','guess','pre','post','gain'])q[k]=o[k];o.url=null}});
   old.forEach(o=>{if(o.url)URL.revokeObjectURL(o.url)});
   lastSnap=snap;dirty=true;if(cur>=segs.length)cur=Math.max(0,segs.length-1);renderSegs();edUI('Изменение отменено');
 }
@@ -1461,11 +1436,6 @@ function drawKara(frac){
     if(s.kc.length)p=s.kc[Math.min(s.kc.length-1,Math.floor(frac*s.kc.length))]}
   const n=frac>0?Math.floor(p*w.length+.001):-1;[...box.children].forEach((sp,i)=>sp.classList.toggle('on',i<=n));
 }
-// Три оценки: время, интонация, энергия. У старых записей и у шёпота чего-то может не быть.
-function marks(id,q){
-  const box=$(id);box.textContent='';box.hidden=!q;if(!q)return;
-  for(const [n,x] of[['Время',q.t],['Интонация',q.i],['Энергия',q.e]]){if(x==null)continue;const d=el('div'),m=el('i'),b=el('b');b.style.width=x+'%';m.append(b);d.append(el('span',null,n),el('strong',null,String(x)),m);box.append(d)}
-}
 function renderDub(){
   const s=segs[cur],last=cur===segs.length-1;
   const g=gapOf(s);
@@ -1478,8 +1448,7 @@ function renderDub(){
   if(s.score!=null){$('linePct').textContent=s.score+'%';$('linePct').append(el('small',null,'совпадение'))}
   const ans=s.answer?'В оригинале: «'+s.answer+'». ':'';
   $('dubStatus').textContent=!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
-    :g&&s.guess==null?ans+'Угадали?':g?ans+(s.guess?'Пропуск угадан. ':'Пропуск не угадан. ')+(s.tip||''):s.tip||'Записано. Послушайте себя, перепишите или идите дальше.';
-  marks('marks',s.url&&s.score!=null?s.sub:null);
+    :g&&s.guess==null?ans+'Угадали?':g?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):s.score===0?'Голоса почти не слышно. Проверьте микрофон.':'Записано. Послушайте себя, перепишите или идите дальше.';
   $('prog').style.width='0';syncButtons();drawWaves(0);renderSide();
 }
 $('karaOn').checked=karaoke;
@@ -1567,7 +1536,7 @@ function recordLine(){return guard(async()=>{
   rec.stop();await Promise.all([stopped,vStop()]);
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
-  s.url=URL.createObjectURL(blob);s.score=null;s.sub=null;s.tip='';s.renv=live;s.au=null;s.pre=pre;s.post=TAIL;
+  s.url=URL.createObjectURL(blob);s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=TAIL;
   if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
   s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
@@ -1576,7 +1545,7 @@ function recordLine(){return guard(async()=>{
     s.gain=1;if(lvl){const tk=loud(buf.getChannelData(0),buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(pre*100))));if(o>0&&r>0)s.gain=Math.max(.1,Math.min(4,o/r))}
     if(heroJob){$('dubStatus').textContent='Считаю оценку…';await Promise.race([heroJob,wait(12000)])}
     const j=hero?judge(hero,s.a,s.b,g,voiceOf(monoOf(buf),buf.sampleRate),pre):env?judge(vFromEnv(env,100),s.a,s.b,g,vFromEnv(full,100),pre):null;
-    if(j){s.score=j.score;s.sub={t:j.t,i:j.i,e:j.e};s.tip=j.tip}
+    if(j){s.score=j.score;}
   }catch(e){}
   if(g){
     $('dubStatus').textContent='Проверка: слушаем, как было в оригинале.';flag('Оригинал');drawWaves(0);
@@ -1635,9 +1604,7 @@ function renderFin(){
     const t=Math.round(sc.reduce((a,b)=>a+b,0)/sc.length);
     $('totalPct').textContent=t+'%';
     $('rank').textContent=t>=85?'Народный артист дубляжа':t>=70?'Заслуженный голос':t>=50?'Мастер эпизода':'Голос из массовки';
-    $('finNote').hidden=false;const sb=segs.filter(s=>s.score!=null&&s.sub).map(s=>s.sub),av=k=>{const a=sb.map(q=>q[k]).filter(x=>x!=null);return a.length?Math.round(mean(a)):null};
-    marks('finMarks',sb.length===sc.length?{t:av('t'),i:av('i'),e:av('e')}:null);
-  }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';$('finNote').hidden=true;marks('finMarks',null)}
+  }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';}
   segs.forEach((s,i)=>{
     const l=el('div','ln');l.append(el('span',null,'Реплика '+(i+1)));
     const m=el('div','m'),b=el('i');b.style.width=(s.score??0)+'%';m.append(b);
@@ -2416,11 +2383,11 @@ function gotChunk(p,m){
   send(p,{t:'ack',k:m.k,n:u.got});if(u.got===u.size){delete party.up[p.id];u.done(u)}
 }
 function saveTake(R,i,k,lines,buf){
-  const sg=(R.segs||freshSegs(R.clip)).map(q=>seg(q)),num=(x,a,b,z)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):z,mark=x=>x==null?null:Math.round(num(x,0,100,0));let o=0;
+  const sg=(R.segs||freshSegs(R.clip)).map(q=>seg(q)),num=(x,a,b,z)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):z;let o=0;
   const cut=(n,t,re,z)=>{const b=n?new Blob([buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
   for(const x of lines){
     const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
-    Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess,sub:x.sub&&typeof x.sub==='object'?{t:mark(x.sub.t),i:mark(x.sub.i),e:mark(x.sub.e)}:null});if(c)q.cam={url:q.url,blob:c};
+    Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
   }
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
@@ -2434,7 +2401,7 @@ const studio={on:WEB&&location.hash==='#studio'&&parent!==window,key:'',sending:
 const studioSay=m=>parent.postMessage(Object.assign({dub:1},m),location.origin);
 async function studioDone(){
   if(studio.sending||busy)return;studio.sending=true;
-  try{const lines=[];for(let n=0;n<segs.length;n++){const s=segs[n];if(s.url)lines.push({n,pre:s.pre,post:s.post,gain:s.gain,score:s.score,sub:s.sub||null,guess:s.guess,audio:await(await fetch(s.url)).blob(),cam:s.cam&&s.cam.url===s.url?s.cam.blob:null})}
+  try{const lines=[];for(let n=0;n<segs.length;n++){const s=segs[n];if(s.url)lines.push({n,pre:s.pre,post:s.post,gain:s.gain,score:s.score,guess:s.guess,audio:await(await fetch(s.url)).blob(),cam:s.cam&&s.cam.url===s.url?s.cam.blob:null})}
     studioSay({t:'done',key:studio.key,lines})}finally{studio.sending=false}
 }
 if(studio.on){
