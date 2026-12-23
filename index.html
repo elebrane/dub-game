@@ -1158,16 +1158,20 @@ const WEB=/^https?:$/.test(location.protocol);
 let hard=false;try{hard=localStorage.getItem('dub:hard')==='1'}catch(e){}
 const filt={q:'',cat:''};
 // Раздел ролика: один на ролик, он же подпись на карточке. Считается из settings.js: kind «Мем», origin и год (советское: по 1991-й включительно).
-const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное']];
+const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное'],['Мультфильм','Мультфильмы']];
 const catOf=c=>c.kind==='Мем'?'Мем':c.origin==='foreign'?'Зарубежное':c.origin!=='ru'?'':parseInt(c.year)<=1991?'Советское':'Русское';
-// Кнопки только для разделов, где есть ролики; если раздел всего один, фильтровать нечего.
+// Мультфильмы: отдельный фильтр поверх разделов, мультфильм остаётся и в своём разделе («Шрек» и в зарубежном, и здесь).
+// Признак: kind «Мультфильм»; у «Шреков» в settings.js стоит «В дубляже», поэтому они названы здесь.
+const isToon=c=>c.kind==='Мультфильм'||/^shrek-/.test(c.id);
+const inCat=(c,v)=>v==='Мультфильм'?isToon(c):catOf(c)===v;
+// Кнопки только для разделов, где есть ролики; если каждый из них показал бы те же ролики, что и «Все», фильтровать нечего.
 function renderCats(all){
-  const box=$('fCat'),has=CATS.filter(([v])=>all.some(c=>catOf(c)===v));if(!has.some(([v])=>v===filt.cat))filt.cat='';
+  const box=$('fCat'),has=CATS.filter(([v])=>all.some(c=>inCat(c,v)));if(!has.some(([v])=>v===filt.cat))filt.cat='';
   // Кнопки пересоздаются, только если сменился набор разделов: иначе при нажатии обрывалась бы плавная подсветка.
   const want=[['','Все'],...has];if([...box.children].map(b=>b.dataset.v).join()!==want.map(([v])=>v).join()){box.textContent='';for(const [v,t] of want){const b=el('button',null,t);b.type='button';b.dataset.v=v;box.append(b)}}
   for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.v===filt.cat));
   $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
-  const few=has.length<2;$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
+  const few=has.every(([v])=>all.every(c=>inCat(c,v)));$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
 }
 // Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
 let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
@@ -1206,7 +1210,7 @@ function renderLib(){
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
   renderCats(all);
-  const list=all.filter(c=>(!filt.cat||catOf(c)===filt.cat)&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
+  const list=all.filter(c=>(!filt.cat||inCat(c,filt.cat))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
