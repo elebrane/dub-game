@@ -365,16 +365,16 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
     <button class="btn sm" id="sideBtn" type="button" aria-expanded="false" aria-controls="side">Подробности</button>
     <button class="icon" id="setBtn" type="button" aria-label="Редактировать ролик" title="Редактировать" aria-expanded="false" aria-controls="setBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
   </div>
-  <div class="waves">
+  <div class="wavrow" id="wavRow"><div class="waves">
     <canvas id="waves"></canvas>
     <span class="l1">Оригинал</span><span class="l2">Ваш голос</span>
-  </div>
+  </div></div>
   <p class="kara" id="kara" hidden></p>
   <p class="status" id="dubStatus"></p>
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="btn red" id="dubGo" type="button">● Записать</button>
-    <button class="btn" id="dubMine" type="button">▶ Моя запись</button>
+    <button class="btn red" id="dubGo" type="button" aria-label="Записать"><span class="tx">● Записать</span></button>
+    <button class="btn" id="dubMine" type="button" aria-label="Моя запись"><span class="tx">▶ Моя запись</span></button>
     <button class="icon go" id="dubNext" type="button" aria-label="Следующая реплика" title="Дальше"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="ctl" id="guessRow" hidden style="margin-top:14px">
@@ -747,6 +747,51 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   .pc{gap:4px}
   .pc .tabs button{padding:5px 7px;font-size:12px}
   .pc input[type=range]{min-width:30px}
+}
+/* Озвучка на телефоне: ролик занимает всё свободное место, три круглые кнопки размером с «Завершить звонок» прижаты к низу. Условие повторяет phoneMQ в скрипте. */
+@media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:74px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr) auto;gap:6px 10px}
+  body.inwork .wrap:has(>#work.dubmode){padding:4px 0 0}
+  #work.dubmode>.nowplaying{padding:0 12px}
+  #work.dubmode>#stageWrap{container-type:size;justify-content:center;align-items:center}
+  #work.dubmode .stage{flex:none;width:100%;height:100%;width:max(min(100cqw,250px),min(100cqw,100cqh*var(--ar,1.7778)));height:min(100cqh,100cqw/var(--ar,1.7778));max-height:100%;aspect-ratio:auto;border:0;border-radius:0}
+  #work.dubmode>#stageWrap:fullscreen .stage{width:100%;height:100%;aspect-ratio:auto}
+  #work.dubmode>#dub{background:none;border:0;border-radius:0;padding:0 12px max(20px,env(safe-area-inset-bottom));overflow:visible}
+  #dub .dubhead .mid{flex-wrap:nowrap;align-items:center;white-space:nowrap}
+  #work #dub h2{font-size:17px;margin:0;text-wrap:nowrap;white-space:nowrap}
+  #dub #linePct{font-size:24px}#dub #linePct small{display:none}
+  #work.dubmode .flag{left:auto;right:10px;top:10px}
+  #dub .wavrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+  #dub .waves{flex:1;min-width:0;margin:0}
+  #work.dubmode .waves canvas{height:clamp(50px,calc(23dvh - 80px),110px)}
+  #dub .waves span{font-size:10px}
+  #dub .kara{margin-top:6px;padding:6px 10px;font-size:clamp(17px,2.8dvh,23px);max-height:22dvh;overflow:auto}
+  #dub .kara.long{font-size:15px}
+  #dub .status{font-size:15px;text-align:center}
+  #dub .status.hint{display:none}
+  #work.dubmode #dub .ctl:not(#guessRow){justify-content:space-evenly;gap:0;padding-top:18px}
+  #dub #guessRow{order:1;margin-top:0!important}#dub .ctl:not(#guessRow){order:2}
+  #dub #guessRow .btn{padding:12px 22px;font-size:16px}
+  #dub .ctl:not(#guessRow) button{width:var(--rb);height:var(--rb);flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #dub .ctl:not(#guessRow) svg{width:34px;height:34px}
+  #dub .ctl #dubPrev{background:var(--lacquer-3)}
+  #dub .tx,#dub .gapw{display:none}
+  #dub>*{flex:none}#dub>.kara{flex:0 1 auto;min-height:36px}
+  #dubGo{border-radius:50%;padding:0;position:relative}
+  #dubGo.halt::before{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:5px;background:#fff}
+  #dubMine{flex:none;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;touch-action:manipulation}
+  #dubMine::before{content:"";width:16px;height:18px;margin-left:4px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+  #work.dubmode>#side{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:84dvh;border:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
+}
+@media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  body.inwork .mast:has(~.wrap>#work.dubmode){padding:2px 12px}
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:64px;grid-template-columns:minmax(0,1fr) clamp(250px,36vw,320px);grid-template-rows:minmax(0,1fr)}
+  #work.dubmode>.nowplaying{display:none}
+  #work.dubmode>#stageWrap{grid-column:1;grid-row:1}
+  #work.dubmode>#dub{grid-column:2;grid-row:1;padding-left:0;overflow:auto}
+  #work.dubmode #dub .ctl:not(#guessRow){margin-top:auto}
+  #dub .kara{max-height:26dvh}
 }
 </style>
 </main>
@@ -1199,8 +1244,12 @@ async function playRange(a,b,muted,onStart,onTick){
 async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
-function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;b.textContent='■ Стоп'}else{b.disabled=busy;goLabel()}}
-function goLabel(){const s=segs[cur];$('dubGo').textContent=s&&s.url?'● Переписать':'● Записать'}
+function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
+// На телефоне слов на кнопке не видно, только круг; для экранного диктора название остаётся в aria-label.
+function goFace(mark,name){const b=$('dubGo');b.firstElementChild.textContent=mark+' '+name;b.setAttribute('aria-label',name);b.classList.toggle('halt',mark==='■')}
+function goLabel(){const s=segs[cur];goFace('●',s&&s.url?'Переписать':'Записать')}
+// Строка под дорожкой. hint: подсказка, без которой можно обойтись, на телефоне она скрыта ради места. Ошибки и вопросы видны везде.
+function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
 function halt(){if(haltAt&&performance.now()-haltAt>400)stopFlag=true}
 function lock(on){document.querySelectorAll('#work button').forEach(b=>b.disabled=on);$('finFull').disabled=false;$('sideClose').disabled=false;$('finSeek').disabled=on;if(!on)syncButtons()}
 function syncButtons(){edUI();$('auto').disabled=!env;$('toDub').disabled=!segs.length;const s=segs[cur];if(s){$('dubNext').disabled=!s.url;$('dubPrev').disabled=cur===0}}
@@ -1464,7 +1513,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
   const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
   const ox=(W-dw)/2,oy=(H-dh)/2,q=camBox(dw,dh,84),d=Math.round(q.d),dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
   // На стандартном месте кружок приподнимается, чтобы не закрывать кнопки плеера; выбранное игроком место не меняем.
-  let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.min(cy,H-62-d/2);
+  let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.max(d/2+4,Math.min(cy,H-62-d/2));
   if(pic&&c.width!==px)c.width=c.height=px;
   const css=c.style;css.width=css.height=d+'px';css.left=cx-d/2+'px';css.top=cy-d/2+'px';
   grip.style.left=cx+d*.354+'px';grip.style.top=cy+d*.354+'px';grip.hidden=false;c.classList.toggle('auto',!camPos);grip.classList.toggle('auto',!camPos);
@@ -1526,7 +1575,7 @@ function drawKara(frac){
   const box=$('kara'),s=segs[cur];if(!karaShown()||!s){box.hidden=true;return}
   const t=karaText(s);box.hidden=!t&&WEB&&!segs.some(q=>q.text);if(box.hidden)return; // на сайте у своего видео текста нет, и предлагать нечего
   if(!t){box.className='kara empty';delete box.dataset.t;box.textContent=(asrBusy||asrFailed)&&asrMsg?asrMsg:WEB?'Для этой реплики текста нет. Его можно ввести в редакторе реплик.':'Текст ещё не распознан. Нажмите сюда и выберите папку «контент»: дальше игра будет распознавать текст сама.';return}
-  box.className='kara';const w=t.split(/\s+/);
+  box.className='kara'+(t.length>110?' long':'');const w=t.split(/\s+/);
   if(box.dataset.t!==t){box.dataset.t=t;box.textContent='';w.forEach(x=>box.append(el('span',null,x),' '))}
   // Подсветка идёт по речи, а не по часам: на паузах оригинала она стоит.
   let p=frac;
@@ -1534,11 +1583,12 @@ function drawKara(frac){
     if(!s.kc||s.kc.length!==e.length){const th=p90(e)*.25,c=new Float32Array(e.length);let q=0;for(let i=0;i<e.length;i++){if(e[i]>th)q++;c[i]=q}if(q)for(let i=0;i<c.length;i++)c[i]/=q;s.kc=c}
     if(s.kc.length)p=s.kc[Math.min(s.kc.length-1,Math.floor(frac*s.kc.length))]}
   const n=frac>0?Math.floor(p*w.length+.001):-1;[...box.children].forEach((sp,i)=>sp.classList.toggle('on',i<=n));
+  if(box.scrollHeight>box.clientHeight+2){const sp=box.children[Math.max(0,n)];if(sp)box.scrollTop=sp.offsetTop-box.offsetTop-box.clientHeight/2+sp.offsetHeight/2}
 }
 function renderDub(){
   const s=segs[cur],last=cur===segs.length-1;
   const g=gapOf(s);
-  $('dubTitle').textContent='Реплика '+(cur+1)+' из '+segs.length+(g?' · с пропуском':'');
+  $('dubTitle').replaceChildren(el('span','w','Реплика '),(cur+1)+' из '+segs.length,el('span','w gapw',g?' · с пропуском':''));
   $('guessRow').hidden=!(g&&gapOpen(s)&&s.guess==null);
   goLabel();
   $('dubMine').hidden=!s.url;
@@ -1546,9 +1596,10 @@ function renderDub(){
   $('linePct').hidden=s.score==null;
   if(s.score!=null){$('linePct').textContent=s.score+'%';$('linePct').append(el('small',null,'совпадение'))}
   const ans=s.answer?'В оригинале: «'+s.answer+'». ':'';
-  $('dubStatus').textContent=!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
+  dubSay(!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
     :g&&s.guess!=null?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):g&&gapOpen(s)?ans+'Угадали?':s.score===0?'Голоса почти не слышно. Проверьте микрофон.'
-    :g?'Записано. Можно переписать. Спрятанное слово покажем, когда пойдёте дальше.':'Записано. Послушайте себя, перепишите или идите дальше.';
+    :g?'Записано. Можно переписать. Спрятанное слово покажем, когда пойдёте дальше.':'Записано. Послушайте себя, перепишите или идите дальше.',
+    !(s.url&&(s.score===0||g&&(s.guess!=null||gapOpen(s)))));
   $('prog').style.width='0';syncButtons();drawWaves(0);renderSide();
 }
 $('karaOn').checked=karaoke;
@@ -1585,18 +1636,18 @@ function takeAudio(s){
 }
 function recordLine(){return guard(async()=>{
   const s=segs[cur],len=s.b-s.a;ac();
-  if(!await micOn()){$('dubStatus').textContent='Нет доступа к микрофону. Подробности в настройках.';$('setBox').hidden=false;return}
+  if(!await micOn()){dubSay('Нет доступа к микрофону. Подробности в настройках.');$('setBox').hidden=false;return}
   if(camOn&&!camBad&&!(camStream&&camStream.active)){
-    $('dubStatus').textContent='Разрешите камеру, чтобы попасть в кружок. Без неё запишется только голос.';
+    dubSay('Разрешите камеру, чтобы попасть в кружок. Без неё запишется только голос.');
     await Promise.race([camStart(),wait(camLate?0:15000).then(()=>{camLate=true})]); // запрос оставили без ответа: пишем голос, камера подключится к следующей реплике
   }
   const none=new Float32Array(0);
-  $('dubStatus').textContent='Слушайте оригинал.';flag('Оригинал');
+  dubSay('Слушайте оригинал.',true);flag('Оригинал');
   const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;$('guessRow').hidden=true;
   const was={guess:s.guess,shown:s.shown};s.guess=null;s.shown=false;let rec=null,stopped=null;
   // «Стоп» посреди реплики: обрывок не сохраняем, прежняя запись этой реплики остаётся.
   const drop=async()=>{stoppable(false);bgOn=null;gapCard();if(rec&&rec.state!=='inactive'){rec.stop();await stopped}await vStop();Object.assign(s,was);renderDub();
-    $('dubStatus').textContent=s.url?'Остановлено, прежняя запись на месте. Пробел начнёт заново.':'Остановлено. Нажмите «Записать» или пробел, чтобы начать заново.'};
+    dubSay(s.url?'Остановлено, прежняя запись на месте. Пробел начнёт заново.':'Остановлено. Нажмите «Записать» или пробел, чтобы начать заново.',true)};
   let vrec=null,vStopped=null;const vChunks=[],vStop=async()=>{camRec=false;if(vrec&&vrec.state!=='inactive'){vrec.stop();await vStopped}};
   stoppable(true);
   // Подводка: до трёх секунд перед репликой, чтобы слышать, на что отвечаете, и вступить вовремя.
@@ -1605,14 +1656,14 @@ function recordLine(){return guard(async()=>{
   await playRange(from,s.b,false,null,t=>{const q=inG(t);v.muted=q;gapCard(q?'Пропуск':'',q?'что здесь сказано?':'');drawWaves(Math.max(0,(t-s.a)/len),none)});
   if(stopFlag)return drop();
   bgOn=null;v.muted=false;gapCard();
-  $('dubStatus').textContent='Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.';flag('Приготовьтесь');drawWaves(0,none);
+  dubSay('Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.',true);flag('Приготовьтесь');drawWaves(0,none);
   // Отсчёт перед репликой всегда три секунды: цифры на экране и щелчки. После единицы идёт пауза GO,
   // чтобы успеть набрать воздух, и только потом начинается реплика. Если перед репликой в ролике нет трёх секунд, кадр стоит на месте.
   let lastCue=0;const cue=n=>{if(n!==lastCue){lastCue=n;gapCard(String(n),'до вашей реплики');beep(660)}};
   const COUNT=3,GO=.6,go=()=>{if(lastCue!=='go'){lastCue='go';gapCard('Говорите!','',true);beep(990)}};
   const cueFor=left=>{if(left>GO)cue(Math.min(COUNT,Math.max(1,Math.ceil(left-GO-.001))));else go()};
   const chunks=[];
-  try{rec=new MediaRecorder(stream)}catch(e){Object.assign(s,was);$('dubStatus').textContent='Браузер не смог начать запись.';return}
+  try{rec=new MediaRecorder(stream)}catch(e){Object.assign(s,was);dubSay('Браузер не смог начать запись.');return}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   stopped=new Promise(r=>rec.onstop=r);
   if(camOn&&camStream&&camStream.active)try{
@@ -1629,7 +1680,7 @@ function recordLine(){return guard(async()=>{
   bgOn=t=>t>=s.a;
   const ok=await playRange(from2,s.b,!lead2,null,t=>{
     if(t<s.a&&!started){if(s.a-t<=PRE)startRec();cueFor(s.a-t);drawWaves(0,none);return}
-    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);$('dubStatus').textContent='Говорите! Идёт запись.';flag('● Запись',true);go()}
+    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);dubSay('Говорите! Идёт запись.',true);flag('● Запись',true);go()}
     const fr=Math.max(0,Math.min(1,(t-s.a)/len)),i=Math.min(n-1,Math.floor(fr*n));
     analyser.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];q=Math.sqrt(q/abuf.length);
     for(let k=lastI;k<=i;k++)live[k]=Math.max(live[k],q);lastI=i;drawWaves(fr,live);
@@ -1638,10 +1689,10 @@ function recordLine(){return guard(async()=>{
   if(stopFlag)return drop();
   bgOn=null;gapCard();
   // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного. «Стоп» здесь значит «я договорил»: дубль сохраняем.
-  const TAIL=1,tail0=performance.now();let post=0;$('dubStatus').textContent='Договаривайте, запись ещё идёт…';
+  const TAIL=1,tail0=performance.now();let post=0;dubSay('Договаривайте, запись ещё идёт…',true);
   while(post<TAIL&&!stopFlag){await wait(40);post=(performance.now()-tail0)/1000}
   stoppable(false);
-  if(rec.state==='inactive'){await vStop();Object.assign(s,was);if(!ok)$('dubStatus').textContent='Не удалось запустить ролик.';return}
+  if(rec.state==='inactive'){await vStop();Object.assign(s,was);if(!ok)dubSay('Не удалось запустить ролик.');return}
   rec.stop();await Promise.all([stopped,vStop()]);
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
@@ -1652,7 +1703,7 @@ function recordLine(){return guard(async()=>{
     const buf=await actx.decodeAudioData(await blob.arrayBuffer());
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
     s.gain=1;if(lvl){const tk=loud(buf.getChannelData(0),buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(pre*100))));if(o>0&&r>0)s.gain=Math.max(.1,Math.min(4,o/r))}
-    if(heroJob){$('dubStatus').textContent='Считаю оценку…';await Promise.race([heroJob,wait(12000)])}
+    if(heroJob){dubSay('Считаю оценку…',true);await Promise.race([heroJob,wait(12000)])}
     const j=hero?judge(hero,s.a,s.b,g,voiceOf(monoOf(buf),buf.sampleRate),pre):env?judge(vFromEnv(env,100),s.a,s.b,g,vFromEnv(full,100),pre):null;
     if(j){s.score=j.score;}
   }catch(e){}
@@ -1661,10 +1712,15 @@ function recordLine(){return guard(async()=>{
 // Ответ на пропуск: как было в оригинале. Звучит не сразу после записи, а при переходе дальше, чтобы до этого можно было переписать.
 function reveal(){return guard(async()=>{
   const s=segs[cur],g=gapOf(s),inG=t=>t>=g.a&&t<g.b;stoppable(true);
-  $('dubStatus').textContent='Слушаем, как было в оригинале.';flag('Оригинал');drawWaves(0);
+  dubSay('Слушаем, как было в оригинале.',true);flag('Оригинал');drawWaves(0);
   await playRange(Math.max(s.a,g.a-1.5),s.b,false,null,t=>gapCard(inG(t)&&s.answer?'«'+s.answer+'»':'',inG(t)?'так в оригинале':''));
   gapCard();s.shown=true;stoppable(false);renderDub();
 })}
+// Телефон: внизу только три круглые кнопки, «Моя запись» встаёт справа от звуковой дорожки. Условие то же, что в стилях раскладки для телефона.
+const phoneMQ=matchMedia('(pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
+function phoneFit(){if(phoneMQ.matches)$('wavRow').append($('dubMine'));else $('dubGo').after($('dubMine'));if(!busy&&!$('dub').hidden)requestAnimationFrame(()=>drawWaves(0))}
+phoneMQ.addEventListener('change',phoneFit);phoneFit();
+v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)$('stage').style.setProperty('--ar',v.videoWidth/v.videoHeight)});
 $('dubGo').addEventListener('click',()=>{if(busy)halt();else recordLine()});
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
