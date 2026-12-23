@@ -1992,7 +1992,7 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    а показ идёт на экране хозяина, который он транслирует в Discord.
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только в режиме net и только тем двоим, кто их озвучивает. */
-const ROOM_URL='https://elebrane.github.io/dub-game/room.html',MINP=3,MAXP=10;
+const ROOM_URL='https://partyv.ru/dublyash/room.html',MINP=3,MAXP=10;
 const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,mode:'net',copied:false,up:{},own:[]};try{if(localStorage.getItem('dub:party')==='room')party.mode='room'}catch(e){}
 const isNet=()=>party.mode==='net';
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;

@@ -8,7 +8,7 @@ const game=path.join(out,'dublyash');fs.mkdirSync(game,{recursive:true});
 for(const f of ['index.html','games.js'])fs.copyFileSync(path.join(here,f),path.join(out,f));
 const swap=(s,a,b,n)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(`«${a}»: найдено ${k}, ожидалось ${n}`);return s.replaceAll(a,()=>b)};
 let g=fs.readFileSync(path.join(repo,'index.html'),'utf8'),r=fs.readFileSync(path.join(repo,'room.html'),'utf8');
-g=swap(g,"ROOM_URL='https://elebrane.github.io/dub-game/room.html'","ROOM_URL=new URL('room.html',location.href).href",1);
+g=swap(g,"ROOM_URL='https://partyv.ru/dublyash/room.html'","ROOM_URL=new URL('room.html',location.href).href",1);
 g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
