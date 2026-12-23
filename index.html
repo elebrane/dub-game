@@ -1226,7 +1226,7 @@ $('toDub').addEventListener('click',()=>{v.pause();cur=0;panel('dub');renderDub(
 $('backMark').addEventListener('click',()=>{if(busy)return;panel('mark');renderSegs()});
 
 /* ---------- проигрывание куска ---------- */
-function bgTick(t,on){if(!bgURL)return;const g=$('bg');if(on){if(g.paused){g.currentTime=t;g.play().catch(()=>{})}else if(Math.abs(g.currentTime-t)>.25)g.currentTime=t}else if(!g.paused)g.pause()}
+function bgTick(t,on){if(!bgURL)return;const g=$('bg');if(on){if(g.paused){g.currentTime=t;g.play().catch(e=>{if(sndTest)sndTest.bg(e)})}else if(Math.abs(g.currentTime-t)>.25)g.currentTime=t}else if(!g.paused)g.pause()}
 function seek(t){return new Promise(res=>{
   let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);res()};
   v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,1500)})}
@@ -1427,7 +1427,15 @@ $('resetSegs').addEventListener('click',()=>{
 
 /* ---------- дубляж ---------- */
 let micSrc=null,analyser=null,abuf=null;
-function ac(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{});return actx}
+// Кроме suspended на iPhone бывает interrupted: система забрала звук, например под микрофон или звонок.
+function ac(){if(!actx){if(!stream)audioKind('playback');actx=new (window.AudioContext||window.webkitAudioContext)()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
+// iPhone: без этого Web Audio молчит, когда на телефоне включён беззвучный режим. Под микрофон нужен свой вид, иначе он не включится.
+function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type!==k)navigator.audioSession.type=k}catch(e){}}
+// iPhone разрешает звук отдельно каждому элементу и только в момент касания, а фон включается сам, посреди ролика.
+// Поэтому при первом касании load() снимает с него запрет, а при каждом следующем будим Web Audio, если система его остановила.
+let bgFree=false;
+function unlockSound(){if(!bgFree&&$('bg').paused){bgFree=true;$('bg').load()}if(actx&&actx.state!=='running')ac()}
+for(const n of['touchend','click','keydown'])document.addEventListener(n,unlockSound,true);
 function micState(failed){
   $('micBtn').textContent=stream?'Выключить микрофон':'Включить микрофон';
   $('micNote').textContent=failed?'Микрофон здесь недоступен. В окне Claude он закрыт: откройте файл игры из папки прямо в браузере и разрешите доступ к микрофону.'
@@ -1437,12 +1445,12 @@ async function micOn(){
   if(stream)return true;
   try{
     if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('none');
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audioKind('play-and-record');stream=await navigator.mediaDevices.getUserMedia({audio:true});
     micSrc=ac().createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=1024;micSrc.connect(analyser);abuf=new Float32Array(analyser.fftSize);
     micState();return true;
-  }catch(err){stream=null;micState(true);return false}
+  }catch(err){stream=null;audioKind('playback');micState(true);return false}
 }
-function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;micState()}
+function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;audioKind('playback');micState()}
 /* ---------- видео с камеры: кружок внизу слева ---------- */
 // Камера пишется отдельно от голоса, но стартует вместе с ним, поэтому у кадра и звука один запас (s.pre).
 // Камера включена только на экране озвучки. Записи живут в памяти страницы и никуда не отправляются.
@@ -1629,10 +1637,35 @@ function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.freq
 // Громкость дубля подгоняем под оригинал: сравниваем громкие места реплики в оригинале и в записи.
 // Уровень громких мест: среднеквадратичное по самым громким 15% отрезков.
 function p90(a){if(!a||!a.length)return 0;const s=Array.from(a).sort((x,y)=>y-x),n=Math.max(1,Math.round(s.length*.15));let q=0;for(let i=0;i<n;i++)q+=s[i]*s[i];return Math.sqrt(q/n)}
+// Дубль звучит через Web Audio, а не через new Audio(): новому элементу iPhone не даёт играть без касания, и вместо голоса была тишина.
+function takeBuf(s){ // прочитанный дубль держим вместе с адресом записи: перезаписали реплику, прочитаем заново
+  if(!s.pcm||s.pcm.url!==s.url)s.pcm={url:s.url,job:(async()=>ac().decodeAudioData(await(s.raw||await(await fetch(s.url)).blob()).arrayBuffer()))()};
+  return s.pcm.job;
+}
+// Проверка звука на телефоне: адрес игры с ?zvuk показывает вверху, что происходит с голосом и фоном. Обычный игрок этого не видит.
+const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
+  const o=el('div');o.style.cssText='position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);z-index:9999;padding:6px 10px;background:#000;color:#fff;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap';document.body.append(o);
+  let an=null,max=0,bgErr='',last=0;const f=new Float32Array(2048);
+  setInterval(()=>{
+    if(an&&an.context.state==='running'){an.getFloatTimeDomainData(f);for(const x of f)max=Math.max(max,Math.abs(x))}
+    const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),g=$('bg');
+    o.textContent='Звук: '+(actx?actx.state:'нет')+', часы '+(moving?'идут':'стоят')+', вид '+(navigator.audioSession?navigator.audioSession.type:'нет')+', микрофон '+(stream?'открыт':'закрыт')
+      +'\nГолос: записано '+segs.filter(q=>q.url).length+(segs.some(q=>q.au&&q.au.bad)?', не читается':'')+', '+(s?'играет':'молчит')+', громкость до '+max.toFixed(2)
+      +'\nФон: '+(!bgURL?'нет':g.paused?'молчит':'играет')+(bgErr?', отказ '+bgErr:'');
+  },200);
+  return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name}};
+})():null;
 function takeAudio(s){
-  if(s.au)return s.au;const au=new Audio(s.url);
-  try{const c=ac(),g=c.createGain();g.gain.value=s.gain||1;c.createMediaElementSource(au).connect(g);g.connect(fxIn(c,c.destination))}catch(e){au.volume=Math.min(1,s.gain||1)}
-  return s.au=au;
+  if(s.au)return s.au;
+  const c=ac(),g=c.createGain();g.gain.value=s.gain||1;g.connect(fxIn(c,c.destination));if(sndTest)sndTest.tap(g);
+  let buf=null,src=null,t0=0,at=0;
+  const au=s.au={bad:false,
+    get paused(){return !src},
+    get currentTime(){return src?at+c.currentTime-t0:at},
+    play(t){au.pause();at=t;if(!buf||t>=buf.duration)return;const n=src=c.createBufferSource();n.buffer=buf;n.connect(g);n.onended=()=>{if(src===n)au.pause()};t0=c.currentTime;n.start(0,t)},
+    pause(){if(!src)return;at=au.currentTime;const n=src;src=null;try{n.stop()}catch(e){}n.disconnect()}};
+  au.ready=takeBuf(s).then(b=>{buf=b},()=>{au.bad=true});
+  return au;
 }
 function recordLine(){return guard(async()=>{
   const s=segs[cur],len=s.b-s.a;ac();
@@ -1700,7 +1733,7 @@ function recordLine(){return guard(async()=>{
   if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
   s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
-    const buf=await actx.decodeAudioData(await blob.arrayBuffer());
+    const buf=await takeBuf(s);
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
     s.gain=1;if(lvl){const tk=loud(buf.getChannelData(0),buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(pre*100))));if(o>0&&r>0)s.gain=Math.max(.1,Math.min(4,o/r))}
     if(heroJob){dubSay('Считаю оценку…',true);await Promise.race([heroJob,wait(12000)])}
@@ -1724,8 +1757,9 @@ v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)$('stage').style.setPro
 $('dubGo').addEventListener('click',()=>{if(busy)halt();else recordLine()});
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
-  s.au=null;const au=takeAudio(s);bgOn=()=>true;camMine=s;
-  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play().catch(()=>{}),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
+  s.au=null;const au=takeAudio(s);await au.ready;if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
+  bgOn=()=>true;camMine=s;
+  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play(Math.max(0,v.currentTime-(s.a-(s.pre||0)))),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
 }));
 function setGuess(y){const s=segs[cur];if(busy||!s||!s.url)return;s.guess=y;renderDub();goNext()}
 $('guessYes').addEventListener('click',()=>setGuess(true));
@@ -1802,7 +1836,10 @@ const fin={mode:'dub',on:false};let exporting=false,curClip=null,libFiles=null;
 const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 function setMode(m){fin.mode=m;$('modeDub').setAttribute('aria-pressed',String(m==='dub'));$('modeOrig').setAttribute('aria-pressed',String(m==='orig'))}
 function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(s.au)s.au.pause()});camPause(null);bgTick(0,false);v.muted=false}
-function finStart(){v.pause();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(camEl);$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+// На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
+// Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
+function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
+function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
   const t=v.currentTime,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended;
@@ -1812,14 +1849,14 @@ function finTick(){
     if(!s.url)return;
     const p0=s.a-(s.pre||0);
     if(fin.mode==='dub'&&playing&&t>=p0&&t<s.b+(s.post||0)){const au=takeAudio(s),want=t-p0;
-      if(au.paused){try{au.currentTime=want}catch(e){}au.play().catch(()=>{})}else if(Math.abs(au.currentTime-want)>.3){try{au.currentTime=want}catch(e){}}}
+      if(au.paused||Math.abs(au.currentTime-want)>.3)au.play(want)}
     else if(s.au&&!s.au.paused)s.au.pause();
   });
   bgTick(t,cur>=0&&playing);
   const sk=$('finSeek');if(+sk.max!==d&&d)sk.max=d;if(document.activeElement!==sk||playing)sk.value=t;
   $('finTime').textContent=fmt(t)+' / '+fmt(d);
   $('icoPlay').toggleAttribute('hidden',playing);$('icoPause').toggleAttribute('hidden',!playing);
-  flag(cur>=0?'Ваш голос':'');
+  flag(cur<0?'':actx&&actx.state!=='running'?'Коснитесь экрана, чтобы включить звук':'Ваш голос');
   requestAnimationFrame(finTick);
 }
 $('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||v.currentTime>=v.duration-.05)v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
