@@ -757,6 +757,8 @@ function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';
 function key(){return clipKey}
 function save(){try{localStorage.setItem(key(),JSON.stringify(segs.map(s=>({a:s.a,b:s.b,gap:s.gap,answer:s.answer,text:s.text}))))}catch(e){}fileSaveSoon()}
 const seg=x=>({a:+x.a,b:+x.b,gap:x.gap&&{a:+x.gap.a,b:+x.gap.b},answer:x.answer,text:x.text||''});
+// Правки из браузера могли появиться раньше, чем текст в файле ролика: пустой текст берём из файла, если границы реплики те же.
+const savedSegs=(list,c)=>list.map(x=>{const q=seg(x);if(!q.text&&c&&Array.isArray(c.segs)){const f=c.segs.find(y=>y.text&&+y.a===q.a&&+y.b===q.b);if(f)q.text=(f.answer||'')===(q.answer||'')?f.text:f.text.replace(/[\[\]]/g,'')}return q});
 function gapOf(s){return hard&&s&&s.gap&&s.gap.b>s.a&&s.gap.a<s.b?s.gap:null}
 function gapCard(big,small,say){const c=$('gapCard'),gb=$('gapBig');c.hidden=!big;c.classList.toggle('say',!!say);c.classList.toggle('num',/^\d$/.test(big||''));if(gb.textContent!==(big||'')){gb.style.animation='none';void gb.offsetWidth;gb.style.animation=''}gb.textContent=big||'';$('gapSmall').textContent=small||''}
 // Правки разметки: каждое изменение можно отменить, а в память браузера оно попадает по кнопке «Сохранить»
@@ -928,7 +930,7 @@ async function openClip(o){
   $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
   let saved=false;const k=kept.get(o.key); // уже открывали в этом сеансе: возвращаем реплики вместе с записями
   if(k){segs=k.segs;saved=true}
-  else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=s.map(seg);saved=true}}catch(err){}
+  else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=savedSegs(s,o.entry);saved=true}}catch(err){}
   if(!saved&&o.entry&&Array.isArray(o.entry.segs)){
     segs=o.entry.segs.map(seg);
     // Разметку в картотеке обновили: введённый раньше текст реплик переносим, если реплик столько же.
@@ -1761,7 +1763,7 @@ function fileSaveSoon(){
 function syncAll(){
   for(const c of (window.DUB&&DUB.clips)||[]){
     if(curClip&&curClip.entry===c)continue;
-    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,q.map(seg));else if(c._meta)fileSave(c,(c.segs||[]).map(seg))}catch(e){}
+    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,savedSegs(q,c));else if(c._meta)fileSave(c,(c.segs||[]).map(seg))}catch(e){}
   }
   fileSaveSoon();
 }
@@ -2096,7 +2098,7 @@ function makePairs(){
   party.r=0;party.t=0;go('pairs');
 }
 function freshSegs(c){
-  try{const s=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(s)&&s.length)return s.map(seg)}catch(e){} // разметка с правками хозяина
+  try{const s=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(s)&&s.length)return savedSegs(s,c)}catch(e){} // разметка с правками хозяина
   return c.segs.map(seg);
 }
 const takeKey=(r,t)=>'party:'+party.openedAt+':'+r+':'+t;
