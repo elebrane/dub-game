@@ -54,8 +54,16 @@ button,input,select{font:inherit;color:inherit}
 .mast .mleft{position:absolute;left:16px;top:22px;display:flex;gap:8px}
 .mast .mright{position:absolute;right:16px;top:22px}
 .topset h2{font-size:22px;color:var(--gold);margin-bottom:12px}
-.topset .frow>span{width:110px}
-.topset label.row{gap:10px}
+.topset h2{padding-right:48px}
+.opt{padding:12px 0;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0;padding-top:0}.opt:last-child{padding-bottom:0}
+.opt label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.opt input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
+.opt b,.opt small{display:block;overflow-wrap:anywhere}
+.opt b{font-weight:600;line-height:22px}
+.opt small{color:var(--muted);font-size:14px;line-height:1.4;margin-top:3px}
+.opt .note{margin:6px 0 0 34px}
+.opt label:has(input:disabled){cursor:default}
 .mast button.logo{background:none;border:0;padding:0;cursor:pointer;display:inline-block}
 .mast .logo{font-family:var(--display);font-size:clamp(34px,8vw,66px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 28px rgba(226,176,74,.35)}
 .mast .logo b{color:var(--cinnabar);font-weight:400;text-shadow:0 2px 0 #5c130b}
@@ -71,20 +79,14 @@ button,input,select{font:inherit;color:inherit}
 <section class="panel topset" id="topSet" hidden>
   <button class="icon xclose" type="button" data-close="topSet" aria-label="Закрыть">×</button>
   <h2>Настройки игры</h2>
-  <div style="display:flex;flex-direction:column;gap:12px">
-    <div class="frow"><span>Правки реплик и текста</span>
-      <div><button class="btn sm" id="dirBtn" type="button">Сохранять в папку игры</button>
-      <p class="note" id="dirNote" style="margin:6px 0 0">Сейчас правки хранятся только в этом браузере.</p></div></div>
-    <div class="frow"><span>Формат игры</span>
-      <div class="tabs" id="fLevel" role="group" aria-label="Сложность">
-        <button type="button" data-v="0" aria-pressed="false">Без пропусков: повторять за оригиналом</button><button type="button" data-v="1" aria-pressed="true">С пропусками: часть слов по памяти</button>
-      </div></div>
-    <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
-    <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: карандаш, затем «Изменить разметку реплик».</p>
-    <div><label class="row"><input type="checkbox" id="camOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Записывать видео с камеры: вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</label>
-      <p class="note" id="camNote" style="margin:6px 0 0" hidden></p></div>
-    <div id="kidsRow"><label class="row"><input type="checkbox" id="kidsOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Детский фильтр: скрыть ролики 18+ (секс, мат, насилие)</label>
-      <p class="note" id="kidsNote" style="margin:6px 0 0" hidden></p></div>
+  <div class="opts">
+    <div class="opt"><label><input type="checkbox" id="hardOn"><span><b>Играть с пропусками</b><small>Часть слов в реплике заполняете по памяти</small></span></label></div>
+    <div class="opt"><label><input type="checkbox" id="karaOn"><span><b>Караоке</b><small>Текст реплики на экране, слова подсвечиваются по ходу фразы</small></span></label></div>
+    <div class="opt"><label><input type="checkbox" id="camOn"><span><b>Снимать видео с камеры</b><small>Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</small></span></label>
+      <p class="note" id="camNote" hidden></p></div>
+    <div class="opt" id="kidsRow"><label><input type="checkbox" id="kidsOn"><span><b>Детский фильтр</b><small>Скрыть ролики 18+: секс, мат, насилие</small></span></label>
+      <p class="note" id="kidsNote" hidden></p></div>
+    <div class="opt" id="dirRow"><label><input type="checkbox" id="dirOn"><span><b>Сохранять правки в папку игры</b><small id="dirNote"></small></span></label></div>
   </div>
 </section>
 
@@ -987,7 +989,8 @@ function renderLib(){
 $('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib();const n=[...$('fCat').children].find(x=>x.dataset.v===filt.cat);if(n)n.focus({preventScroll:true})});
 $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
-tabs('fLevel',hard?'1':'0',v=>{hard=v==='1';try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(e){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
+$('hardOn').checked=hard;
+$('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(err){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('setBox').hidden=true;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
@@ -1823,8 +1826,15 @@ async function readDir(h){
     else if(depth<3&&name[0]!=='.')await walk(x,path+'/'+name,depth+1)}}
   await walk(root,root.name,0);libDir=root;libFiles=out;dirUI();syncAll();
 }
-function dirUI(){const on=!!libDir;$('dirBtn').hidden=WEB||on||!window.showDirectoryPicker;$('dirNote').textContent=WEB?'В версии по ссылке правки хранятся в браузере каждого игрока.':on?'Папка «'+libDir.name+'» подключена: правки записываются в файлы роликов и видны в любом браузере.':window.showDirectoryPicker?'Сейчас правки хранятся только в этом браузере. Нажмите кнопку и выберите папку «контент» рядом с игрой.':'Этот браузер не умеет записывать в папку игры, правки хранятся только в нём. Откройте игру в Chrome.'}
-$('dirBtn').addEventListener('click',()=>{afterPick=()=>{};pickFolder()});dirUI();
+function dirUI(){
+  const on=!!libDir,can=!!window.showDirectoryPicker;$('dirRow').hidden=WEB;$('dirOn').checked=on;$('dirOn').disabled=!can;
+  $('dirNote').textContent=on?'Папка «'+libDir.name+'» подключена, правки реплик и текста видны в любом браузере':can?'Сейчас правки реплик и текста хранятся только в этом браузере. Выберите папку «контент» рядом с игрой':'Этот браузер не умеет записывать в папку игры. Откройте игру в Chrome';
+}
+$('dirOn').addEventListener('change',async e=>{
+  if(e.target.checked){afterPick=()=>{};await pickFolder()}
+  else{libDir=libAsk=null;try{await idb('readwrite',st=>st.delete('dir'))}catch(err){}}
+  dirUI();
+});dirUI();
 async function pickFolder(){
   if(WEB){afterPick=null;return}
   if(!window.showDirectoryPicker){$('dlDir').click();return}
@@ -1957,7 +1967,7 @@ function askText(force){
 $('asrBtn').addEventListener('click',()=>askText());
 $('asrAll').addEventListener('click',()=>askText('all'));
 $('asrOne').addEventListener('click',()=>{const q=segs[sel];if(q)askText(q)});
-if(WEB){for(const id of['asrBtn','asrAll','asrOne','asrNote'])$(id).hidden=true;$('karaHint').textContent='В роликах картотеки текст уже вписан. Для своего ролика его можно ввести в редакторе реплик.'}
+if(WEB){for(const id of['asrBtn','asrAll','asrOne','asrNote'])$(id).hidden=true;}
 $('kara').addEventListener('click',()=>{if($('kara').className==='kara empty')askText()});
 /* Быстрая сборка: картинка берётся из файла ролика как есть (без перекодирования), звук сводится сразу целиком,
    и всё складывается в MP4. Занимает секунды. С маской кадры перерисовываются и кодируются заново, это дольше, но всё равно
