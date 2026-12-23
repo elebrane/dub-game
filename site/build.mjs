@@ -1,0 +1,42 @@
+// Сборка сайта для своего хостинга из репозитория elebrane/dub-game.
+// node site/build.mjs <папка репозитория> <новая папка для сайта>
+// Кириллические папки получают латинские имена (их портят некоторые архиваторы и FTP), ссылка на комнату берётся из текущего адреса.
+import fs from 'node:fs';import path from 'node:path';
+const [,,repo,out]=process.argv,here=import.meta.dirname;
+if(!repo||!out||fs.existsSync(out))throw new Error('Нужны папка репозитория и ещё не существующая папка для сайта');
+const game=path.join(out,'dublyash');fs.mkdirSync(game,{recursive:true});
+for(const f of ['index.html','games.js'])fs.copyFileSync(path.join(here,f),path.join(out,f));
+const swap=(s,a,b,n)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(`«${a}»: найдено ${k}, ожидалось ${n}`);return s.replaceAll(a,()=>b)};
+let g=fs.readFileSync(path.join(repo,'index.html'),'utf8'),r=fs.readFileSync(path.join(repo,'room.html'),'utf8');
+g=swap(g,"ROOM_URL='https://elebrane.github.io/dub-game/room.html'","ROOM_URL=new URL('room.html',location.href).href",1);
+g=swap(g,"BASE='контент/'","BASE='content/'",1);
+g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
+g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
+g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
+r=swap(r,'src="контент/_сеть/','src="content/_net/',1);
+// Картотека для друзей: лежит в friends/, сервер отдаёт её только с верным кодом (см. friends.htaccess).
+const F=f=>fs.readFileSync(path.join(here,f),'utf8');
+g=swap(g,"const dir=BASE+c.id+'/'","const dir=dirOf(c)",1);
+g=swap(g,"dir=BASE+c.id+'/',key=takeKey","dir=dirOf(c),key=takeKey",1);
+g=swap(g,"fetch(BASE+c.id+'/'+n)","fetch(dirOf(c)+n)",2);
+g=swap(g,"(function loadLib(){",F('promo.js').trimEnd()+"\n(function loadLib(){",1);
+g=swap(g,"metaLoad();renderLib()}};","metaLoad();renderLib();promoStart()}};",1);
+g=swap(g,"if(!left){renderLib();return}","if(!left){renderLib();promoStart();return}",1);
+g=swap(g,'  <p class="note" id="roomLink" hidden>',F('promo.html').trimEnd()+'\n  <p class="note" id="roomLink" hidden>',1);
+if(/BASE\+c\.id/.test(g))throw new Error('Остался путь мимо dirOf');
+if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый адрес');
+fs.writeFileSync(path.join(game,'index.html'),g);fs.writeFileSync(path.join(game,'room.html'),r);
+// Картотека для друзей живёт только на хостинге: обычная сборка папку friends/ не создаёт, поэтому обновление не трогает ни ролики, ни промокоды.
+// Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.
+if(process.env.DUB_CODES){
+const fr=path.join(game,'friends');fs.mkdirSync(fr);
+const codes=fs.readFileSync(process.env.DUB_CODES,'utf8').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const [c,...n]=l.split(/\s+/);if(!/^[A-Z2-9]{8,}$/.test(c))throw new Error('Плохой код');return `# ${n.join(' ')}\nSetEnvIf Cookie "(^|; *)dub_code=${c}(;|$)" dub_friend`});
+fs.writeFileSync(path.join(fr,'.htaccess'),F('friends.htaccess').replace('{{CODES}}',codes.join('\n')));
+for(const e of ['txt','json','js','jpg','mp3','mp4'])fs.writeFileSync(path.join(fr,'proverka.'+e),'ok');
+}
+const src=path.join(repo,'контент'),dst=path.join(game,'content');
+for(const d of fs.readdirSync(src)){
+  const name={'_видео':'_video','_сеть':'_net'}[d]||d;
+  if(/[^\x20-\x7e]/.test(name))throw new Error('Не латиница: '+d);
+  fs.cpSync(path.join(src,d),path.join(dst,name),{recursive:true});
+}

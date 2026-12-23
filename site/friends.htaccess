@@ -1,0 +1,13 @@
+# Картотека для друзей. Файлы из этой папки сервер отдаёт только тем, у кого верный промокод.
+# Отключить друга: удалите строку SetEnvIf под его именем.
+# Новый код: скопируйте такую строку и впишите свой код, только заглавные латинские буквы и цифры, не короче 8.
+{{CODES}}
+
+Require env dub_friend
+<Files ".ht*">
+  Require all denied
+</Files>
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header set Cache-Control "private, no-cache"
+</IfModule>

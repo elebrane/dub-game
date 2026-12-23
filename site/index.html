@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c0b">
+<title>vladgames</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0c0b;--ink:#f7e9cf;--soft:#c9b08a;--gold:#e2b04a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Golos Text",system-ui,Arial,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 16px 56px}
+h1,h2{font-family:"Dela Gothic One","Golos Text",Arial,sans-serif;font-weight:400;margin:0;line-height:1.1}
+h1{font-size:clamp(28px,6vw,44px);margin-bottom:28px}
+#games{display:grid;gap:16px;list-style:none;margin:0;padding:0}
+#games a{display:block;padding:clamp(22px,5vw,40px);border-radius:14px;color:#fff;text-decoration:none}
+#games a:hover h2{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+#games a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h2{font-size:clamp(32px,8vw,60px);overflow-wrap:anywhere}
+p{margin:14px 0 0;max-width:48ch}
+small{display:block;margin-top:12px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>vladgames</h1>
+<ul id="games"></ul>
+<noscript><p><a href="dublyash/" style="color:var(--gold)">Дубляшь!</a></p></noscript>
+</main>
+<script src="games.js"></script>
+<script>
+const list=document.getElementById('games');
+for(const g of GAMES){
+  const li=document.createElement('li'),a=document.createElement('a'),add=(t,s)=>{if(!s)return;const e=document.createElement(t);e.textContent=s;a.append(e)};
+  a.href=encodeURIComponent(g.folder)+'/';a.style.background=g.color||'#5a4424';
+  add('h2',g.title);add('p',g.text);add('small',g.players);li.append(a);list.append(li);
+}
+</script>
+</body>
+</html>

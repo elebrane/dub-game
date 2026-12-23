@@ -40,3 +40,11 @@
 ## Чужие материалы
 
 - «Космическая прачечная», `контент/cosmos-laundromat-luchshiy-tovar/`: отрывок из мультфильма [Cosmos Laundromat](https://studio.blender.org/films/cosmos-laundromat/) © Blender Foundation, лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru). Изменения: взят отрывок, реплики переведены на русский, для фона убран голос.
+
+## Сайт на своём хостинге
+
+Каждая правка в ветке `main` сама уходит на Джино: `.github/workflows/deploy.yml` собирает сайт (`site/build.mjs`) и отправляет его по SFTP (`site/deploy.sh`). Главная страница со списком игр лежит в `site/index.html` и `site/games.js`.
+
+Нужны секреты репозитория `JINO_USER` и `JINO_PASSWORD`: логин и пароль FTP-аккаунта с домашней папкой `/domains`. Без них сборка проверяется, но ничего не отправляется.
+
+Папку `dublyash/friends` на хостинге отправка не трогает. Её содержимого и промокодов в репозитории быть не должно.

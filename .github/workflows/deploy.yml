@@ -1,0 +1,38 @@
+name: Обновить сайт на Джино
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: jino
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JINO_HOST: 3c947919fef6.hosting.myjino.ru
+      JINO_PORT: '2222'
+      # Папки внутри domains. У FTP-аккаунта на Джино домашняя папка должна быть /domains.
+      TARGETS: partyv.ru 3c947919fef6.hosting.myjino.ru
+      KNOWN_HOSTS: ${{ github.workspace }}/site/known_hosts
+      HAS_SECRETS: ${{ secrets.JINO_USER != '' && secrets.JINO_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Собрать сайт
+        run: node site/build.mjs . "$RUNNER_TEMP/site" && find "$RUNNER_TEMP/site" -type f | wc -l
+      - name: Ключ сервера Джино
+        run: ssh-keyscan -T 15 -p "$JINO_PORT" "$JINO_HOST" 2>/dev/null
+      - name: Нет пароля
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::warning::Секреты JINO_USER и JINO_PASSWORD не заданы, на Джино ничего не отправлено"
+      - name: Отправить на Джино
+        if: env.HAS_SECRETS == 'true'
+        env:
+          JINO_USER: ${{ secrets.JINO_USER }}
+          LFTP_PASSWORD: ${{ secrets.JINO_PASSWORD }}
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q lftp >/dev/null
+          bash site/deploy.sh "$RUNNER_TEMP/site"
