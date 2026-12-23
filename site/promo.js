@@ -17,7 +17,7 @@ async function promoLoad(code){
   await Promise.all(fresh.map(f=>new Promise(ok=>{const sc=document.createElement('script');sc.src=FRIENDS+f+'/settings.js';sc.onload=sc.onerror=ok;document.head.append(sc)})));
   const got=DUB.clips.filter(c=>fresh.includes(c.id));if(!got.length)return 'empty';
   got.forEach(c=>{c.base=FRIENDS});DUB.folders.push(...fresh);
-  DUB.clips.sort((x,y)=>DUB.folders.indexOf(x.id)-DUB.folders.indexOf(y.id));metaLoad();renderLib();promoUI(got.length);return '';
+  sortLib();metaLoad();renderLib();promoUI(got.length);return '';
 }
 const PROMO_ERR={code:'Такой промокод не подходит. Проверьте буквы и цифры.',empty:'Промокод верный, но роликов в картотеке пока нет.',net:'Не получилось проверить промокод. Проверьте интернет и попробуйте ещё раз.'};
 async function promoStart(){

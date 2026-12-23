@@ -1232,9 +1232,12 @@ $('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('setBox').hidden=true;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
+// Порядок карточек по умолчанию: как в library.js (сначала самые известные), а ролики со свободной лицензией (license) всегда в самом конце.
+const freeLast=list=>list.sort((x,y)=>!!x.license-!!y.license);
+function sortLib(){const o=DUB.folders;DUB.clips.sort((x,y)=>o.indexOf(x.id)-o.indexOf(y.id));freeLast(DUB.clips)}
 (function loadLib(){
   let left=DUB.folders.length;if(!left){renderLib();return}
-  const done=()=>{if(--left<=0){const order=DUB.folders;DUB.clips.sort((x,y)=>order.indexOf(x.id)-order.indexOf(y.id));metaLoad();renderLib()}};
+  const done=()=>{if(--left<=0){sortLib();metaLoad();renderLib()}};
   DUB.folders.forEach(f=>{const sc=document.createElement('script');sc.src=BASE+f+'/settings.js';sc.onload=sc.onerror=done;document.head.append(sc)});
 })();
 $('clipFile').addEventListener('change',e=>{
@@ -2485,7 +2488,7 @@ const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,ne
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
-const partyClips=()=>DUB.clips.concat(party.own).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
+const partyClips=()=>freeLast(DUB.clips.concat(party.own)).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик: '+c.segs.length].filter(Boolean).join(' · ');
 const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
