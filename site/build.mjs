@@ -30,7 +30,7 @@ fs.writeFileSync(path.join(game,'index.html'),g);fs.writeFileSync(path.join(game
 // Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.
 if(process.env.DUB_CODES){
 const fr=path.join(game,'friends');fs.mkdirSync(fr);
-const codes=fs.readFileSync(process.env.DUB_CODES,'utf8').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const [c,...n]=l.split(/\s+/);if(!/^[A-Z2-9]{8,}$/.test(c))throw new Error('Плохой код');return `# ${n.join(' ')}\nSetEnvIf Cookie "(^|; *)dub_code=${c}(;|$)" dub_friend`});
+const codes=fs.readFileSync(process.env.DUB_CODES,'utf8').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const [c,...n]=l.split(/\s+/);if(!/^[A-Z0-9]{6,}$/.test(c))throw new Error('Плохой код');return `# ${n.join(' ')}\nSetEnvIf Cookie "(^|; *)dub_code=${c}(;|$)" dub_friend`});
 fs.writeFileSync(path.join(fr,'.htaccess'),F('friends.htaccess').replace('{{CODES}}',codes.join('\n')));
 for(const e of ['txt','json','js','jpg','mp3','mp4'])fs.writeFileSync(path.join(fr,'proverka.'+e),'ok');
 }
