@@ -115,7 +115,7 @@ addEventListener('message',e=>{
   const m=e.data;if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow||!m||m.dub!==1)return;
   if(m.t==='ready'){frameReady=true;frame.onpush();return}
   studio(false);toFrame({t:'stop'});
-  if(m.t==='done'){const t=view&&view.tasks&&view.tasks.find(x=>x.k===m.key);if(t){jobs[t.k]={k:t.k,sent:0,state:'wait',blob:new Blob(m.lines.flatMap(x=>x.cam?[x.audio,x.cam]:[x.audio])),head:{t:'take',r:t.r,i:t.t,k:t.k,lines:m.lines.map(x=>({n:x.n,pre:x.pre,post:x.post,gain:x.gain,score:x.score,guess:x.guess,audio:x.audio.size,at:x.audio.type,cam:x.cam?x.cam.size:0,ct:x.cam?x.cam.type:''}))}};pump()}}
+  if(m.t==='done'){const t=view&&view.tasks&&view.tasks.find(x=>x.k===m.key);if(t){jobs[t.k]={k:t.k,sent:0,state:'wait',blob:new Blob(m.lines.flatMap(x=>x.cam?[x.audio,x.cam]:[x.audio])),head:{t:'take',r:t.r,i:t.t,k:t.k,lines:m.lines.map(x=>({n:x.n,pre:x.pre,post:x.post,gain:x.gain,score:x.score,sub:x.sub||null,guess:x.guess,audio:x.audio.size,at:x.audio.type,cam:x.cam?x.cam.size:0,ct:x.cam?x.cam.type:''}))}};pump()}}
   paint();
 });
 const reply=k=>new Promise(res=>{const z=setTimeout(()=>{waitAck=null;res(null)},15000);waitAck={k,fn:n=>{clearTimeout(z);waitAck=null;res(n)}}});
