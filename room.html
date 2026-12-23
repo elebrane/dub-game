@@ -54,7 +54,7 @@ function form(err){
   const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
   c.id='code';c.inputMode='numeric';c.maxLength=5;c.autocomplete='off';c.required=true;c.pattern='[0-9]{5}';c.title='Пять цифр';c.value=code||(/^#(\d{5})$/.exec(location.hash)||[])[1]||'';
   n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
-  const e=el('p',null,err||'');e.id='err';e.hidden=!err;f.append(el('h1',null,'Войти в комнату'),lc,ln,e,b);
+  const e=el('p',null,err||'');e.id='err';e.hidden=!err;const back=el('a','mut','Назад к игре');back.href='index.html';back.style.textAlign='center';f.append(el('h1',null,'Присоединиться к\u00a0комнате'),lc,ln,e,b,back);
   f.addEventListener('submit',ev=>{ev.preventDefault();code=c.value.trim();name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);joined=true;view=null;tries=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
 }

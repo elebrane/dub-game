@@ -23,7 +23,7 @@ g=swap(g,"fetch(BASE+c.id+'/'+n)","fetch(dirOf(c)+n)",2);
 g=swap(g,"(function loadLib(){",F('promo.js').trimEnd()+"\n(function loadLib(){",1);
 g=swap(g,"metaLoad();renderLib()}};","metaLoad();renderLib();promoStart()}};",1);
 g=swap(g,"if(!left){renderLib();return}","if(!left){renderLib();promoStart();return}",1);
-g=swap(g,'  <p class="note" id="roomLink" hidden>',F('promo.html').trimEnd()+'\n  <p class="note" id="roomLink" hidden>',1);
+g=swap(g,'  <!-- сюда сборка сайта вставляет промокод -->',F('promo.html').trimEnd(),1);
 if(/BASE\+c\.id/.test(g))throw new Error('Остался путь мимо dirOf');
 if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый адрес');
 fs.writeFileSync(path.join(game,'index.html'),g);fs.writeFileSync(path.join(game,'room.html'),r);

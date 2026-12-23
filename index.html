@@ -62,8 +62,8 @@ button,input,select{font:inherit;color:inherit}
 .mast p{margin:8px auto 0;max-width:48ch;color:var(--gold-soft);font-family:var(--head);font-size:19px}
 </style>
 <header class="mast">
-  <span class="mleft"><button class="icon" id="backTop" type="button" aria-label="Назад" title="Назад" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button class="icon home" id="homeTop" type="button" aria-label="Домой, в картотеку" title="Домой" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></span>
-  <button class="logo home" type="button" title="Домой, в картотеку">Дубля<b>шь!</b></button>
+  <span class="mleft"><button class="icon" id="backTop" type="button" aria-label="Назад" title="Назад" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button class="icon home" id="homeTop" type="button" aria-label="Домой" title="Домой" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></span>
+  <button class="logo home" type="button" title="Домой">Дубля<b>шь!</b></button>
   <span class="mright"><button class="icon" id="topSetBtn" type="button" aria-label="Настройки игры" title="Настройки" aria-expanded="false" aria-controls="topSet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.1 4.9L10.3 1.7L13.7 1.7L13.9 4.9L15.7 5.6L18.0 3.5L20.5 6.0L18.4 8.3L19.1 10.1L22.3 10.3L22.3 13.7L19.1 13.9L18.4 15.7L20.5 18.0L18.0 20.5L15.7 18.4L13.9 19.1L13.7 22.3L10.3 22.3L10.1 19.1L8.3 18.4L6.0 20.5L3.5 18.0L5.6 15.7L4.9 13.9L1.7 13.7L1.7 10.3L4.9 10.1L5.6 8.3L3.5 6.0L6.0 3.5L8.3 5.6z"/></svg></button></span>
 </header>
 
@@ -118,6 +118,14 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <!-- ============ КОМНАТА ============ -->
 <style>
+#start{display:none}
+body.start #load>*:not(#start):not(#promo){display:none!important}
+body.start #start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(12px,5vh,56px)}
+#start button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:28px;min-height:clamp(170px,30vh,260px);padding:24px;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:20px;background:var(--lacquer-2);color:var(--cream);font-family:var(--display);font-size:clamp(18px,2.1vw,25px);line-height:1.15;transition:transform .35s var(--ease),background .2s}
+#start button:hover{transform:translateY(-6px);background:var(--lacquer-3)}
+#start .go1{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}#start .go1:hover{background:#ff4a32}
+@media (max-width:720px){body.start #start{grid-template-columns:1fr;gap:12px}#start button{flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;min-height:92px;font-size:20px}#start svg{flex:none}body:not(.start):not(.inwork) .logo .alpha{display:none}}
+body.start #promo{margin-top:22px!important}
 #party{display:none}
 body.inparty:not(.inwork) #party{display:block}
 body.inparty #load{display:none!important}
@@ -163,11 +171,16 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
   <div id="partyBody"></div>
 </section>
 <section class="panel" id="load">
+  <script>if(location.hash!=='#studio')document.body.classList.add('start')</script>
+  <div id="start">
+    <button class="go1" id="soloBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Одиночная игра</button>
+    <button id="partyBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Создать комнату</button>
+    <button id="joinBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>Присоединиться к&nbsp;комнате</button>
+  </div>
   <div class="row" id="resume" hidden style="margin-bottom:14px"><button class="btn primary" id="resumeBtn" type="button"></button></div>
   <div class="filters" style="margin-top:0">
     <input type="search" id="q" placeholder="Поиск: фильм, сцена, роль" aria-label="Поиск по картотеке">
     <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span id="fBtnText">Фильтры</span></button>
-    <button class="btn" id="partyBtn" type="button" title="Комната для компании: вход по ссылке, озвучка и голосование">Вечеринка</button>
   </div>
   <div class="fbox" id="fBox" hidden>
     <div class="frow"><span>Откуда</span>
@@ -181,7 +194,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
   </div>
   <div class="lib" id="lib"></div>
   <p class="legal">Альфа-версия для узкого круга. Права на отрывки из фильмов, сериалов и мультфильмов принадлежат их авторам и правообладателям; название и год указаны в карточке каждого ролика.</p>
-  <p class="note" id="roomLink" hidden>Вас позвали в комнату? <a href="room.html" style="color:var(--cream)">Войти по коду</a></p>
+  <!-- сюда сборка сайта вставляет промокод -->
   <div class="pick">
     <label for="clipFile" class="note" style="margin:0">Ролик не из картотеки:</label>
     <input type="file" id="clipFile" accept="video/*,audio/*" multiple>
@@ -947,7 +960,7 @@ function renderLib(){
   const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
-  $('roomLink').hidden=!WEB;$('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
+  $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
   const list=all.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=$('fBtn').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
@@ -1577,15 +1590,17 @@ function renderResume(){
   const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k||(kids&&lastOpen.entry&&lastOpen.entry.adult!==false);
   if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?lastOpen.entry.title:String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
 }
+// Вход в игру: три кнопки. Картотека одиночной игры открывается с него, «назад» и логотип возвращают сюда.
+function showStart(on){document.body.classList.toggle('start',on);$('backTop').hidden=on;window.scrollTo(0,0)}
 function goHome(){
   if(studio.on){if(!busy&&!exporting)studioSay({t:'back'});return}
-  if(busy||exporting)return;finStop();v.pause();closeModals();edSave();
+  if(busy||exporting)return;if($('work').hidden&&!party.on){closeModals();showStart(true);return}finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
-  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=true;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
+  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
-  if(party.on||studio.on){goHome();return}
+  if(party.on||studio.on||$('work').hidden){goHome();return}
   if(!$('fin').hidden){panel('dub');renderDub();return}
   if(!$('mark').hidden&&segs.length&&curClip&&curClip.entry){panel('dub');renderDub();return}
   goHome();
@@ -2232,7 +2247,7 @@ addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preven
 function partyDraw(){
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
   const B=$('partyBody'),R=party.rounds[party.r],ph=party.phase,f=document.activeElement,keep=f&&B.contains(f)&&f.id?[f.id,f.value,f.selectionStart]:null,draft=$('partyName')?$('partyName').value:'',sc=B.querySelector('.opts'),top=sc?sc.scrollTop:0;
-  $('partyTop').textContent=ph==='lobby'?'Вечеринка':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
+  $('partyTop').textContent=ph==='lobby'?'Новая комната':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
@@ -2382,6 +2397,8 @@ function saveTake(R,i,k,lines,buf){
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
 $('partyBtn').addEventListener('click',partyOpen);
+$('soloBtn').addEventListener('click',()=>showStart(false));
+$('joinBtn').addEventListener('click',()=>{location.href=ROOM_URL});
 {let t=0;const b=$('partyExit');b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.textContent='Точно закрыть? Записи пропадут';t=setTimeout(()=>{t=0;b.textContent='Закрыть комнату'},3500);return}clearTimeout(t);t=0;b.textContent='Закрыть комнату';partyClose()})}
 </script>
 <script>
@@ -2412,7 +2429,7 @@ if(studio.on){
 // Афишный стиль: буквы логотипа вылетают по одной.
 (()=>{
   const lg=document.querySelector('.mast .logo');
-  if(lg){const t=lg.textContent;lg.setAttribute('aria-label',t+' Домой, в картотеку');lg.textContent='';
+  if(lg){const t=lg.textContent;lg.setAttribute('aria-label',t+' Домой');lg.textContent='';
     [...t].forEach((ch,i)=>{const sp=document.createElement('span');sp.className='ch';sp.textContent=ch;sp.setAttribute('aria-hidden','true');sp.style.animationDelay=(100+i*45)+'ms';lg.append(sp)});const al=document.createElement('span');al.className='alpha';al.textContent='альфа';al.title='Альфа-версия: игра ещё проверяется';lg.append(al)}
 })();
 </script>
