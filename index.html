@@ -271,7 +271,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
       <button id="modeDub" type="button" aria-pressed="true">Мой дубляж</button>
       <button id="modeOrig" type="button" aria-pressed="false">Оригинал</button>
     </div>
-    <button class="pb" id="finFull" type="button" aria-label="На весь экран" title="На весь экран"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="pb" id="finFull" type="button" aria-label="На весь экран" title="На весь экран"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="icoFull" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div class="bar" id="progBar"><i id="prog"></i></div>
 </div>
@@ -591,6 +591,15 @@ body.inwork #work.dubmode.withside{grid-template-columns:minmax(0,1fr) minmax(26
   #sideBtn{padding:6px 10px;font-size:13px}
 }
 
+/* Весь экран там, где браузер не разворачивает блоки сам (Safari на iPhone): ролик закрывает страницу.
+   Широкий ролик в вертикальном телефоне повёрнут набок, как в YouTube; когда поворачивается сам экран, поворот снимается. */
+#work>#stageWrap.big{position:fixed;left:0;top:0;width:100vw;width:100dvw;height:100vh;height:100dvh;z-index:80;background:#000}
+#work #stageWrap.big .stage{flex:1;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;border:0;border-radius:0;margin:0}
+#stageWrap.big .pc{padding:28px 20px 16px;touch-action:none}
+@media (orientation:portrait){
+  #work>#stageWrap.big.wide{width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+}
+
 /* Премьера: главное на экране ролик, под ним одна строка с итогом и кнопками. Проценты по репликам раскрываются стрелкой. */
 body.inwork #work.finmode{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 #work.finmode>#fin{grid-column:1;grid-row:3;max-height:48dvh;padding:10px 14px}
@@ -875,7 +884,7 @@ function renderSide(){
   const gs=segs.filter(q=>gapOf(q)),ans=gs.filter(q=>q.url&&q.guess!=null);
   $('sideNote').textContent='Нажмите на реплику, чтобы перейти к ней.'+(gs.length?' Звёздочка: реплика с пропуском. Угадано пропусков: '+ans.filter(q=>q.guess).length+' из '+gs.length+'.':'');
 }
-function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();
+function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();bigSet(false);
   $('homeTop').hidden=!(name==='fin'||(name==='mark'&&segs.length&&curClip&&curClip.entry)); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна
   $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');dlTip(false);sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
@@ -1464,7 +1473,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
 })();
 // Кружок двигается мышью или пальцем; за край или точку на краю меняется размер. Место запоминается для всех роликов.
 {
-  let g=null;const c=$('camCv'),grip=$('camGrip'),at=e=>{const b=stageEl.getBoundingClientRect();return[e.clientX-b.left-stageEl.clientLeft,e.clientY-b.top-stageEl.clientTop]};
+  let g=null;const c=$('camCv'),grip=$('camGrip'),at=e=>{const b=stageEl.getBoundingClientRect();if(bigTurned())return[e.clientY-b.top,b.right-e.clientX];return[e.clientX-b.left-stageEl.clientLeft,e.clientY-b.top-stageEl.clientTop]};
   const onEdge=e=>{const[x,y]=at(e),q=camView;return!!q&&Math.hypot(x-q.cx,y-q.cy)>q.d/2-Math.max(12,q.d*.12)};
   const set=(cx,cy,d)=>{const q=camView,m=Math.min(q.w,q.h);d=Math.max(m*.12,Math.min(m,d));
     camPos={x:Math.max(d/2,Math.min(q.w-d/2,cx-q.ox))/q.w,y:Math.max(d/2,Math.min(q.h-d/2,cy-q.oy))/q.h,d:d/m}};
@@ -1759,7 +1768,23 @@ function finTick(){
 }
 $('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||v.currentTime>=v.duration-.05)v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
 $('finSeek').addEventListener('input',e=>{if(exporting||busy)return;try{v.currentTime=+e.target.value}catch(err){}});
-$('finFull').addEventListener('click',()=>{const w=$('stageWrap');if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=w.requestFullscreen||w.webkitRequestFullscreen;if(f){const r=f.call(w);if(r&&r.catch)r.catch(()=>{})}}});
+// Весь экран: сначала просим браузер, а если он не умеет или отказал, разворачиваем ролик сами (класс big).
+const fullEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null,bigOn=()=>$('stageWrap').classList.contains('big');
+function bigTurned(){return bigOn()&&$('stageWrap').classList.contains('wide')&&matchMedia('(orientation:portrait)').matches}
+function fullIcon(){
+  const on=bigOn()||!!fullEl(),b=$('finFull');b.title=on?'Свернуть':'На весь экран';b.setAttribute('aria-label',b.title);
+  $('icoFull').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+}
+function bigSet(on){if(on===bigOn())return;const w=$('stageWrap');w.classList.toggle('big',on);w.classList.toggle('wide',on&&v.videoWidth>v.videoHeight);fullIcon()}
+async function fullOpen(){
+  const w=$('stageWrap'),f=w.requestFullscreen||w.webkitRequestFullscreen;if(!f){bigSet(true);return}
+  try{await f.call(w)}catch(e){bigSet(true);return}
+  // Телефон на Android сам ложится набок под широкий ролик; на компьютере и там, где нельзя, просьба ни на что не влияет.
+  if(v.videoWidth>v.videoHeight)try{await screen.orientation.lock('landscape')}catch(e){}
+}
+$('finFull').addEventListener('click',()=>{if(bigOn())bigSet(false);else if(fullEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else fullOpen()});
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,fullIcon);
+addEventListener('keydown',e=>{if(e.key==='Escape')bigSet(false)});
 $('modeDub').addEventListener('click',()=>setMode('dub'));
 $('modeOrig').addEventListener('click',()=>setMode('orig'));
 // Кнопки плеера прячутся, пока ролик идёт и мышь не двигается; на паузе они видны всегда.
