@@ -26,6 +26,7 @@ g=swap(g,"if(!left){renderLib();return}","if(!left){renderLib();promoStart();ret
 g=swap(g,'  <!-- сюда сборка сайта вставляет промокод -->',F('promo.html').trimEnd(),1);
 if(/BASE\+c\.id/.test(g))throw new Error('Остался путь мимо dirOf');
 if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый адрес');
+for(const f of ['icon-32.png','icon-180.png'])fs.copyFileSync(path.join(repo,f),path.join(game,f));
 fs.writeFileSync(path.join(game,'index.html'),g);fs.writeFileSync(path.join(game,'room.html'),r);
 // Картотека для друзей живёт только на хостинге: обычная сборка папку friends/ не создаёт, поэтому обновление не трогает ни ролики, ни промокоды.
 // Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.
