@@ -764,7 +764,7 @@ body:not(.inwork) .mast .logo{display:inline-block;position:relative}
 .logo .alpha{position:absolute;left:calc(100% + 1em);top:-.1em;transition:opacity .25s;transform-origin:0 0;transform:rotate(16deg);animation:swing 3.4s ease-in-out infinite;background:var(--cinnabar);color:#fff;font:600 max(.18em,10px)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:.5em .75em;border-radius:.35em;white-space:nowrap}
 .logo .alpha::before{content:"";position:absolute;left:.45em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;background:var(--lacquer)}
 .logo .alpha{padding-left:1.35em}
-.logo.intro .alpha{opacity:0}
+.logo.intro .alpha{opacity:0;transition:none}
 body.inwork .logo .alpha{position:static;display:inline-block;animation:none;transform:rotate(-5deg);margin-left:8px;font-size:9px;vertical-align:middle}
 @keyframes swing{0%,100%{transform:rotate(10deg)}50%{transform:rotate(24deg)}}
 .libcard .src{color:var(--muted);font-size:12px;opacity:.85}
