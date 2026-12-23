@@ -19,9 +19,13 @@ for t in $TARGETS; do
   echo "cd .."
 done > "$tmp/batch"
 export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force DISPLAY="${DISPLAY:-:0}" JINO_PASSWORD
-if ! sftp -v -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=30 \
-    -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$KNOWN_HOSTS" -P "$JINO_PORT" -b "$tmp/batch" "$JINO_USER@$JINO_HOST" > "$tmp/log" 2>&1; then
-  grep -vE '^(debug1: (Reading|Will attempt|identity file|kex|SSH2_MSG|rekey|channel)|sftp>)' "$tmp/log" | tail -30
-  echo "Не отправлено"; exit 1
-fi
-echo "Отправлено: $TARGETS"
+send(){ sftp -v -4 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=30 \
+  -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$KNOWN_HOSTS" -P "$JINO_PORT" -b "$tmp/batch" "$JINO_USER@$JINO_HOST" > "$tmp/log" 2>&1; }
+# Джино иногда не отвечает на соединение. Повторяем только этот случай: неверный пароль или чужой ключ повтор не исправит.
+for try in 1 2 3 4 5; do
+  if send; then echo "Отправлено: $TARGETS"; exit 0; fi
+  grep -qE 'Connection (timed out|refused|reset)|Network is unreachable' "$tmp/log" || break
+  echo "Джино не отвечает, попытка $try"; [ "$try" = 5 ] || sleep "${RETRY_WAIT:-40}"
+done
+grep -vE '^(debug1: (Reading|Will attempt|identity file|kex|SSH2_MSG|rekey|channel)|sftp>)' "$tmp/log" | tail -30
+echo "Не отправлено"; exit 1
