@@ -778,8 +778,14 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dub .ctl #dubPrev{background:var(--lacquer-3)}
   #dub .tx,#dub .gapw{display:none}
   #dub>*{flex:none}#dub>.kara{flex:0 1 auto;min-height:36px}
-  #dubGo{border-radius:50%;padding:0;position:relative}
-  #dubGo.halt::before{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:5px;background:#fff}
+  /* Как кнопка записи в камере iPhone: красный круг (::after) в светлом кольце (рамка). Идёт запись: круг превращается в квадрат «Стоп». */
+  #dubGo,#dubGo:hover{border:4px solid var(--cream);border-radius:50%;padding:0;background:none;box-shadow:none;animation:none}
+  #dubGo::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--cinnabar);transition:inset .3s var(--ease),border-radius .3s var(--ease),transform .12s,background .12s}
+  #dubGo.press::after{transform:scale(.78);background:#ff6a55}
+  #dub:not(.live) #dubGo.halt::after{inset:calc(50% - 15px);border-radius:7px}
+  /* data-phase: ready — отсчёт, кольцо бьётся; rec — ваша реплика, кольцо красное и расходится от громкости голоса (--v от 0 до 1). */
+  #dub[data-phase=ready] #dubGo{animation:ringbeat 1s ease-out infinite}
+  #dub[data-phase=rec] #dubGo{border-color:var(--cinnabar);box-shadow:0 0 0 calc(3px + var(--v,0)*15px) rgba(229,53,31,.5)}
   #dubMine{flex:none;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;touch-action:manipulation}
   #dubMine::before{content:"";width:16px;height:18px;margin-left:4px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
   #work.dubmode>#side{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:84dvh;border:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
@@ -789,15 +795,16 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 #camLive{position:absolute;left:50%;top:50%;width:2px;height:2px;opacity:.01;pointer-events:none}
 #camEls{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
 #camEls video{position:absolute;width:2px;height:2px}
+@keyframes ringbeat{0%{box-shadow:0 0 0 0 rgba(244,234,219,.55)}100%{box-shadow:0 0 0 15px rgba(244,234,219,0)}}
 @media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){
   #work.dubmode{--big:min(44vw,24dvh,200px)}
-  #dub .ctl:not(#guessRow) #dubGo{transition:width .45s var(--ease),height .45s var(--ease),transform .12s,background .15s}
-  #dub .ctl:not(#guessRow) button:active{transform:scale(.88);animation:none}
-  #dubGo:active{background:#ff6a55}
-  #camLive{left:5px;top:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:50%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .25s}
+  #dub .ctl:not(#guessRow) #dubGo{transition:width .45s var(--ease),height .45s var(--ease),border-color .2s}
+  #dub .ctl:not(#guessRow) #dubGo.press{transform:scale(.94)}
+  #dub .ctl:not(#guessRow) button:not(#dubGo):active{transform:scale(.88)}
+  #camLive{z-index:1;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .25s}
   #dub.live #dubGo.face #camLive{opacity:1}
-  #dub.live .ctl:not(#guessRow) #dubGo{width:var(--big);height:var(--big);opacity:1;animation:none}
-  #dub.live #dubGo::before{content:"";position:absolute;z-index:1;inset:auto auto -9px calc(50% - 21px);width:42px;height:42px;margin:0;border-radius:50%;border:3px solid var(--lacquer);background:linear-gradient(#fff,#fff) center/14px 14px no-repeat var(--cinnabar)}
+  #dub.live .ctl:not(#guessRow) #dubGo{width:var(--big);height:var(--big);opacity:1}
+  #dub.live #dubGo::before{content:"";position:absolute;z-index:2;inset:auto auto -13px calc(50% - 21px);width:42px;height:42px;margin:0;border-radius:50%;border:3px solid var(--lacquer);background:linear-gradient(#fff,#fff) center/14px 14px no-repeat var(--cinnabar)}
   #dub .dubhead{max-height:60px;transition:max-height .45s var(--ease),opacity .2s}
   #dub.live .dubhead{max-height:0;opacity:0;overflow:hidden}
 }
@@ -1261,7 +1268,7 @@ async function playRange(a,b,muted,onStart,onTick){
     if(end){v.pause();res(true);return}
     requestAnimationFrame(f)})()});
 }
-async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
 function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
@@ -1269,6 +1276,14 @@ function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b
 function goFace(mark,name){const b=$('dubGo');b.firstElementChild.textContent=mark+' '+name;b.setAttribute('aria-label',name);b.classList.toggle('halt',mark==='■')}
 // Телефон: на время записи красная кнопка вырастает в кружок с лицом игрока (стили #dub.live), нажатие на него останавливает запись.
 function recFace(on){$('dub').classList.toggle('live',on)}
+// Чем сейчас занята запись: '' ничего, listen оригинал, ready отсчёт, rec говорит игрок. На телефоне от этого меняется кольцо кнопки.
+function recPhase(name){
+  const d=$('dub');if((d.dataset.phase||'')===name)return;d.dataset.phase=name;
+  if(name!=='rec'||!analyser||!phoneMQ.matches){d.style.removeProperty('--v');return}
+  const b=new Float32Array(analyser.fftSize);let lv=0;
+  (function f(){if(d.dataset.phase!=='rec'||!analyser)return;analyser.getFloatTimeDomainData(b);let q=0;for(const x of b)q+=x*x;
+    const n=Math.min(1,Math.sqrt(Math.sqrt(q/b.length)*4));lv=n>lv?n:lv*.88+n*.12;d.style.setProperty('--v',lv.toFixed(3));requestAnimationFrame(f)})();
+}
 function goLabel(){const s=segs[cur];goFace('●',s&&s.url?'Переписать':'Записать')}
 // Строка под дорожкой. hint: подсказка, без которой можно обойтись, на телефоне она скрыта ради места. Ошибки и вопросы видны везде.
 function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
@@ -1701,7 +1716,7 @@ function recordLine(){return guard(async()=>{
     if(camBad)recFace(false);
   }
   const none=new Float32Array(0);
-  dubSay('Слушайте оригинал.',true);flag('Оригинал');
+  recPhase('listen');dubSay('Слушайте оригинал.',true);flag('Оригинал');
   const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;$('guessRow').hidden=true;
   const was={guess:s.guess,shown:s.shown};s.guess=null;s.shown=false;let rec=null,stopped=null;
   // «Стоп» посреди реплики: обрывок не сохраняем, прежняя запись этой реплики остаётся.
@@ -1715,7 +1730,7 @@ function recordLine(){return guard(async()=>{
   await playRange(from,s.b,false,null,t=>{const q=inG(t);v.muted=q;gapCard(q?'Пропуск':'',q?'что здесь сказано?':'');drawWaves(Math.max(0,(t-s.a)/len),none)});
   if(stopFlag)return drop();
   bgOn=null;v.muted=false;gapCard();
-  dubSay('Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.',true);flag('Приготовьтесь');drawWaves(0,none);
+  recPhase('ready');dubSay('Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.',true);flag('Приготовьтесь');drawWaves(0,none);
   // Отсчёт перед репликой всегда три секунды: цифры на экране и щелчки. После единицы идёт пауза GO,
   // чтобы успеть набрать воздух, и только потом начинается реплика. Если перед репликой в ролике нет трёх секунд, кадр стоит на месте.
   let lastCue=0;const cue=n=>{if(n!==lastCue){lastCue=n;gapCard(String(n),'до вашей реплики');beep(660)}};
@@ -1739,7 +1754,7 @@ function recordLine(){return guard(async()=>{
   bgOn=t=>t>=s.a;
   const ok=await playRange(from2,s.b,!lead2,null,t=>{
     if(t<s.a&&!started){if(s.a-t<=PRE)startRec();cueFor(s.a-t);drawWaves(0,none);return}
-    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);dubSay('Говорите! Идёт запись.',true);flag('● Запись',true);go()}
+    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);recPhase('rec');dubSay('Говорите! Идёт запись.',true);flag('● Запись',true);go()}
     const fr=Math.max(0,Math.min(1,(t-s.a)/len)),i=Math.min(n-1,Math.floor(fr*n));
     analyser.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];q=Math.sqrt(q/abuf.length);
     for(let k=lastI;k<=i;k++)live[k]=Math.max(live[k],q);lastI=i;drawWaves(fr,live);
@@ -1782,6 +1797,9 @@ function phoneFit(){if(phoneMQ.matches)$('wavRow').append($('dubMine'));else $('
 phoneMQ.addEventListener('change',phoneFit);phoneFit();
 v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)$('stage').style.setProperty('--ar',v.videoWidth/v.videoHeight)});
 $('dubGo').addEventListener('click',()=>{if(busy)halt();else recordLine()});
+// Отклик на касание сразу, не дожидаясь click; на Android ещё и короткая вибрация.
+$('dubGo').addEventListener('pointerdown',()=>{$('dubGo').classList.add('press');if(phoneMQ.matches&&navigator.vibrate)navigator.vibrate(12)});
+for(const n of['pointerup','pointercancel','pointerleave'])$('dubGo').addEventListener(n,()=>$('dubGo').classList.remove('press'));
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
   s.au=null;const au=takeAudio(s);await au.ready;if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
