@@ -1021,8 +1021,8 @@ async function openClip(o){
   else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=savedSegs(s,o.entry);saved=true}}catch(err){}
   if(!saved&&o.entry&&Array.isArray(o.entry.segs)){
     segs=o.entry.segs.map(seg);
-    // Разметку в картотеке обновили: введённый раньше текст реплик переносим, если реплик столько же.
-    try{for(let r=(o.entry.rev||0)-1;r>=0;r--){const old=JSON.parse(localStorage.getItem('dub:'+o.entry.id+':r'+r)||'null');if(Array.isArray(old)){if(old.length===segs.length&&old.some(q=>q.text)){old.forEach((q,i)=>{if(q.text)segs[i].text=q.text});save()}break}}}catch(err){}
+    // Разметку в картотеке обновили: введённый раньше текст переносим только в пустые реплики, если реплик столько же: текст из файла новее.
+    try{for(let r=(o.entry.rev||0)-1;r>=0;r--){const old=JSON.parse(localStorage.getItem('dub:'+o.entry.id+':r'+r)||'null');if(Array.isArray(old)){if(old.length===segs.length&&old.some(q=>q.text)){old.forEach((q,i)=>{if(q.text&&!segs[i].text)segs[i].text=q.text});save()}break}}}catch(err){}
   }
   $('load').hidden=true;$('work').hidden=false;$('homeTop').hidden=false;$('backTop').hidden=false;document.body.classList.add('inwork');$('topSet').hidden=true;sel=0;dirty=false;panel('mark');renderSegs();edReset();window.scrollTo(0,0);asrFailed=false;setTimeout(autoText,0);
   const ready=()=>segs.length?'Разметка готова. Прослушайте реплики кнопкой ▶, поправьте границы или начинайте.':'Звук прочитан. Нажмите «Найти реплики автоматически» или разметьте вручную.';
