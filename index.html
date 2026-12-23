@@ -821,9 +821,12 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 }
 /* Озвучка на телефоне: ролик занимает всё свободное место, три круглые кнопки размером с «Завершить звонок» прижаты к низу. Условие повторяет phoneMQ в скрипте. */
 @media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){
-  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:74px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr) auto;gap:6px 10px}
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:74px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(min(110px,18dvh),1fr) auto;gap:6px 10px}
   body.inwork .wrap:has(>#work.dubmode){padding:4px 0 0}
   #work.dubmode>.nowplaying{padding:0 12px}
+  #work>.nowplaying{display:block;white-space:normal;overflow:visible;line-height:1.3;overflow-wrap:anywhere}
+  .nowplaying .dot{display:none}.nowplaying .you{display:block;color:var(--cream)}
+  .nowplaying .you::first-letter{text-transform:uppercase}
   #work.dubmode>#stageWrap{container-type:size;justify-content:center;align-items:center}
   #work.dubmode .stage{flex:none;width:100%;height:100%;width:max(min(100cqw,250px),min(100cqw,100cqh*var(--ar,1.7778)));height:min(100cqh,100cqw/var(--ar,1.7778));max-height:100%;aspect-ratio:auto;border:0;border-radius:0}
   #work.dubmode>#stageWrap:fullscreen .stage{width:100%;height:100%;aspect-ratio:auto}
@@ -879,13 +882,14 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dub .dubhead{max-height:60px;transition:max-height .45s var(--ease),opacity .2s}
   #dub.live .dubhead{max-height:0;opacity:0;overflow:hidden}
 }
-@media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}}
+@media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}#work>.nowplaying{font-size:13px;line-height:1.25}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
   body.inwork .mast:has(~.wrap>#work.dubmode){padding:2px 12px}
-  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:64px;grid-template-columns:minmax(0,1fr) clamp(250px,36vw,320px);grid-template-rows:minmax(0,1fr)}
-  #work.dubmode>.nowplaying{display:none}
-  #work.dubmode>#stageWrap{grid-column:1;grid-row:1}
-  #work.dubmode>#dub{grid-column:2;grid-row:1;padding-left:0;overflow:auto}
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:64px;grid-template-columns:minmax(0,1fr) clamp(250px,36vw,320px);grid-template-rows:auto minmax(0,1fr);row-gap:4px}
+  #work.dubmode>.nowplaying{grid-column:1;padding-top:4px;font-size:13px}
+  #work.finmode>.nowplaying,#work.markmode>.nowplaying{display:none}
+  #work.dubmode>#stageWrap{grid-column:1;grid-row:2}
+  #work.dubmode>#dub{grid-column:2;grid-row:1/3;padding-left:0;overflow:auto}
   #work.dubmode #dub .ctl:not(#guessRow){margin-top:auto}
   #dub .kara{max-height:26dvh}
   #work.dubmode{--big:min(38dvh,132px)}
@@ -1153,6 +1157,8 @@ let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
 const sceneOf=c=>c.kind==='Мем'?'':c.scene||'';
 const titleOf=c=>c.kind==='Мем'&&c.role&&DUB.clips.some(x=>x.id!==c.id&&x.kind==='Мем'&&x.title===c.title)?c.title+': '+c.role:c.title;
 const fullTitle=c=>titleOf(c)+(sceneOf(c)?' — '+sceneOf(c):'');
+// Строка над роликом: на телефоне «вы озвучиваете…» уходит на свою строку, разделитель « · » там скрыт.
+function nameShow(name){const i=name.indexOf(' · вы озвучиваете'),n=$('clipName');n.textContent=i<0?name:name.slice(0,i);if(i>=0)n.append(el('span','dot',' · '),el('span','you',name.slice(i+3)))}
 const clipLabel=c=>fullTitle(c)+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
 const metaKey=c=>'dub:meta:'+c.id;
 // Правки названия и пометки 18+ из этого браузера: лежат здесь, пока их не удалось записать в файл ролика.
@@ -1245,7 +1251,7 @@ async function openClip(o){
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
-  $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
+  nameShow(o.name);$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
   face=faceOf(o.entry);faceOwn=!!face&&face!==o.entry.face;
   $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
   let saved=false;const k=kept.get(o.key); // уже открывали в этом сеансе: возвращаем реплики вместе с записями
@@ -1733,9 +1739,9 @@ function metaFill(){
 }
 function metaSave(m){
   const c=curClip&&curClip.entry;
-  if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;$('clipName').textContent=m.title}return}
+  if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;nameShow(m.title)}return}
   Object.assign(c,m);c._meta=Object.assign({},c._meta,m);try{localStorage.setItem(metaKey(c),JSON.stringify(c._meta))}catch(e){}
-  curClip.title=fullTitle(c);$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
+  curClip.title=fullTitle(c);nameShow(clipLabel(c));if(lastOpen)lastOpen.name=clipLabel(c);
   renderLib();if(libDir)fileSave(c,segs);
 }
 $('metaTitle').addEventListener('change',e=>{const t=e.target.value.trim();if(t)metaSave({title:t});else metaFill()});
