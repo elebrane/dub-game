@@ -655,6 +655,10 @@ body{background:var(--lacquer);background-image:none}
 .icon.go{background:var(--cream);border-color:var(--cream)}
 .icon.go:hover{background:#fff}
 .fbtn[aria-expanded=true]{background:var(--lacquer-3)}
+.cats button{color:var(--cream);transition:background .2s,transform .35s var(--ease),border-color .2s}
+.cats button:hover{background:var(--lacquer-3);transform:scale(1.04)}
+.cats button[aria-pressed=true]:hover{background:#fff}
+.cats button:active{transform:scale(.97)}
 .tabs{border:1px solid var(--line)}
 /* панели и рамки */
 .panel{background:var(--lacquer-2);border:1px solid var(--line);border-radius:20px}
@@ -985,7 +989,9 @@ const catOf=c=>c.kind==='Мем'?'Мем':c.origin==='foreign'?'Зарубежн
 // Кнопки только для разделов, где есть ролики; если раздел всего один, фильтровать нечего.
 function renderCats(all){
   const box=$('fCat'),has=CATS.filter(([v])=>all.some(c=>catOf(c)===v));if(!has.some(([v])=>v===filt.cat))filt.cat='';
-  box.textContent='';for(const [v,t] of [['','Все'],...has]){const b=el('button',null,t);b.type='button';b.dataset.v=v;b.setAttribute('aria-pressed',String(v===filt.cat));box.append(b)}
+  // Кнопки пересоздаются, только если сменился набор разделов: иначе при нажатии обрывалась бы плавная подсветка.
+  const want=[['','Все'],...has];if([...box.children].map(b=>b.dataset.v).join()!==want.map(([v])=>v).join()){box.textContent='';for(const [v,t] of want){const b=el('button',null,t);b.type='button';b.dataset.v=v;box.append(b)}}
+  for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.v===filt.cat));
   $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
   const few=has.length<2;$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
 }
@@ -1038,7 +1044,7 @@ function renderLib(){
   });
   renderLib.seen=1;
 }
-$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib();const n=[...$('fCat').children].find(x=>x.dataset.v===filt.cat);if(n)n.focus({preventScroll:true})});
+$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib()});
 $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
 $('hardOn').checked=hard;
