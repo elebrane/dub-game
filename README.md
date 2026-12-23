@@ -33,4 +33,8 @@
 - `контент/_сеть/` — [PeerJS](https://peerjs.com) и [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator), обе MIT.
 - `.nojekyll` — чтобы GitHub Pages не пропускал папки, начинающиеся с подчёркивания.
 
-В картотеку этой версии входят только ролики, на показ которых согласны все, кто в кадре.
+В картотеку этой версии входят только ролики со свободной лицензией и ролики, на показ которых согласны все, кто в кадре.
+
+## Чужие материалы
+
+- «Космическая прачечная», `контент/cosmos-laundromat-luchshiy-tovar/`: отрывок из мультфильма [Cosmos Laundromat](https://studio.blender.org/films/cosmos-laundromat/) © Blender Foundation, лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru). Изменения: взят отрывок, реплики переведены на русский, для фона убран голос.

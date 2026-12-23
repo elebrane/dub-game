@@ -865,7 +865,14 @@ function tabs(id,value,onPick){const g=$(id),set=v=>[...g.children].forEach(b=>b
 // авторы (authors) и правообладатель (rights) из настроек ролика. Поле source заменяет строку целиком.
 function srcOf(c){
   if(!c)return '';if(c.source)return c.source;
-  return [c.authors?'Авторы: '+c.authors:'',c.rights?'Правообладатель: '+c.rights:''].filter(Boolean).join('. ');
+  return [c.authors?'Авторы: '+c.authors:'',c.rights?'Правообладатель: '+c.rights:'',c.license?'Лицензия: '+c.license.name:''].filter(Boolean).join('. ');
+}
+// Подпись в финале. У роликов со свободной лицензией (license) она называет оригинал, автора, лицензию и изменения со ссылками, как лицензия и требует.
+function finCredit(c){
+  const box=$('finSrc');box.hidden=!c;box.textContent='';if(!c)return;
+  const l=c.license,link=(t,u)=>{if(!/^https:\/\//.test(u||''))return t;const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';a.style.color='inherit';return a};
+  if(!l){box.textContent=(srcOf(c)?srcOf(c).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.';return}
+  box.append('Оригинал: ',link(c.original||c.title,c.site),(c.authors?' © '+c.authors:'')+', лицензия ',link(l.name,l.url),'. '+(c.changes?c.changes+' ':'')+'Готовый дубляж можно публиковать с этой подписью.');
 }
 function renderLib(){
   const box=$('lib');box.textContent='';
@@ -914,7 +921,7 @@ async function openClip(o){
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
-  $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);$('finSrc').hidden=!o.entry;$('finSrc').textContent=o.entry?(srcOf(o.entry)?srcOf(o.entry).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.':'';v.src=o.src;v.muted=false;env=null;lvl=null;segs=[];
+  $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;segs=[];
   face=o.entry&&o.entry.face&&Array.isArray(o.entry.face.f)?o.entry.face:null;faceOwn=false;
   if(!face&&o.entry){try{const q=JSON.parse(localStorage.getItem('dub:face:'+o.entry.id)||'null');if(q&&q.v===2&&Array.isArray(q.f)){face=q;faceOwn=true}}catch(err){}}
   $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
@@ -1317,8 +1324,10 @@ function karaText(s){
     t=m}
   return t.replace(/[\[\]]/g,'');
 }
+// У роликов не на русском (subs) перевод реплики виден всегда: без него озвучивать нечего.
+const karaShown=()=>karaoke||!!(curClip&&curClip.entry&&curClip.entry.subs);
 function drawKara(frac){
-  const box=$('kara'),s=segs[cur];if(!karaoke||!s){box.hidden=true;return}
+  const box=$('kara'),s=segs[cur];if(!karaShown()||!s){box.hidden=true;return}
   box.hidden=false;const t=karaText(s);
   if(!t){box.className='kara empty';delete box.dataset.t;box.textContent=(asrBusy||asrFailed)&&asrMsg?asrMsg:WEB?'Для этой реплики текста нет. Его можно ввести в редакторе реплик.':'Текст ещё не распознан. Нажмите сюда и выберите папку «контент»: дальше игра будет распознавать текст сама.';return}
   box.className='kara';const w=t.split(/\s+/);
