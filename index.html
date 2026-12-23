@@ -167,6 +167,15 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .prank{list-style:none;margin:0 0 18px;padding:0}
 .prank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:20px}
 .prank li:first-child{font-family:var(--head);font-size:clamp(28px,4.4vw,48px);color:var(--cinnabar);border:0}
+.pagain{display:flex;justify-content:center;margin:30px 0 34px}.pagain .btn{font-size:clamp(20px,2.4vw,28px);padding:16px 38px}
+.dhead{display:flex;align-items:center;gap:12px}.dhead h3{font-family:var(--head);font-weight:400;font-size:clamp(20px,2.4vw,28px);margin:0}
+#dubs{margin-top:26px}#dubs>.note{margin:6px 0 12px}
+.dub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.dub.best{border:1px solid var(--cinnabar);border-radius:16px;padding:14px 16px;margin:12px 0}
+.dub b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:600;font-size:18px;overflow-wrap:anywhere}.dub span{color:var(--muted)}
+.dub i{font-style:normal;font-size:13px;background:var(--cinnabar);color:#fff;border-radius:999px;padding:2px 10px}
+.dub>.note{grid-column:1/-1;margin:0}
+@media (max-width:620px){.dub{grid-template-columns:1fr}.dub .btn{flex:1}}
 #partyFin{text-align:center;margin-bottom:16px}#partyFin h2{overflow-wrap:anywhere}
 @media (max-width:620px){.pjoin{grid-template-columns:1fr}.duel{gap:8px}.duel>div{padding:14px 8px}}
 </style>
@@ -595,7 +604,7 @@ body.inwork #work.finmode{grid-template-columns:minmax(0,1fr);grid-template-rows
 #finMore[aria-expanded=true] svg{transform:rotate(180deg)}
 .finacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .dlwrap{display:flex;align-items:center;gap:8px}
-#dlInfo{flex:none;width:36px;height:36px;font-weight:700;font-size:18px;line-height:1}
+#dlInfo,#dubsInfo{flex:none;width:36px;height:36px;font-weight:700;font-size:18px;line-height:1}
 #dlInfo[hidden]{display:none}
 #dlTip{position:fixed;z-index:70;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:10px 14px;border-radius:12px;background:var(--cream);color:var(--lacquer);font-size:14px;line-height:1.35;pointer-events:none}
 #fin .lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 28px;margin:10px 0 0;padding:10px 10px 0;border-top:1px solid var(--line)}
@@ -998,6 +1007,9 @@ function srcOf(c){
 function finCredit(c){
   const box=$('finSrc');box.hidden=!c||!c.license;box.textContent='';$('dlInfo').hidden=!c;if(!c)return;
   $('dlTip').textContent=(srcOf(c)&&!c.license?srcOf(c).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.';
+  creditTo(box,c);
+}
+function creditTo(box,c){
   const l=c.license,link=(t,u)=>{if(!/^https:\/\//.test(u||''))return t;const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';a.style.color='inherit';return a};
   if(!l)return;
   box.append('Оригинал: ',link(c.original||c.title,c.site),(c.authors?' © '+c.authors:'')+', лицензия ',link(l.name,l.url),'. '+(c.changes?c.changes+' ':'')+'Готовый дубляж можно публиковать с этой подписью.');
@@ -1072,8 +1084,7 @@ async function openClip(o){
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
   $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
-  face=o.entry&&o.entry.face&&Array.isArray(o.entry.face.f)?o.entry.face:null;faceOwn=false;
-  if(!face&&o.entry){try{const q=JSON.parse(localStorage.getItem('dub:face:'+o.entry.id)||'null');if(q&&q.v===2&&Array.isArray(q.f)){face=q;faceOwn=true}}catch(err){}}
+  face=faceOf(o.entry);faceOwn=!!face&&face!==o.entry.face;
   $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
   let saved=false;const k=kept.get(o.key); // уже открывали в этом сеансе: возвращаем реплики вместе с записями
   if(k){segs=k.segs;saved=true}
@@ -1186,13 +1197,18 @@ function maskLoad(){
   im.src=maskURL;
 }
 maskLoad();
+// Дорожка лица из настроек ролика, а если её там нет, найденная раньше в этом браузере.
+function faceOf(c){
+  if(!c)return null;if(c.face&&Array.isArray(c.face.f))return c.face;
+  try{const q=JSON.parse(localStorage.getItem('dub:face:'+c.id)||'null');if(q&&q.v===2&&Array.isArray(q.f))return q}catch(err){}return null;
+}
 function maskButtons(){
   const lib=!!(curClip&&curClip.entry);$('maskRow').hidden=!(face||lib);
   $('maskBtn').hidden=!face;$('maskBtn').textContent=maskURL?'Маска: заменить фото':'Маска: прикрепить своё фото';$('maskOff').hidden=!(face&&maskURL);
   $('maskFind').hidden=!(lib&&(!face||faceOwn));$('maskFind').textContent=face?'Найти лицо героя заново':'Маска: найти лицо героя автоматически';
 }
-function faceAt(t){
-  if(!face)return null;const k=t*face.fps,i=Math.floor(k),a=face.f[i],b=face.f[i+1];
+function faceAt(t,fc=face){
+  if(!fc)return null;const k=t*fc.fps,i=Math.floor(k),a=fc.f[i],b=fc.f[i+1];
   if(!a)return (b&&k-i>.5)?b:null;if(!b)return a;
   const e=Math.hypot(a[2]-a[0],a[3]-a[1]);if(Math.hypot(b[0]-a[0],b[1]-a[1])>e*1.5)return k-i<.5?a:b; // склейка планов: не скользим между лицами
   const u=k-i;return a.map((x,j)=>x+(b[j]-x)*u);
@@ -1391,7 +1407,7 @@ $('camOn').addEventListener('change',async e=>{
 // Видео относится к конкретной записи голоса: если голос стёрт или переписан, старый кружок не показываем.
 const camTake=s=>(camOn||partyCam)&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
 // Чей кружок виден в момент t: сначала тот, кто говорит, затем хвост прошлой реплики или запас перед следующей.
-function camAt(t){const q=segs.filter(camTake);return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
+function camAt(t,q=segs.filter(camTake)){return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
 function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob)}return c.el}
 function camFollow(s,t,playing){ // ведём запись камеры вслед за роликом
   const e=camEl(s);if(!e)return null;const want=Math.max(0,t-s.a+(s.pre||0)),off=Math.abs(e.currentTime-want);
@@ -1610,7 +1626,7 @@ function recordLine(){return guard(async()=>{
   rec.stop();await Promise.all([stopped,vStop()]);
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
-  s.url=URL.createObjectURL(blob);s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=Math.min(TAIL,post);
+  s.url=URL.createObjectURL(blob);s.raw=blob;s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=Math.min(TAIL,post);
   if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
   s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
@@ -1679,14 +1695,15 @@ addEventListener('resize',()=>{if(!$('dub').hidden&&!busy)drawWaves(0);renderTL(
 function finLines(on){$('lines').hidden=!on;$('finMore').setAttribute('aria-expanded',String(on))}
 $('finMore').addEventListener('click',()=>finLines($('lines').hidden));
 // Подсказка о правах у кнопки скачивания: по наведению, фокусу и касанию. Стоит поверх всего, чтобы панель её не обрезала.
-function dlTip(on){
-  const t=$('dlTip'),b=$('dlInfo').getBoundingClientRect();t.hidden=!on;if(!on)return;
+document.body.append($('dlTip')); // подсказка нужна и в комнате, где экран ролика скрыт
+function dlTip(on,at=$('dlInfo')){
+  const t=$('dlTip'),b=at.getBoundingClientRect();t.hidden=!on;if(!on)return;
   const w=t.offsetWidth,h=t.offsetHeight;
   t.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';t.style.top=(b.top-h-8<8?b.bottom+8:b.top-h-8)+'px';
 }
 for(const k of['pointerenter','focus','click'])$('dlInfo').addEventListener(k,()=>dlTip(true));
 for(const k of['pointerleave','blur'])$('dlInfo').addEventListener(k,()=>dlTip(false));
-addEventListener('pointerdown',e=>{if(e.target!==$('dlInfo'))dlTip(false)});
+addEventListener('pointerdown',e=>{if(e.target!==$('dlInfo')&&e.target.id!=='dubsInfo')dlTip(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')dlTip(false)});
 addEventListener('resize',()=>dlTip(false));
 function renderFin(){
@@ -2052,34 +2069,37 @@ async function loadMB(){
   await new Promise((res,rej)=>{const t=document.createElement('script');t.src=u;t.onload=res;t.onerror=()=>rej(new Error('библиотека не загрузилась'));document.head.append(t)});
   URL.revokeObjectURL(u);if(!window.Mediabunny)throw new Error('библиотека не загрузилась');return window.Mediabunny;
 }
-async function mixOffline(f){
+async function mixOffline(f,list=segs){
   const ctx=ac(),dec=async b=>ctx.decodeAudioData(await b.arrayBuffer());
   const orig=await dec(f.video);let bgb=null;if(f.bg){try{bgb=await dec(f.bg)}catch(e){}}
   const SR=48000,off=new OfflineAudioContext(2,Math.ceil(orig.duration*SR),SR);
   const gV=off.createGain(),sV=off.createBufferSource();sV.buffer=orig;sV.connect(gV);gV.connect(off.destination);sV.start(0);
   let gB=null;if(bgb){gB=off.createGain();gB.gain.value=0;const sB=off.createBufferSource();sB.buffer=bgb;sB.connect(gB);gB.connect(off.destination);sB.start(0)}
-  for(const s of segs){
-    if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer())}catch(e){continue}
+  for(const s of list){
+    if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer())}catch(e){continue}
     gV.gain.setValueAtTime(0,s.a);gV.gain.setValueAtTime(1,s.b);if(gB){gB.gain.setValueAtTime(1,s.a);gB.gain.setValueAtTime(0,s.b)}
     const p0=s.a-(s.pre||0),st=Math.max(0,p0),n=off.createBufferSource(),tg=off.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(off,off.destination));
     n.start(st,st-p0,Math.max(.05,s.b-st+(s.post||0)));
   }
   return off.startRendering();
 }
-async function exportFast(f,note){
+// Собирает MP4 из файлов ролика f и записей list. mask: дорожка лица, если нужна маска; cams: реплики с видео камеры;
+// safe: перекодировать всё, кроме H.264, чтобы файл открылся на любом телефоне. say(текст, процент) сообщает, как идёт дело.
+async function buildFast(f,{list,mask,cams:camList,safe},say){
   if(!window.VideoEncoder||!window.AudioEncoder||!window.OfflineAudioContext)throw new Error('браузер без WebCodecs');
-  const MB=await loadMB(),t0=performance.now();
-  note.textContent='Свожу звук…';const mixed=await mixOffline(f);
+  const MB=await loadMB();
+  say('Свожу звук…',0);const mixed=await mixOffline(f,list);
   const input=new MB.Input({source:new MB.BlobSource(f.video),formats:MB.ALL_FORMATS}),vt=await input.getPrimaryVideoTrack();if(!vt)throw new Error('в файле нет видео');
   const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
   const acodec=await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192e3})?'aac':'opus';
   const aSrc=new MB.AudioBufferSource({codec:acodec,bitrate:192e3}),dur=mixed.duration;
-  const withMask=!!(face&&maskPic),withCam=segs.some(camTake);let feed;
-  if(!withMask&&!withCam){
+  const withMask=!!mask,withCam=camList.length>0,recode=safe&&vt.codec!=='avc'&&await vt.canDecode();let feed;
+  const pc=t=>Math.max(0,Math.min(99,Math.round(t/dur*100)));
+  if(!withMask&&!withCam&&!recode){
     if(!output.format.getSupportedVideoCodecs().includes(vt.codec))throw new Error('кодек видео '+vt.codec);
-    const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc);
+    const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc,{rotation:vt.rotation});
     const sink=new MB.EncodedPacketSink(vt),cfg=await vt.getDecoderConfig();
-    feed=async()=>{let first=true,n=0;for await(const p of sink.packets()){await vSrc.add(p,first?{decoderConfig:cfg}:undefined);first=false;if(++n%60===0)note.textContent='Собираю видео: '+Math.min(99,Math.round(p.timestamp/dur*100))+'%'}vSrc.close()};
+    feed=async()=>{let first=true,n=0;for await(const p of sink.packets()){await vSrc.add(p,first?{decoderConfig:cfg}:undefined);first=false;if(++n%60===0)say('Собираю видео: '+pc(p.timestamp)+'%',pc(p.timestamp))}vSrc.close()};
   }else{
     const sc=Math.min(1,1280/vt.displayWidth),w=Math.round(vt.displayWidth*sc/2)*2,h=Math.round(vt.displayHeight*sc/2)*2,cv=new OffscreenCanvas(w,h),cx=cv.getContext('2d');
     const vSrc=new MB.CanvasSource(cv,{codec:'avc',bitrate:5e6});output.addVideoTrack(vSrc);
@@ -2095,20 +2115,25 @@ async function exportFast(f,note){
       return q.cur;
     };
     feed=async()=>{let n=0;for await(const smp of new MB.VideoSampleSink(vt).samples()){
-      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp),0,0,w,h);
-      const s=withCam?camAt(smp.timestamp):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
+      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp,mask),0,0,w,h);
+      const s=withCam?camAt(smp.timestamp,camList):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
       if(c)camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);
       await vSrc.add(smp.timestamp,smp.duration);
-      if(++n%15===0)note.textContent=(withMask?'Собираю видео с маской: ':'Собираю видео с камерой: ')+Math.min(99,Math.round(smp.timestamp/dur*100))+'%';smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
+      if(++n%15===0)say((withMask?'Собираю видео с маской: ':withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
   }
   output.addAudioTrack(aSrc);await output.start();
   await Promise.all([feed(),(async()=>{await aSrc.add(mixed);aSrc.close()})()]);
   await output.finalize();
-  const blob=new Blob([output.target.buffer],{type:'video/mp4'});
-  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=String(curClip&&curClip.title||'Дубляж').replace(/[\\/:*?"<>|]/g,'')+' — мой дубляж.mp4';
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);
-  window.__lastExport={size:blob.size,type:blob.type,name:a.download,fast:true,audio:acodec,mask:withMask,cam:withCam,sec:Math.round((performance.now()-t0)/100)/10};
-  note.textContent='Готово: файл «'+a.download+'» сохранён в загрузки.'+(acodec==='opus'?' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.':'');
+  return{blob:new Blob([output.target.buffer],{type:'video/mp4'}),acodec,withMask,withCam};
+}
+const fileName=t=>String(t).replace(/[\\/:*?"<>|]/g,'').trim();
+function saveFile(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000)}
+const OPUS=' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.';
+async function exportFast(f,note){
+  const t0=performance.now(),x=await buildFast(f,{list:segs,mask:face&&maskPic?face:null,cams:segs.filter(camTake)},t=>{note.textContent=t});
+  const name=fileName(curClip&&curClip.title||'Дубляж')+' — мой дубляж.mp4';saveFile(x.blob,name);
+  window.__lastExport={size:x.blob.size,type:x.blob.type,name,fast:true,audio:x.acodec,mask:x.withMask,cam:x.withCam,sec:Math.round((performance.now()-t0)/100)/10};
+  note.textContent='Готово: файл «'+name+'» сохранён в загрузки.'+(x.acodec==='opus'?OPUS:'');
 }
 async function exportVideo(f){
   if(exporting)return;
@@ -2188,7 +2213,7 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только тем двоим, кто их озвучивает. */
 const ROOM_URL='https://partyv.ru/dublyash/room.html',MINP=3,MAXP=10;
-const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[]};
+const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null};
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
@@ -2229,6 +2254,7 @@ function onPhone(conn,m){
   const p=party.players.find(q=>q.conn===conn);if(!p)return;p.seen=Date.now();
   if(m.t==='ping'){send(p,{t:'pong'});return}
   if(m.t==='get'){giveClip(p,m);return}
+  if(m.t==='dub'){giveDub(p,m);return}
   if(m.t==='take'||m.t==='own'){gotHead(p,m);return}
   if(m.t==='chunk'){gotChunk(p,m);return}
   if(m.t==='pick')setPick(p,String(m.clip||''));
@@ -2257,6 +2283,7 @@ function viewFor(p){
     else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+R.clip.title+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}))}
+  if(party.album&&ph!=='vote')o.album=albumView(party.album);
   return o;
 }
 const tally=R=>[0,1].map(i=>Object.values(R.votes).filter(x=>x===i).length);
@@ -2293,7 +2320,7 @@ function openTake(r,t,pan){
   curClip.title=c.title+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
-    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+c.title+'»'));
+    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+c.title+'»'));
     const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';
     b.addEventListener('click',()=>{if(busy||exporting)return;goHome();if(party.phase==='final')partyDraw();else showNext()});box.append(b);
     ac();v.play().catch(()=>{});
@@ -2311,7 +2338,7 @@ function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vo
 function nextRound(){
   if(party.r<party.rounds.length-1){party.r++;party.t=0;beginShow();return}
   // Лучший дубль: наибольшая доля голосов, при равенстве — больше голосов.
-  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;go('final');
+  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;albumMake();go('final');albumRun();
 }
 function partyFree(){
   for(const [k,x] of [...kept])if(k.startsWith('party:')){x.segs.forEach(s=>{if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);dropTake(s)});kept.delete(k)}
@@ -2319,13 +2346,13 @@ function partyFree(){
   party.openedAt++;party.best=null;party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
-  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],code:'',pickFor:null,copied:0,up:{},openedAt:Date.now()});
+  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now()});
   closeModals();document.body.classList.add('inparty');partyDraw();netStart();window.scrollTo(0,0);
 }
 function partyClose(){
   if(busy||exporting)return;for(const p of party.players)send(p,{t:'view',kind:'end',head:'Комната закрыта',text:'Спасибо за игру!'});
   const peer=party.peer;party.on=false;party.peer=null;setTimeout(()=>{if(peer)peer.destroy()},500);
-  partyFree();party.own.forEach(c=>URL.revokeObjectURL(c.url));party.own=[];document.body.classList.remove('inparty');renderLib();renderResume();
+  partyFree();party.album=null;party.own.forEach(c=>URL.revokeObjectURL(c.url));party.own=[];document.body.classList.remove('inparty');renderLib();renderResume();
 }
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 
@@ -2397,9 +2424,70 @@ function partyDraw(){
   }else if(ph==='final'){
     const l=ranking(),o=el('ol','prank');B.append(el('h2',null,l[0].pts?l.filter(p=>p.pts===l[0].pts).length>1?'Победила дружба':'Победитель вечера':'Игра окончена'));
     l.forEach(p=>{const i=el('li');i.append(el('span',null,p.name),el('span',null,p.pts+' '+plural(p.pts,'голос','голоса','голосов')));o.append(i)});B.append(o);
-    const r=row(btn('Сыграть ещё',startPick,'red'));if(party.best)r.append(btn('Лучший дубль: '+pName(party.rounds[party.best.r].who[party.best.t]),()=>openTake(party.best.r,party.best.t,'fin')));B.append(r);
+    const r=el('div','pagain');r.append(btn('Сыграть ещё',startPick,'red'));B.append(r);
   }
+  if(party.album&&!['show','vote','result'].includes(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
+}
+
+/* готовые дубли: список с файлами для скачивания. Собирает их страница хозяина, у неё же их забирают игроки.
+   Список живёт до конца следующей партии, поэтому «Сыграть ещё» его ни у кого не отнимает. */
+const isBest=(r,t)=>!!party.best&&party.best.r===r&&party.best.t===t;
+function albumMake(){
+  const items=party.rounds.flatMap((R,r)=>R.who.map((id,t)=>{
+    const k=R.takes[t]&&kept.get(R.takes[t]);if(!k)return null;const c=R.clip,who=pName(id);
+    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(c.title+' — '+who)+'.mp4',mask:maskPic?faceOf(c):null,
+      lines:k.segs.filter(s=>s.url).map(s=>({a:s.a,b:s.b,pre:s.pre,post:s.post,gain:s.gain,url:s.url,raw:s.raw,cam:s.cam&&s.cam.url===s.url?{blob:s.cam.blob}:null}))};
+  })).filter(Boolean).sort((a,b)=>b.best-a.best);
+  party.album=items.length?{id:party.openedAt,items}:null;
+}
+const voteText=x=>x.voted?x.votes+' '+plural(x.votes,'голос','голоса','голосов'):'';
+const albumView=A=>({id:A.id,now:party.phase==='final',items:A.items.map(x=>({w:x.who,t:x.clip.title,v:voteText(x),best:x.best,
+  cr:x.clip.license?{title:x.clip.title,original:x.clip.original,site:x.clip.site,authors:x.clip.authors,changes:x.clip.changes,license:x.clip.license}:null}))});
+// Собираем по одному. В итогах заранее, пока никто не ждёт; во время следующей партии только то, что попросили, и не мешая записи и показу.
+let albumBusy=false;
+async function albumRun(){
+  if(albumBusy)return;albumBusy=true;
+  try{for(;;){
+    const A=party.album;if(!party.on||!A)return;
+    const fin=party.phase==='final',x=A.items.find(q=>!q.state&&q.want)||(fin?A.items.find(q=>!q.state):null);if(!x)return;
+    if(busy||exporting||(!$('work').hidden&&!(fin&&x.want))){await wait(500);continue}
+    x.state='run';albumDraw();
+    try{
+      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,mask:x.mask,cams:x.lines.filter(s=>s.cam),safe:true},(t,p)=>{if(p!==x.p){x.p=p;albumDraw()}});
+      x.blob=o.blob;x.opus=o.acodec==='opus';x.state='ok';x.lines=null;if(x.save&&party.album===A)saveFile(x.blob,x.name);
+    }catch(e){console.warn('Дубль не собрался:',e);x.state='err'}
+    x.save=x.want=false;albumDraw();
+  }}finally{albumBusy=false}
+}
+function albumDraw(){
+  const D=$('dubs'),A=party.album;if(!D||!A)return;const f=document.activeElement,keep=f&&D.contains(f)?f.id:'',fin=party.phase==='final';D.textContent='';
+  const h=el('div','dhead'),q=el('button','icon','!');q.id='dubsInfo';q.type='button';q.setAttribute('aria-label','О правах на отрывки');q.setAttribute('aria-describedby','dlTip');
+  const tip=()=>{$('dlTip').textContent='Права на отрывки принадлежат их авторам и правообладателям.';dlTip(true,q)};
+  for(const k of['pointerenter','focus','click'])q.addEventListener(k,tip);for(const k of['pointerleave','blur'])q.addEventListener(k,()=>dlTip(false));
+  h.append(el('h3',null,fin?'Все дубли':'Дубли прошлой партии'),q);D.append(h);
+  if(party.players.some(p=>p.phone))D.append(el('p','note','Игроки скачивают эти видео с вашей страницы, поэтому не закрывайте комнату, пока они не заберут свои.'));
+  A.items.forEach((x,i)=>{
+    const d=el('div','dub'+(x.best?' best':'')),n=el('div'),b=el('div','row'),name=el('b',null,x.who);if(x.best)name.append(el('i',null,'Лучший дубль'));
+    n.append(name,el('span',null,['«'+x.clip.title+'»',voteText(x)].filter(Boolean).join(' · ')));
+    if(fin){const w=el('button','btn sm','Смотреть');w.type='button';w.id='dubSee'+i;w.addEventListener('click',()=>{if(!busy)openTake(x.r,x.t,'fin')});b.append(w)}
+    const s=el('button','btn sm primary',x.save?'Готовлю '+x.p+'%':x.state==='err'?'Не собралось, ещё раз':'Скачать');s.type='button';s.id='dubGet'+i;s.disabled=!!x.save;
+    s.addEventListener('click',()=>{if(x.state==='ok'){saveFile(x.blob,x.name);return}if(x.state==='err')x.state='';x.want=x.save=true;albumDraw();albumRun()});b.append(s);d.append(n,b);
+    if(x.opus)d.append(el('p','note',OPUS.trim()));
+    if(x.clip.license){const c=el('p','note');creditTo(c,x.clip);d.append(c)}
+    D.append(d);
+  });
+  if(keep&&$(keep))$(keep).focus({preventScroll:true});
+}
+// Игрок просит файл кусками. Пока видео не собрано, отвечаем процентом, он спросит ещё раз.
+async function giveDub(p,m){
+  const A=party.album,x=A&&A.id===m.a?A.items[m.i]:null,o={t:'dub',a:m.a,i:m.i};if(!x){send(p,Object.assign(o,{gone:true}));return}
+  if(x.state==='err'&&m.again)x.state='';
+  if(x.state==='err'){send(p,Object.assign(o,{err:true}));return}
+  if(x.state!=='ok'){x.want=true;albumRun();send(p,Object.assign(o,{p:x.p}));return}
+  Object.assign(o,{size:x.blob.size,name:x.name,opus:x.opus});const at=m.o;
+  if(at!=null){if(!(at>=0&&at<x.blob.size))return;o.o=at;o.data=await x.blob.slice(at,at+CHUNK).arrayBuffer()}
+  send(p,o);
 }
 function people(lobby){
   const u=el('ul','plist');if(!party.players.length)u.append(el('li','off','Пока никого'));
@@ -2478,7 +2566,7 @@ function saveTake(R,i,k,lines,buf){
   const cut=(n,t,re,z)=>{const b=n?new Blob([buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
   for(const x of lines){
     const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
-    Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
+    Object.assign(q,{url:URL.createObjectURL(a),raw:a,pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
   }
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
