@@ -31,7 +31,5 @@ jobs:
         if: env.HAS_SECRETS == 'true'
         env:
           JINO_USER: ${{ secrets.JINO_USER }}
-          LFTP_PASSWORD: ${{ secrets.JINO_PASSWORD }}
-        run: |
-          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q lftp >/dev/null
-          bash site/deploy.sh "$RUNNER_TEMP/site"
+          JINO_PASSWORD: ${{ secrets.JINO_PASSWORD }}
+        run: bash site/deploy.sh "$RUNNER_TEMP/site"
