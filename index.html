@@ -121,6 +121,8 @@ button,input,select{font:inherit;color:inherit}
 #party{display:none}
 body.inparty:not(.inwork) #party{display:block}
 body.inparty #load{display:none!important}
+body.studio #load,body.studio .mast .logo{visibility:hidden}
+body.studio #setBtn,body.studio #backMark,body.studio #homeTop{display:none!important}
 body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inparty #lines,body.inparty #again,body.inparty #homeTop{display:none!important}
 #party .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 #party .head span{color:var(--muted)}
@@ -134,6 +136,9 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
 .plist small{color:var(--muted)}
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
+.pmode{margin-bottom:18px;width:max-content;max-width:100%}
+.plink{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.plink .note{margin:0}
+.ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
 .padd{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .padd input,.ppick input{background:var(--lacquer);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--cream);min-width:0;flex:1;max-width:340px}
 .prow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
@@ -1195,6 +1200,7 @@ function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)mi
 /* ---------- видео с камеры: кружок внизу слева ---------- */
 // Камера пишется отдельно от голоса, но стартует вместе с ним, поэтому у кадра и звука один запас (s.pre).
 // Камера включена только на экране озвучки. Записи живут в памяти страницы и никуда не отправляются.
+let partyCam=false; // в комнате показываем кружки, которые прислали игроки, даже если своя камера выключена
 let camOn=false,camStream=null,camWait=null,camMine=null,camRec=false;try{camOn=localStorage.getItem('dub:cam')==='1'}catch(e){}
 const camLive=document.createElement('video');camLive.muted=camLive.playsInline=true;
 function camStop(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;camLive.srcObject=null}
@@ -1215,7 +1221,7 @@ $('camOn').addEventListener('change',async e=>{
   try{localStorage.setItem('dub:cam',camOn?'1':'0')}catch(err){}camSync();
 });
 // Видео относится к конкретной записи голоса: если голос стёрт или переписан, старый кружок не показываем.
-const camTake=s=>camOn&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
+const camTake=s=>(camOn||partyCam)&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
 // Чей кружок виден в момент t: сначала тот, кто говорит, затем хвост прошлой реплики или запас перед следующей.
 function camAt(t){const q=segs.filter(camTake);return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
 function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob)}return c.el}
@@ -1245,7 +1251,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
 (function camTick(){
   requestAnimationFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
   let e=null,who=null,live=false;const t=v.currentTime;
-  if(camOn&&v.videoWidth){
+  if((camOn||partyCam)&&v.videoWidth){
     if(curPanel==='fin'&&fin.mode==='dub'){who=camAt(t);if(who)e=camFollow(who,t,!v.paused&&!v.ended)}
     else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if(camStream&&camLive.readyState>=2){e=camLive;live=true}}
   }
@@ -1455,6 +1461,7 @@ $('guessNo').addEventListener('click',()=>setGuess(false));
 $('dubPrev').addEventListener('click',()=>{if(cur>0){cur--;renderDub()}});
 $('dubNext').addEventListener('click',()=>{
   if(cur<segs.length-1){cur++;renderDub();if(!segs[cur].url)recordLine();return}
+  if(studio.on){studioDone();return}
   if(party.on){takeDone();return}
   renderFin();panel('fin');
 });
@@ -1466,13 +1473,14 @@ function renderResume(){
   if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?lastOpen.entry.title:String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
 }
 function goHome(){
+  if(studio.on){if(!busy&&!exporting)studioSay({t:'back'});return}
   if(busy||exporting)return;finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
   document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=true;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
-  if(party.on){goHome();return}
+  if(party.on||studio.on){goHome();return}
   if(!$('fin').hidden){panel('dub');renderDub();return}
   if(!$('mark').hidden&&segs.length&&curClip&&curClip.entry){panel('dub');renderDub();return}
   goHome();
@@ -1970,11 +1978,14 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
 </script>
 <script>
 /* ---------- комната: один раунд, каждый озвучивает своё видео и чужое ----------
-   Хозяин держит игру на общем экране, все говорят в его микрофон по очереди. Телефоны нужны для входа, выбора ролика и голоса.
+   Рядом (mode room): игра идёт на общем экране, все говорят в микрофон хозяина по очереди, телефоны нужны для входа, выбора и голоса.
+   Через Discord (mode net): каждый записывает дубль на своём устройстве. Страница хозяина передаёт ему ролик и получает записи,
+   а показ идёт на экране хозяина, который он транслирует в Discord.
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
-   На телефоны уходят имена, названия роликов и голоса; сами ролики и записи голоса со страницы не уходят. */
+   Ролики уходят со страницы только в режиме net и только тем двоим, кто их озвучивает. */
 const ROOM_URL='https://elebrane.github.io/dub-game/room.html',MINP=3,MAXP=10;
-const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0};
+const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,mode:'net',copied:false,up:{}};try{if(localStorage.getItem('dub:party')==='room')party.mode='room'}catch(e){}
+const isNet=()=>party.mode==='net';
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
@@ -2013,6 +2024,8 @@ function onPhone(conn,m){
   }
   const p=party.players.find(q=>q.conn===conn);if(!p)return;p.seen=Date.now();
   if(m.t==='ping'){send(p,{t:'pong'});return}
+  if(m.t==='get'){giveClip(p,m);return}
+  if(m.t==='take'||m.t==='chunk'){gotTake(p,m);return}
   if(m.t==='pick')setPick(p,String(m.clip||''));
   else if(m.t==='vote')setVote(p,m.r,m.i);
 }
@@ -2023,14 +2036,18 @@ setInterval(()=>{if(!party.on)return;let ch=false;for(const p of party.players)i
 function viewFor(p){
   const R=party.rounds[party.r],o={t:'view',code:party.code,name:p.name,kind:'wait',head:'',text:''};
   const ph=party.phase;
-  if(ph==='lobby'){o.head='Вы в комнате!';o.text='Ждём остальных. Игра начнётся на большом экране.'}
+  if(ph==='lobby'){o.head='Вы в комнате!';o.text=isNet()?'Ждём остальных. Озвучивать будете здесь, поэтому понадобятся микрофон и наушники. Лучше всего с компьютера, в Chrome.':'Ждём остальных. Игра начнётся на большом экране.'}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
     o.kind='pick';o.head='Выберите видео';o.text='Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
     o.clips=partyClips().map(c=>({id:c.id,t:c.title,s:c.scene||'',i:clipInfo(c),x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')}))}
+  else if(ph==='record'){
+    o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[x.clip.scene,x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
+    const left=o.tasks.some(x=>!x.done);o.head=left?'Ваша озвучка':'Всё записано!';o.text=left?'Наденьте наушники и на время записи выключите микрофон в Discord.':'Ждём остальных, потом все вместе смотрим трансляцию.';
+  }
   else if(ph==='take'){const now=R.who[party.t]===p.id;o.kind=now?'turn':'wait';o.head=now?'Ваш выход!':'Сейчас озвучивает '+pName(R.who[party.t]);o.text=now?'Идите к микрофону. Вы озвучиваете: '+(R.clip.role||R.clip.title)+'.':'Ролик «'+R.clip.title+'».'}
-  else if(ph==='show'){o.head='Смотрите на большой экран';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
+  else if(ph==='show'){o.head=isNet()?'Смотрите трансляцию':'Смотрите на большой экран';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
   else if(ph==='vote'){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
     else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+R.clip.title+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
@@ -2065,7 +2082,7 @@ function freshSegs(c){
 }
 const takeKey=(r,t)=>'party:'+party.openedAt+':'+r+':'+t;
 function openTake(r,t,pan){
-  const R=party.rounds[r],c=R.clip,dir=BASE+c.id+'/',key=takeKey(r,t);
+  party.r=r;party.t=t;const R=party.rounds[r],c=R.clip,dir=BASE+c.id+'/',key=takeKey(r,t);
   if(!kept.has(key))kept.set(key,{segs:freshSegs(c),cur:0,pan:'dub'});
   const k=kept.get(key);k.pan=pan;if(pan==='dub'){const i=k.segs.findIndex(s=>!s.url);k.cur=i<0?k.segs.length-1:i}
   openClip({src:dir+c.video,name:pName(R.who[t])+' озвучивает: '+(c.role||c.title)+' · «'+c.title+'»',key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
@@ -2079,11 +2096,12 @@ function openTake(r,t,pan){
   }
 }
 // Все реплики записаны: вместо личной премьеры возвращаемся в комнату.
-function takeDone(){goHome();party.rounds[party.r].takes[party.t]=takeKey(party.r,party.t);nextTake()}
+function takeDone(){goHome();party.rounds[party.r].takes[party.t]=takeKey(party.r,party.t);if(isNet())go('record');else nextTake()}
+function beginShow(){const R=party.rounds[party.r];party.t=R.takes[0]?0:1;if(R.takes[party.t])go('show');else nextRound()}
 function nextTake(){
   const R=party.rounds[party.r];
   if(party.t===0){party.t=1;go('take');return}
-  party.t=R.takes[0]?0:1;if(R.takes[party.t])go('show');else nextRound();
+  beginShow();
 }
 function showNext(){
   const R=party.rounds[party.r];
@@ -2092,17 +2110,17 @@ function showNext(){
 }
 function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vote')return;R.who.forEach((id,i)=>{const p=pById(id);if(p)p.pts+=c[i]});go('result')}
 function nextRound(){
-  if(party.r<party.rounds.length-1){party.r++;party.t=0;go('take');return}
+  if(party.r<party.rounds.length-1){party.r++;party.t=0;if(isNet())beginShow();else go('take');return}
   // Лучший дубль: наибольшая доля голосов, при равенстве — больше голосов.
   let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;go('final');
 }
 function partyFree(){
   for(const [k,x] of [...kept])if(k.startsWith('party:')){x.segs.forEach(s=>{if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);dropTake(s)});kept.delete(k)}
   if(lastOpen&&String(lastOpen.key).startsWith('party:')){lastOpen=null;curClip=null;clipKey='';v.removeAttribute('src');v.load();segs=[]}
-  party.openedAt++;party.best=null;$('partyFin').hidden=true;
+  party.openedAt++;party.best=null;party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
-  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],code:'',pickFor:null,openedAt:Date.now()});
+  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],code:'',pickFor:null,copied:false,up:{},openedAt:Date.now()});
   closeModals();document.body.classList.add('inparty');partyDraw();netStart();window.scrollTo(0,0);
 }
 function partyClose(){
@@ -2120,18 +2138,22 @@ function partyDraw(){
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
-    const j=el('div','pjoin'),l=el('div');
+    const md=el('div','tabs pmode');md.setAttribute('role','group');md.setAttribute('aria-label','Где играете');
+    for(const [m,t] of [['net','Через Discord'],['room','В одной комнате']]){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',String(party.mode===m));b.addEventListener('click',()=>{party.mode=m;try{localStorage.setItem('dub:party',m)}catch(e){}partyDraw()});md.append(b)}
+    B.append(md);const j=el('div','pjoin'),l=el('div');
     if(party.net==='ok'){
-      l.append(el('p','lead','Наведите камеру телефона на QR-код или откройте '+ROOM_URL.replace(/^https:\/\/|\.html$/g,'')+' и введите код:'),el('div','pcode',party.code));
+      l.append(el('p','lead',isNet()?'Отправьте друзьям ссылку в Discord. Каждый запишет озвучку у себя.':'Наведите камеру телефона на QR-код или откройте '+ROOM_URL.replace(/^https:\/\/|\.html$/g,'')+' и введите код:'),el('div','pcode',party.code));
+      if(isNet()){const w=el('div','plink'),u=ROOM_URL+'#'+party.code;w.append(btn(party.copied?'Ссылка скопирована':'Скопировать ссылку',()=>copyText(u).then(k=>{party.copied=k;partyDraw()}),'primary'),el('span','note',u.replace('https://','')));l.append(w)}
       const q=el('div','pqr'),g=qrcode(0,'M');g.addData(ROOM_URL+'#'+party.code);g.make();q.innerHTML=g.createSvgTag({scalable:true,margin:0});j.append(l,q);
     }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход с телефонов не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход с телефонов сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
       if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
     B.append(j,people(true));
-    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Игрок без телефона: имя';inp.setAttribute('aria-label','Имя игрока без телефона');inp.autocomplete='off';inp.value=draft;
+    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder=isNet()?'Кто играет за этим компьютером':'Игрок без телефона: имя';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=el('button','btn','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});inp.value='';partyDraw();$('partyName').focus()});
-    const n=actors().length,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP;
-    B.append(add,row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
+    const n=actors().length,need=isNet()&&!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;B.append(add);
+    if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
+    B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
     B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Ролик озвучат двое: тот, кто его выбрал, и ещё один случайный игрок. Чем короче ролик, тем быстрее идёт игра.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
@@ -2146,7 +2168,17 @@ function partyDraw(){
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
     for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,x.clip.title),el('b',null,x.who.map(pName).join(' и ')),el('span',null,x.clip.scene||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
-    const r=row(btn('Начать озвучку',()=>go('take'),'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
+    const r=row(btn('Начать озвучку',()=>{if(isNet()){partyCam=true;go('record')}else go('take')},'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
+  }else if(ph==='record'){
+    const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
+    B.append(el('h2',null,'Все записывают озвучку'),el('p','lead','Готово дублей: '+n+' из '+all.length+'.'));
+    for(const p of actors()){
+      const mine=all.filter(a=>a.id===p.id),d=mine.filter(a=>a.done).length,w=el('div','ptask');
+      w.append(el('span',null,p.name),el('span','note',d===mine.length?'готово':(p.phone&&!p.conn?'нет связи · ':'')+(party.up[p.id]?'отправляет запись':'записано '+d+' из '+mine.length)));B.append(w);
+      if(!p.phone)for(const a of mine){const q=el('div','ptask');q.append(el('span','note','«'+a.x.clip.title+'»'+(a.x.clip.role?' · '+a.x.clip.role:'')),btn(a.done?'Переписать':'Записать',()=>openTake(a.r,a.t,'dub'),'sm'));B.append(q)}
+    }
+    const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
+    const w=row(b,el('span','note','Перед показом включите в Discord трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='take'){
     const id=R.who[party.t],k=kept.get(takeKey(party.r,party.t)),n=k?k.segs.filter(s=>s.url).length:0;
     B.append(el('h2',null,'К микрофону: '+pName(id)),el('p','lead','«'+R.clip.title+'»'+(R.clip.scene?', '+R.clip.scene:'')+'. Роль: '+(R.clip.role||'главный герой')+'. Реплик: '+R.clip.segs.length+'. '+(R.by===id?'Ролик на свой выбор.':'Ролик от игрока '+pName(R.by)+'.')));
@@ -2182,8 +2214,71 @@ function people(lobby){
     u.append(li)}
   return u;
 }
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const a=el('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();let k=false;try{k=document.execCommand('copy')}catch(e){}a.remove();return k;
+}
+
+/* передача роликов игрокам и сбор записей (режим net). Всё идёт кусками, чтобы связь успевала отвечать и не рвалась. */
+const CHUNK=256*1024,TAKE_MAX=80*1024*1024;
+function clipBlobs(R){
+  const c=R.clip,get=async n=>{const f=libFile(c.id+'/'+n);if(f)return f;if(!WEB)throw new Error('нет файла '+n);const q=await fetch(BASE+c.id+'/'+n);if(!q.ok)throw new Error(n);return q.blob()};
+  return R.files=R.files||Promise.all([get(c.video),c.bg?get(c.bg):null]).catch(e=>{R.files=null;throw e});
+}
+async function giveClip(p,m){
+  const R=party.rounds[m.r];if(party.phase!=='record'||!R||!R.who.includes(p.id))return;
+  try{
+    const fs=await clipBlobs(R);
+    if(m.f==null){const e=Object.assign({},R.clip);delete e._meta;delete e.face;R.segs=R.segs||freshSegs(R.clip);send(p,{t:'clip',r:m.r,entry:JSON.stringify(e),segs:JSON.stringify(R.segs),files:fs.map(f=>f?{size:f.size,type:f.type}:null)});return}
+    const f=fs[m.f],o=+m.o;if(!f||!(o>=0&&o<f.size))return;send(p,{t:'part',r:m.r,f:m.f,o,data:await f.slice(o,o+CHUNK).arrayBuffer()});
+  }catch(e){send(p,{t:'noclip',r:m.r})}
+}
+const bytes=d=>d instanceof ArrayBuffer?new Uint8Array(d):ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,d.byteLength):null;
+function gotTake(p,m){
+  const R=party.rounds[m.r],no=()=>send(p,{t:'ack',k:m.k,n:-1});
+  if(party.phase!=='record'||!R||(m.i!==0&&m.i!==1)||R.who[m.i]!==p.id||m.k!==takeKey(m.r,m.i))return no();
+  if(m.t==='take'){
+    const l=Array.isArray(m.lines)?m.lines.slice(0,60):[];let size=0;for(const x of l)size+=(+x.audio||0)+(+x.cam||0);
+    if(!size||size>TAKE_MAX)return no();
+    party.up[p.id]={k:m.k,lines:l,size,buf:new Uint8Array(size),got:0};send(p,{t:'ack',k:m.k,n:0});partyDraw();return;
+  }
+  const u=party.up[p.id],d=bytes(m.data);if(!u||u.k!==m.k)return no();
+  if(!d||m.o!==u.got||u.got+d.length>u.size){send(p,{t:'ack',k:m.k,n:u.got});return}
+  u.buf.set(d,u.got);u.got+=d.length;send(p,{t:'ack',k:m.k,n:u.got});if(u.got<u.size)return;
+  delete party.up[p.id];const sg=(R.segs||freshSegs(R.clip)).map(q=>seg(q)),num=(x,a,b,z)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):z;let o=0;
+  const cut=(n,t,re,z)=>{const b=n?new Blob([u.buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
+  for(const x of u.lines){
+    const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
+    Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
+  }
+  if(sg.some(q=>q.url)){const old=kept.get(m.k);if(old)old.segs.forEach(dropTake);kept.set(m.k,{segs:sg,cur:0,pan:'fin'});R.takes[m.i]=m.k}partyDraw();
+}
 $('partyBtn').addEventListener('click',partyOpen);
 {let t=0;const b=$('partyExit');b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.textContent='Точно закрыть? Записи пропадут';t=setTimeout(()=>{t=0;b.textContent='Закрыть комнату'},3500);return}clearTimeout(t);t=0;b.textContent='Закрыть комнату';partyClose()})}
+</script>
+<script>
+/* ---------- студия: запись дубля внутри страницы игрока (room.html) ----------
+   room.html открывает игру во фрейме, отдаёт ей ролик и получает готовые записи. Со страницей говорим только в пределах своего сайта. */
+const studio={on:WEB&&location.hash==='#studio'&&parent!==window,key:'',sending:false};
+const studioSay=m=>parent.postMessage(Object.assign({dub:1},m),location.origin);
+async function studioDone(){
+  if(studio.sending||busy)return;studio.sending=true;
+  try{const lines=[];for(let n=0;n<segs.length;n++){const s=segs[n];if(s.url)lines.push({n,pre:s.pre,post:s.post,gain:s.gain,score:s.score,guess:s.guess,audio:await(await fetch(s.url)).blob(),cam:s.cam&&s.cam.url===s.url?s.cam.blob:null})}
+    studioSay({t:'done',key:studio.key,lines})}finally{studio.sending=false}
+}
+if(studio.on){
+  document.body.classList.add('studio');
+  addEventListener('message',e=>{
+    const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||m.dub!==1)return;
+    if(m.t==='stop'){v.pause();micOff();camStop();return}
+    if(m.t!=='open'||busy)return;
+    if(studio.key===m.key&&!$('work').hidden){camSync();return}
+    if(clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:'dub'});
+    studio.key=m.key;if(!kept.has(m.key))kept.set(m.key,{segs:m.segs.map(seg),cur:0,pan:'dub'});
+    openClip({src:URL.createObjectURL(m.video),blob:true,name:'Вы озвучиваете: '+(m.entry.role||m.entry.title)+' · «'+m.entry.title+'»',key:m.key,entry:m.entry,bg:m.bg?{src:URL.createObjectURL(m.bg),blob:true}:null});
+  });
+  studioSay({t:'ready'});
+}
 </script>
 <script>
 // Афишный стиль: буквы логотипа вылетают по одной.
