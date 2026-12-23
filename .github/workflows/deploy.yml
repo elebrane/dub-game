@@ -41,3 +41,8 @@ jobs:
           for u in '' games.js dublyash/ dublyash/room.html dublyash/content/library.js; do c=$(code "$u"); echo "$c /$u"; [ "$c" = 200 ] || bad=1; done
           for u in list.json proverka.mp4 proverka.txt .htaccess; do c=$(code "dublyash/friends/$u"); echo "$c friends/$u"; [ "$c" = 403 ] || { bad=1; echo "::error::Закрытая папка отдаёт $u без промокода"; }; done
           exit $bad
+      - name: Почему не вышло
+        if: failure()
+        run: |
+          for p in 21 80 443 2222; do timeout 12 bash -c "</dev/tcp/$JINO_HOST/$p" 2>/dev/null && echo "порт $p открыт" || echo "порт $p не отвечает"; done
+          curl -sS -4 -m 15 -o /dev/null -w 'jino.ru: %{http_code}\n' https://jino.ru/ || true
