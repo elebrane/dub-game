@@ -276,6 +276,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
   <div class="bar" id="progBar"><i id="prog"></i></div>
 </div>
 <audio id="bg" preload="auto" hidden></audio>
+<div id="camEls" aria-hidden="true"></div>
 </div>
 
 <!-- ============ РАЗМЕТКА ============ -->
@@ -783,6 +784,23 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dubMine::before{content:"";width:16px;height:18px;margin-left:4px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
   #work.dubmode>#side{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:84dvh;border:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
 }
+/* Кружок с лицом: на компьютере видео в кнопке не видно (кружок рисуется на ролике), на телефоне оно заполняет выросшую кнопку. */
+#dubGo{position:relative}
+#camLive{position:absolute;left:50%;top:50%;width:2px;height:2px;opacity:.01;pointer-events:none}
+#camEls{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
+#camEls video{position:absolute;width:2px;height:2px}
+@media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  #work.dubmode{--big:min(44vw,24dvh,200px)}
+  #dub .ctl:not(#guessRow) #dubGo{transition:width .45s var(--ease),height .45s var(--ease),transform .12s,background .15s}
+  #dub .ctl:not(#guessRow) button:active{transform:scale(.88);animation:none}
+  #dubGo:active{background:#ff6a55}
+  #camLive{left:5px;top:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:50%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .25s}
+  #dub.live #dubGo.face #camLive{opacity:1}
+  #dub.live .ctl:not(#guessRow) #dubGo{width:var(--big);height:var(--big);opacity:1;animation:none}
+  #dub.live #dubGo::before{content:"";position:absolute;z-index:1;inset:auto auto -9px calc(50% - 21px);width:42px;height:42px;margin:0;border-radius:50%;border:3px solid var(--lacquer);background:linear-gradient(#fff,#fff) center/14px 14px no-repeat var(--cinnabar)}
+  #dub .dubhead{max-height:60px;transition:max-height .45s var(--ease),opacity .2s}
+  #dub.live .dubhead{max-height:0;opacity:0;overflow:hidden}
+}
 @media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
   body.inwork .mast:has(~.wrap>#work.dubmode){padding:2px 12px}
@@ -792,6 +810,8 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #work.dubmode>#dub{grid-column:2;grid-row:1;padding-left:0;overflow:auto}
   #work.dubmode #dub .ctl:not(#guessRow){margin-top:auto}
   #dub .kara{max-height:26dvh}
+  #work.dubmode{--big:min(38dvh,132px)}
+  #dub.live{--rb:52px}
 }
 </style>
 </main>
@@ -1241,12 +1261,14 @@ async function playRange(a,b,muted,onStart,onTick){
     if(end){v.pause();res(true);return}
     requestAnimationFrame(f)})()});
 }
-async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
 function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
 // На телефоне слов на кнопке не видно, только круг; для экранного диктора название остаётся в aria-label.
 function goFace(mark,name){const b=$('dubGo');b.firstElementChild.textContent=mark+' '+name;b.setAttribute('aria-label',name);b.classList.toggle('halt',mark==='■')}
+// Телефон: на время записи красная кнопка вырастает в кружок с лицом игрока (стили #dub.live), нажатие на него останавливает запись.
+function recFace(on){$('dub').classList.toggle('live',on)}
 function goLabel(){const s=segs[cur];goFace('●',s&&s.url?'Переписать':'Записать')}
 // Строка под дорожкой. hint: подсказка, без которой можно обойтись, на телефоне она скрыта ради места. Ошибки и вопросы видны везде.
 function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
@@ -1458,7 +1480,8 @@ let partyCam=false; // в комнате показываем кружки, ко
 // Камера включена по умолчанию, выключенную самим игроком не трогаем. Если игрок её ещё не разрешал, спрашиваем при первой записи,
 // а не при открытии ролика; после отказа до перезагрузки страницы больше не спрашиваем.
 let camOn=true,camAsk=true,camBad=false,camLate=false,camStream=null,camWait=null,camMine=null,camRec=false;try{const q=localStorage.getItem('dub:cam');camOn=q!=='0';camAsk=q===null}catch(e){}
-const camLive=document.createElement('video');camLive.muted=camLive.playsInline=true;
+// Оба видео камеры держим на странице: Safari может не давать кадров элементу, который к ней не прикреплён. На телефоне camLive виден прямо в красной кнопке.
+const camLive=document.createElement('video');camLive.id='camLive';camLive.muted=camLive.playsInline=camLive.autoplay=true;camLive.setAttribute('aria-hidden','true');$('dubGo').append(camLive);
 function camStop(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;camLive.srcObject=null}
 const camWanted=()=>camOn&&curPanel==='dub'&&!$('work').hidden;
 function camStart(){
@@ -1467,7 +1490,7 @@ function camStart(){
   return camWait=camWait||(async()=>{
     try{
       const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
-      camStream=st;camLive.srcObject=st;await camLive.play().catch(()=>{});$('camNote').hidden=true;camAsk=false;return true;
+      camStream=st;camLive.srcObject=st;camLive.play().catch(()=>{});$('camNote').hidden=true;camAsk=false;return true;
     }catch(e){camBad=true;$('camNote').hidden=false;$('camNote').textContent='Камера недоступна. Разрешите доступ к ней в браузере или проверьте, не занята ли она другой программой. Голос запишется и без неё.';return false}
     finally{camWait=null}})();
 }
@@ -1484,7 +1507,7 @@ $('camOn').addEventListener('change',async e=>{
 const camTake=s=>(camOn||partyCam)&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
 // Чей кружок виден в момент t: сначала тот, кто говорит, затем хвост прошлой реплики или запас перед следующей.
 function camAt(t,q=segs.filter(camTake)){return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
-function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob)}return c.el}
+function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob);$('camEls').append(e)}return c.el}
 function camFollow(s,t,playing){ // ведём запись камеры вслед за роликом
   const e=camEl(s);if(!e)return null;const want=Math.max(0,t-s.a+(s.pre||0)),off=Math.abs(e.currentTime-want);
   if(playing){if(e.paused&&!e.ended){if(off>.05)e.currentTime=want;e.play().catch(()=>{})}else if(off>.25&&!e.seeking)e.currentTime=want}
@@ -1494,9 +1517,10 @@ function camFollow(s,t,playing){ // ведём запись камеры всл�
 function camPause(but){for(const s of segs)if(s.cam&&s.cam.el&&s!==but&&!s.cam.el.paused)s.cam.el.pause()}
 // Место кружка: центр в долях ширины и высоты картинки, диаметр в долях её меньшей стороны. null: стандартное место, внизу слева.
 const stageEl=$('stage');let camPos=null;try{const q=JSON.parse(localStorage.getItem('dub:campos')||'null');if(q&&[q.x,q.y,q.d].every(Number.isFinite))camPos=q}catch(e){}
+// На телефоне ролик мелкий, поэтому кружок там сразу крупнее.
 function camBox(W,H,min){
-  const m=Math.min(W,H),lim=(a,q,b)=>Math.max(a,Math.min(b,q));
-  if(!camPos){const d=Math.max(min||0,m*.3);return{d,cx:m*.04+d/2,cy:H-m*.04-d/2}}
+  const m=Math.min(W,H),part=phoneMQ.matches?.4:.3,lim=(a,q,b)=>Math.max(a,Math.min(b,q));
+  if(!camPos){const d=Math.max(min||0,m*part);return{d,cx:m*.04+d/2,cy:H-m*.04-d/2}}
   const d=lim(m*.12,camPos.d*m,m);return{d,cx:lim(d/2,camPos.x*W,W-d/2),cy:lim(d/2,camPos.y*H,H-d/2)};
 }
 let camHeld=false,camView=null; // где кружок сейчас на экране: картинка ролика (ox, oy, w, h) и сам кружок
@@ -1510,10 +1534,10 @@ const putEl=e=>(x,...a)=>x.drawImage(e,...a);
 function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,q.cy,q.d)}
 (function camTick(){
   requestAnimationFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
-  let e=null,who=null,live=false;const t=v.currentTime;
+  let e=null,who=null,live=false;const t=v.currentTime;$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
   if((camOn||partyCam)&&v.videoWidth){
     if(curPanel==='fin'&&fin.mode==='dub'){who=camAt(t);if(who)e=camFollow(who,t,!v.paused&&!v.ended)}
-    else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if(camStream&&camLive.readyState>=2){e=camLive;live=true}}
+    else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if((!phoneMQ.matches||bigOn()||fullEl())&&camStream&&camLive.readyState>=2){e=camLive;live=true}}
   }
   camPause(who);const pic=!!(e&&e.videoWidth);
   // Пока кружок держат, он не пропадает, даже если реплика закончилась: остаётся последний кадр.
@@ -1608,6 +1632,7 @@ function renderDub(){
     :g&&s.guess!=null?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):g&&gapOpen(s)?ans+'Угадали?':s.score===0?'Голоса почти не слышно. Проверьте микрофон.'
     :g?'Записано. Можно переписать. Спрятанное слово покажем, когда пойдёте дальше.':'Записано. Послушайте себя, перепишите или идите дальше.',
     !(s.url&&(s.score===0||g&&(s.guess!=null||gapOpen(s)))));
+  if(phoneMQ.matches&&camOn&&camBad&&$('dubStatus').classList.contains('hint'))dubSay('Камера недоступна, запишется только голос. Разрешите камеру для этого сайта в браузере и обновите страницу.');
   $('prog').style.width='0';syncButtons();drawWaves(0);renderSide();
 }
 $('karaOn').checked=karaoke;
@@ -1668,11 +1693,12 @@ function takeAudio(s){
   return au;
 }
 function recordLine(){return guard(async()=>{
-  const s=segs[cur],len=s.b-s.a;ac();
+  const s=segs[cur],len=s.b-s.a;ac();recFace(camOn&&!camBad);
   if(!await micOn()){dubSay('Нет доступа к микрофону. Подробности в настройках.');$('setBox').hidden=false;return}
   if(camOn&&!camBad&&!(camStream&&camStream.active)){
     dubSay('Разрешите камеру, чтобы попасть в кружок. Без неё запишется только голос.');
     await Promise.race([camStart(),wait(camLate?0:15000).then(()=>{camLate=true})]); // запрос оставили без ответа: пишем голос, камера подключится к следующей реплике
+    if(camBad)recFace(false);
   }
   const none=new Float32Array(0);
   dubSay('Слушайте оригинал.',true);flag('Оригинал');
@@ -1730,7 +1756,7 @@ function recordLine(){return guard(async()=>{
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
   s.url=URL.createObjectURL(blob);s.raw=blob;s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=Math.min(TAIL,post);
-  if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
+  if(s.cam&&s.cam.src){URL.revokeObjectURL(s.cam.src);if(s.cam.el)s.cam.el.remove()}
   s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
     const buf=await takeBuf(s);
@@ -1750,6 +1776,7 @@ function reveal(){return guard(async()=>{
   gapCard();s.shown=true;stoppable(false);renderDub();
 })}
 // Телефон: внизу только три круглые кнопки, «Моя запись» встаёт справа от звуковой дорожки. Условие то же, что в стилях раскладки для телефона.
+document.addEventListener('touchstart',()=>{},{passive:true}); // без этого Safari на iPhone не показывает нажатие (:active)
 const phoneMQ=matchMedia('(pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
 function phoneFit(){if(phoneMQ.matches)$('wavRow').append($('dubMine'));else $('dubGo').after($('dubMine'));if(!busy&&!$('dub').hidden)requestAnimationFrame(()=>drawWaves(0))}
 phoneMQ.addEventListener('change',phoneFit);phoneFit();
