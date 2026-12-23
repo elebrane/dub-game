@@ -15,16 +15,15 @@ jobs:
       JINO_PORT: '2222'
       # Папки внутри domains. У FTP-аккаунта на Джино домашняя папка должна быть /domains.
       TARGETS: partyv.ru 3c947919fef6.hosting.myjino.ru
+      # Если Джино сменит ключ сервера, отправка остановится. Новый: ssh-keyscan -p 2222 <JINO_HOST>
       KNOWN_HOSTS: ${{ github.workspace }}/site/known_hosts
       HAS_SECRETS: ${{ secrets.JINO_USER != '' && secrets.JINO_PASSWORD != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Собрать сайт
         run: node site/build.mjs . "$RUNNER_TEMP/site" && find "$RUNNER_TEMP/site" -type f | wc -l
-      - name: Ключ сервера Джино
-        run: ssh-keyscan -T 15 -p "$JINO_PORT" "$JINO_HOST" 2>/dev/null
       - name: Нет пароля
         if: env.HAS_SECRETS != 'true'
         run: echo "::warning::Секреты JINO_USER и JINO_PASSWORD не заданы, на Джино ничего не отправлено"
