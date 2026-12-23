@@ -21,14 +21,9 @@ for t in $TARGETS; do
   echo "cd .."
 done > "$tmp/batch"
 export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force DISPLAY="${DISPLAY:-:0}" JINO_PASSWORD
-send(){ timeout 240 sftp -v -4 -oServerAliveInterval=10 -oServerAliveCountMax=3 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=30 \
+send(){ timeout 240 sftp -v -4 -oServerAliveInterval=10 -oServerAliveCountMax=3 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=15 \
   -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$KNOWN_HOSTS" -P "$JINO_PORT" -b "$tmp/batch" "$JINO_USER@$JINO_HOST" > "$tmp/log" 2>&1; }
-# Джино иногда не отвечает или замолкает посреди отправки. Повторяем только этот случай: неверный пароль или чужой ключ повтор не исправит.
-for try in 1 2; do
-  rc=0; send || rc=$?
-  if [ $rc = 0 ]; then echo "Отправлено: $TARGETS"; exit 0; fi
-  [ $rc = 124 ] || grep -qE 'Connection (timed out|refused|reset)|Network is unreachable|Timeout, server|Broken pipe' "$tmp/log" || break
-  echo "Джино не отвечает, попытка $try"; [ "$try" = 2 ] || sleep "${RETRY_WAIT:-20}"
-done
+# С части машин GitHub Джино недоступен, повтор на той же машине не помогает: попытку на другой запускает retry.yml.
+if send; then echo "Отправлено: $TARGETS"; exit 0; fi
 grep -vE '^(debug1: (Reading|Will attempt|identity file|kex|SSH2_MSG|rekey|channel)|sftp>)' "$tmp/log" | tail -30
 echo "Не отправлено"; exit 1

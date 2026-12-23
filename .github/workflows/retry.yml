@@ -1,4 +1,4 @@
-# Часть машин GitHub до Джино не достаёт. Неудачное обновление перезапускается на другой машине, всего до 4 попыток.
+# Часть машин GitHub до Джино не достаёт. Неудачное обновление перезапускается на другой машине, всего до 10 попыток.
 name: Повторить обновление
 on:
   workflow_run:
@@ -8,7 +8,7 @@ permissions:
   actions: write
 jobs:
   retry:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 10
     runs-on: ubuntu-latest
     steps:
       - run: gh run rerun "$RUN" --failed
