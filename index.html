@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Дубляшь!</title>
-<meta name="claude:search" content="Дубляшь! (раньше «Народный дубляж»): игра на одного, где человек загружает свой видеоотрывок из фильма или мультфильма, размечает реплики, слушает каждую в оригинале и переозвучивает её в микрофон. Игра показывает процент совпадения с оригиналом по ритму речи и в конце проигрывает оригинал и склеенный дубляж. Оформление афишное: почти чёрный фон, кремовый текст, красный акцент, крупный жирный шрифт. Похожа на Choicer Voicer, дубляж-караоке.">
+<meta name="claude:search" content="Дубляшь! (раньше «Народный дубляж»): игра на одного, где человек загружает свой видеоотрывок из фильма или мультфильма, размечает реплики, слушает каждую в оригинале и переозвучивает её в микрофон. Игра показывает процент совпадения с оригиналом: время, интонация и энергия голоса, и в конце проигрывает оригинал и склеенный дубляж. Оформление афишное: почти чёрный фон, кремовый текст, красный акцент, крупный жирный шрифт. Похожа на Choicer Voicer, дубляж-караоке.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -54,37 +54,39 @@ button,input,select{font:inherit;color:inherit}
 .mast .mleft{position:absolute;left:16px;top:22px;display:flex;gap:8px}
 .mast .mright{position:absolute;right:16px;top:22px}
 .topset h2{font-size:22px;color:var(--gold);margin-bottom:12px}
-.topset .frow>span{width:110px}
-.topset label.row{gap:10px}
+.topset h2{padding-right:48px}
+.opt{padding:12px 0;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0;padding-top:0}.opt:last-child{padding-bottom:0}
+.opt label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.opt input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
+.opt b,.opt small{display:block;overflow-wrap:anywhere}
+.opt b{font-weight:600;line-height:22px}
+.opt small{color:var(--muted);font-size:14px;line-height:1.4;margin-top:3px}
+.opt .note{margin:6px 0 0 34px}
+.opt label:has(input:disabled){cursor:default}
 .mast button.logo{background:none;border:0;padding:0;cursor:pointer;display:inline-block}
 .mast .logo{font-family:var(--display);font-size:clamp(34px,8vw,66px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 28px rgba(226,176,74,.35)}
 .mast .logo b{color:var(--cinnabar);font-weight:400;text-shadow:0 2px 0 #5c130b}
 .mast p{margin:8px auto 0;max-width:48ch;color:var(--gold-soft);font-family:var(--head);font-size:19px}
 </style>
 <header class="mast">
-  <span class="mleft"><button class="icon" id="backTop" type="button" aria-label="Назад" title="Назад" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button class="icon home" id="homeTop" type="button" aria-label="Домой, в картотеку" title="Домой" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></span>
-  <button class="logo home" type="button" title="Домой, в картотеку">Дубля<b>шь!</b></button>
-  <span class="mright"><button class="icon" id="topSetBtn" type="button" aria-label="Настройки игры" title="Настройки" aria-expanded="false" aria-controls="topSet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></span>
+  <span class="mleft"><button class="icon" id="backTop" type="button" aria-label="Назад" title="Назад" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button class="icon home" id="homeTop" type="button" aria-label="Домой" title="Домой" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></span>
+  <button class="logo home" type="button" title="Домой">Дубля<b>шь!</b></button>
+  <span class="mright"><button class="icon" id="topSetBtn" type="button" aria-label="Настройки игры" title="Настройки" aria-expanded="false" aria-controls="topSet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.1 4.9L10.3 1.7L13.7 1.7L13.9 4.9L15.7 5.6L18.0 3.5L20.5 6.0L18.4 8.3L19.1 10.1L22.3 10.3L22.3 13.7L19.1 13.9L18.4 15.7L20.5 18.0L18.0 20.5L15.7 18.4L13.9 19.1L13.7 22.3L10.3 22.3L10.1 19.1L8.3 18.4L6.0 20.5L3.5 18.0L5.6 15.7L4.9 13.9L1.7 13.7L1.7 10.3L4.9 10.1L5.6 8.3L3.5 6.0L6.0 3.5L8.3 5.6z"/></svg></button></span>
 </header>
 
 <main class="wrap">
 <section class="panel topset" id="topSet" hidden>
   <button class="icon xclose" type="button" data-close="topSet" aria-label="Закрыть">×</button>
   <h2>Настройки игры</h2>
-  <div style="display:flex;flex-direction:column;gap:12px">
-    <div class="frow"><span>Правки реплик и текста</span>
-      <div><button class="btn sm" id="dirBtn" type="button">Сохранять в папку игры</button>
-      <p class="note" id="dirNote" style="margin:6px 0 0">Сейчас правки хранятся только в этом браузере.</p></div></div>
-    <div class="frow"><span>Формат игры</span>
-      <div class="tabs" id="fLevel" role="group" aria-label="Сложность">
-        <button type="button" data-v="0" aria-pressed="false">Без пропусков: повторять за оригиналом</button><button type="button" data-v="1" aria-pressed="true">С пропусками: часть слов по памяти</button>
-      </div></div>
-    <label class="row"><input type="checkbox" id="karaOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Показывать текст реплики, как в караоке: слова подсвечиваются по ходу фразы</label>
-    <p class="note" id="karaHint" style="margin:0">Текст игра распознаёт сама, когда есть доступ к папке «контент». Поправить его можно в ролике: карандаш, затем «Изменить разметку реплик».</p>
-    <div><label class="row"><input type="checkbox" id="camOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Записывать видео с камеры: вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</label>
-      <p class="note" id="camNote" style="margin:6px 0 0" hidden></p></div>
-    <div id="kidsRow"><label class="row"><input type="checkbox" id="kidsOn" style="width:20px;height:20px;accent-color:var(--cinnabar)"> Детский фильтр: скрыть ролики 18+ (секс, мат, насилие)</label>
-      <p class="note" id="kidsNote" style="margin:6px 0 0" hidden></p></div>
+  <div class="opts">
+    <div class="opt"><label><input type="checkbox" id="hardOn"><span><b>Играть с пропусками</b><small>Часть слов в реплике заполняете по памяти</small></span></label></div>
+    <div class="opt"><label><input type="checkbox" id="karaOn"><span><b>Караоке</b><small>Текст реплики на экране, слова подсвечиваются по ходу фразы</small></span></label></div>
+    <div class="opt"><label><input type="checkbox" id="camOn"><span><b>Снимать видео с камеры</b><small>Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</small></span></label>
+      <p class="note" id="camNote" hidden></p></div>
+    <div class="opt" id="kidsRow"><label><input type="checkbox" id="kidsOn"><span><b>Детский фильтр</b><small>Скрыть ролики 18+: секс, мат, насилие</small></span></label>
+      <p class="note" id="kidsNote" hidden></p></div>
+    <div class="opt" id="dirRow"><label><input type="checkbox" id="dirOn"><span><b>Сохранять правки в папку игры</b><small id="dirNote"></small></span></label></div>
   </div>
 </section>
 
@@ -98,7 +100,9 @@ button,input,select{font:inherit;color:inherit}
 .fbox{margin-top:12px;padding:14px;border:1px dashed #6b5230;border-radius:14px;display:flex;flex-direction:column;gap:10px}
 .frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .frow>span{width:96px;color:var(--muted);font-size:14px}
-.filters .tabs button{padding:8px 14px}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--gold-soft);padding:9px 16px;cursor:pointer;font-weight:500}
+.cats button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--lacquer);font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 .pick input[type=file]{max-width:100%}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
@@ -118,6 +122,14 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <!-- ============ КОМНАТА ============ -->
 <style>
+#start{display:none}
+body.start #load>*:not(#start):not(#promo){display:none!important}
+body.start #start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(12px,5vh,56px)}
+#start button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:28px;min-height:clamp(170px,30vh,260px);padding:24px;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:20px;background:var(--lacquer-2);color:var(--cream);font-family:var(--display);font-size:clamp(18px,2.1vw,25px);line-height:1.15;transition:transform .35s var(--ease),background .2s}
+#start button:hover{transform:translateY(-6px);background:var(--lacquer-3)}
+#start .go1{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}#start .go1:hover{background:#ff4a32}
+@media (max-width:720px){body.start #start{grid-template-columns:1fr;gap:12px}#start button{flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;min-height:92px;font-size:20px}#start svg{flex:none}body:not(.start):not(.inwork) .logo .alpha{display:none}}
+body.start #promo{margin-top:22px!important}
 #party{display:none}
 body.inparty:not(.inwork) #party{display:block}
 body.inparty #load{display:none!important}
@@ -136,8 +148,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
 .plist small{color:var(--muted)}
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
-.pmode{margin-bottom:18px;width:max-content;max-width:100%}
-.plink{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.plink .note{margin:0}
+.plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
 .padd{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .padd input,.ppick input{background:var(--lacquer);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--cream);min-width:0;flex:1;max-width:340px}
@@ -156,6 +167,15 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .prank{list-style:none;margin:0 0 18px;padding:0}
 .prank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:20px}
 .prank li:first-child{font-family:var(--head);font-size:clamp(28px,4.4vw,48px);color:var(--cinnabar);border:0}
+.pagain{display:flex;justify-content:center;margin:30px 0 34px}.pagain .btn{font-size:clamp(20px,2.4vw,28px);padding:16px 38px}
+.dhead{display:flex;align-items:center;gap:12px}.dhead h3{font-family:var(--head);font-weight:400;font-size:clamp(20px,2.4vw,28px);margin:0}
+#dubs{margin-top:26px}#dubs>.note{margin:6px 0 12px}
+.dub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.dub.best{border:1px solid var(--cinnabar);border-radius:16px;padding:14px 16px;margin:12px 0}
+.dub b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:600;font-size:18px;overflow-wrap:anywhere}.dub span{color:var(--muted)}
+.dub i{font-style:normal;font-size:13px;background:var(--cinnabar);color:#fff;border-radius:999px;padding:2px 10px}
+.dub>.note{grid-column:1/-1;margin:0}
+@media (max-width:620px){.dub{grid-template-columns:1fr}.dub .btn{flex:1}}
 #partyFin{text-align:center;margin-bottom:16px}#partyFin h2{overflow-wrap:anywhere}
 @media (max-width:620px){.pjoin{grid-template-columns:1fr}.duel{gap:8px}.duel>div{padding:14px 8px}}
 </style>
@@ -164,25 +184,23 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
   <div id="partyBody"></div>
 </section>
 <section class="panel" id="load">
+  <script>if(location.hash!=='#studio')document.body.classList.add('start')</script>
+  <div id="start">
+    <button class="go1" id="soloBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Одиночная игра</button>
+    <button id="partyBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Создать комнату</button>
+    <button id="joinBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>Присоединиться к&nbsp;комнате</button>
+  </div>
   <div class="row" id="resume" hidden style="margin-bottom:14px"><button class="btn primary" id="resumeBtn" type="button"></button></div>
   <div class="filters" style="margin-top:0">
     <input type="search" id="q" placeholder="Поиск: фильм, сцена, роль" aria-label="Поиск по картотеке">
     <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span id="fBtnText">Фильтры</span></button>
-    <button class="btn" id="partyBtn" type="button" title="Комната для компании: вход с телефонов, озвучка по очереди и голосование">Вечеринка</button>
   </div>
   <div class="fbox" id="fBox" hidden>
-    <div class="frow"><span>Откуда</span>
-      <div class="tabs" id="fOrigin" role="group" aria-label="Происхождение">
-        <button type="button" data-v="" aria-pressed="true">Все</button><button type="button" data-v="ru" aria-pressed="false">Наше</button><button type="button" data-v="foreign" aria-pressed="false">Зарубежное</button>
-      </div></div>
-    <div class="frow"><span>Жанр</span>
-      <div class="tabs" id="fMusic" role="group" aria-label="Жанр">
-        <button type="button" data-v="" aria-pressed="true">Любые</button><button type="button" data-v="1" aria-pressed="false">Музыкальные</button><button type="button" data-v="0" aria-pressed="false">Разговорные</button>
-      </div></div>
+    <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
   </div>
   <div class="lib" id="lib"></div>
   <p class="legal">Альфа-версия для узкого круга. Права на отрывки из фильмов, сериалов и мультфильмов принадлежат их авторам и правообладателям; название и год указаны в карточке каждого ролика.</p>
-  <p class="note" id="roomLink" hidden>Вас позвали в комнату? <a href="room.html" style="color:var(--cream)">Войти по коду</a></p>
+  <!-- сюда сборка сайта вставляет промокод -->
   <div class="pick">
     <label for="clipFile" class="note" style="margin:0">Ролик не из картотеки:</label>
     <input type="file" id="clipFile" accept="video/*,audio/*" multiple>
@@ -253,7 +271,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
       <button id="modeDub" type="button" aria-pressed="true">Мой дубляж</button>
       <button id="modeOrig" type="button" aria-pressed="false">Оригинал</button>
     </div>
-    <button class="pb" id="finFull" type="button" aria-label="На весь экран" title="На весь экран"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="pb" id="finFull" type="button" aria-label="На весь экран" title="На весь экран"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="icoFull" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div class="bar" id="progBar"><i id="prog"></i></div>
 </div>
@@ -347,16 +365,16 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
     <button class="btn sm" id="sideBtn" type="button" aria-expanded="false" aria-controls="side">Подробности</button>
     <button class="icon" id="setBtn" type="button" aria-label="Редактировать ролик" title="Редактировать" aria-expanded="false" aria-controls="setBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
   </div>
-  <div class="waves">
+  <div class="wavrow" id="wavRow"><div class="waves">
     <canvas id="waves"></canvas>
     <span class="l1">Оригинал</span><span class="l2">Ваш голос</span>
-  </div>
+  </div></div>
   <p class="kara" id="kara" hidden></p>
   <p class="status" id="dubStatus"></p>
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="btn red" id="dubGo" type="button">● Записать</button>
-    <button class="btn" id="dubMine" type="button">▶ Моя запись</button>
+    <button class="btn red" id="dubGo" type="button" aria-label="Записать"><span class="tx">● Записать</span></button>
+    <button class="btn" id="dubMine" type="button" aria-label="Моя запись"><span class="tx">▶ Моя запись</span></button>
     <button class="icon go" id="dubNext" type="button" aria-label="Следующая реплика" title="Дальше"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="ctl" id="guessRow" hidden style="margin-top:14px">
@@ -418,17 +436,20 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
 </style>
 <section class="panel" id="fin" hidden>
   <div id="partyFin" hidden></div>
-  <div class="total">
-    <div class="big" id="totalPct"></div>
-    <div class="rank" id="rank"></div>
-    <p class="note" id="finSrc" hidden></p>
-    <p class="note" id="finNote">Процент показывает, насколько ваш ритм и паузы совпали с оригиналом. Слова и тембр игра не распознаёт.</p>
+  <div class="finrow">
+    <button class="total" id="finMore" type="button" aria-expanded="false" aria-controls="lines" title="Проценты по репликам">
+      <span class="big" id="totalPct"></span>
+      <span class="rank" id="rank"></span>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+    </button>
+    <div class="finacts">
+      <span class="dlwrap"><button class="btn primary" id="dl" type="button">Скачать видео с моим голосом</button><button class="icon" id="dlInfo" type="button" aria-label="О правах на отрывок" aria-describedby="dlTip" hidden>!</button></span>
+      <button class="btn" id="again" type="button">Переозвучить заново</button>
+    </div>
   </div>
-  <div class="lines" id="lines"></div>
-  <div class="row center">
-    <button class="btn primary" id="dl" type="button">Скачать видео с моим голосом</button>
-    <button class="btn" id="again" type="button">Переозвучить заново</button>
-  </div>
+  <div class="lines" id="lines" hidden></div>
+  <p class="note" id="finSrc" hidden></p>
+  <div id="dlTip" role="tooltip" hidden></div>
   <p class="note" id="dlNote" hidden style="text-align:center"></p>
   <div class="row center" id="dlPickRow" hidden style="margin-top:10px"><button class="btn" id="dlPick" type="button">Указать папку «контент»</button></div>
   <input type="file" id="dlDir" webkitdirectory multiple hidden>
@@ -466,9 +487,6 @@ body.inwork #work.markmode{grid-template-columns:minmax(0,1fr);grid-template-row
 #dub .status{font-size:clamp(16px,1.5vw,20px);margin:8px 0 6px;min-height:0}
 #dub .kara{margin-top:8px;padding:8px 12px;font-size:clamp(18px,2.2vw,26px)}
 #dub .pct{font-size:34px}
-#fin .total .big{font-size:clamp(44px,10dvh,96px)}
-#fin .total .rank{font-size:22px}
-#fin .lines{margin:10px 0}
 /* Кнопки внутри ролика, как в видеоплеерах: видны при движении мыши, касании или на паузе. */
 .pc{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:28px 10px 10px;display:flex;align-items:center;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .25s}
 .stage.idle .pc{opacity:0;pointer-events:none}
@@ -572,6 +590,51 @@ body.inwork #work.dubmode.withside{grid-template-columns:minmax(0,1fr) minmax(26
   #work>#side{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:84dvh;border:2px solid var(--gold);box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
   #sideBtn{padding:6px 10px;font-size:13px}
 }
+
+/* Весь экран там, где браузер не разворачивает блоки сам (Safari на iPhone): ролик закрывает страницу.
+   Широкий ролик в вертикальном телефоне повёрнут набок, как в YouTube; когда поворачивается сам экран, поворот снимается. */
+#work>#stageWrap.big{position:fixed;left:0;top:0;width:100vw;width:100dvw;height:100vh;height:100dvh;z-index:80;background:#000}
+#work #stageWrap.big .stage{flex:1;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;border:0;border-radius:0;margin:0}
+#stageWrap.big .pc{padding:28px 20px 16px;touch-action:none}
+@media (orientation:portrait){
+  #work>#stageWrap.big.wide{width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+}
+
+/* Премьера: главное на экране ролик, под ним одна строка с итогом и кнопками. Проценты по репликам раскрываются стрелкой. */
+body.inwork #work.finmode{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#work.finmode>#fin{grid-column:1;grid-row:3;max-height:48dvh;padding:10px 14px}
+#work.finmode .stage{margin:0 auto;aspect-ratio:auto;height:100%;max-height:100%}
+.finrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+#finMore{display:flex;align-items:center;gap:12px;min-width:0;padding:4px 10px;border:0;border-radius:12px;background:none;color:inherit;text-align:left;cursor:pointer}
+#finMore:hover{background:var(--lacquer-3)}
+#finMore .big{font-size:clamp(28px,5dvh,42px)}
+#finMore .rank{font-size:clamp(15px,1.5vw,19px);line-height:1.2}
+#finMore svg{flex:none;transition:transform .3s}
+#finMore[aria-expanded=true] svg{transform:rotate(180deg)}
+.finacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dlwrap{display:flex;align-items:center;gap:8px}
+#dlInfo,#dubsInfo{flex:none;width:36px;height:36px;font-weight:700;font-size:18px;line-height:1}
+#dlInfo[hidden]{display:none}
+#dlTip{position:fixed;z-index:70;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:10px 14px;border-radius:12px;background:var(--cream);color:var(--lacquer);font-size:14px;line-height:1.35;pointer-events:none}
+#fin .lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 28px;margin:10px 0 0;padding:10px 10px 0;border-top:1px solid var(--line)}
+#fin .lines[hidden]{display:none}
+#fin .lines .note{grid-column:1/-1;margin:0}
+#finSrc{margin:8px 10px 0;font-size:13px}
+#partyFin:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;text-align:left;margin:0 0 10px}
+#partyFin h2,#partyFin .note{margin:0}#partyFin .btn{margin-left:auto}
+@media (max-width:820px) and (orientation:portrait){
+  body.inwork #work.finmode{grid-template-rows:auto auto minmax(0,1fr)}
+  #work.finmode>#fin{max-height:none}
+  #work.finmode .stage{aspect-ratio:16/9;height:auto}
+  .finrow,.finacts{flex-direction:column;align-items:stretch}
+  #finMore{justify-content:center}
+  .dlwrap .btn{flex:1}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #work.finmode>#fin{padding:4px 8px}
+  .finrow{flex-wrap:nowrap}.finacts{flex-wrap:nowrap}
+  .finacts .btn{padding:8px 12px;font-size:13px}
+}
 </style>
 <style>
 /* Афишный стиль поверх прежней вёрстки: почти чёрный фон, кремовый текст, один красный акцент, жирный Dela Gothic One в заголовках. */
@@ -601,6 +664,10 @@ body{background:var(--lacquer);background-image:none}
 .icon.go{background:var(--cream);border-color:var(--cream)}
 .icon.go:hover{background:#fff}
 .fbtn[aria-expanded=true]{background:var(--lacquer-3)}
+.cats button{color:var(--cream);transition:background .2s,transform .35s var(--ease),border-color .2s}
+.cats button:hover{background:var(--lacquer-3);transform:scale(1.04)}
+.cats button[aria-pressed=true]:hover{background:#fff}
+.cats button:active{transform:scale(.97)}
 .tabs{border:1px solid var(--line)}
 /* панели и рамки */
 .panel{background:var(--lacquer-2);border:1px solid var(--line);border-radius:20px}
@@ -681,6 +748,51 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   .pc .tabs button{padding:5px 7px;font-size:12px}
   .pc input[type=range]{min-width:30px}
 }
+/* Озвучка на телефоне: ролик занимает всё свободное место, три круглые кнопки размером с «Завершить звонок» прижаты к низу. Условие повторяет phoneMQ в скрипте. */
+@media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:74px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr) auto;gap:6px 10px}
+  body.inwork .wrap:has(>#work.dubmode){padding:4px 0 0}
+  #work.dubmode>.nowplaying{padding:0 12px}
+  #work.dubmode>#stageWrap{container-type:size;justify-content:center;align-items:center}
+  #work.dubmode .stage{flex:none;width:100%;height:100%;width:max(min(100cqw,250px),min(100cqw,100cqh*var(--ar,1.7778)));height:min(100cqh,100cqw/var(--ar,1.7778));max-height:100%;aspect-ratio:auto;border:0;border-radius:0}
+  #work.dubmode>#stageWrap:fullscreen .stage{width:100%;height:100%;aspect-ratio:auto}
+  #work.dubmode>#dub{background:none;border:0;border-radius:0;padding:0 12px max(20px,env(safe-area-inset-bottom));overflow:visible}
+  #dub .dubhead .mid{flex-wrap:nowrap;align-items:center;white-space:nowrap}
+  #work #dub h2{font-size:17px;margin:0;text-wrap:nowrap;white-space:nowrap}
+  #dub #linePct{font-size:24px}#dub #linePct small{display:none}
+  #work.dubmode .flag{left:auto;right:10px;top:10px}
+  #dub .wavrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+  #dub .waves{flex:1;min-width:0;margin:0}
+  #work.dubmode .waves canvas{height:clamp(50px,calc(23dvh - 80px),110px)}
+  #dub .waves span{font-size:10px}
+  #dub .kara{margin-top:6px;padding:6px 10px;font-size:clamp(17px,2.8dvh,23px);max-height:22dvh;overflow:auto}
+  #dub .kara.long{font-size:15px}
+  #dub .status{font-size:15px;text-align:center}
+  #dub .status.hint{display:none}
+  #work.dubmode #dub .ctl:not(#guessRow){justify-content:space-evenly;gap:0;padding-top:18px}
+  #dub #guessRow{order:1;margin-top:0!important}#dub .ctl:not(#guessRow){order:2}
+  #dub #guessRow .btn{padding:12px 22px;font-size:16px}
+  #dub .ctl:not(#guessRow) button{width:var(--rb);height:var(--rb);flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #dub .ctl:not(#guessRow) svg{width:34px;height:34px}
+  #dub .ctl #dubPrev{background:var(--lacquer-3)}
+  #dub .tx,#dub .gapw{display:none}
+  #dub>*{flex:none}#dub>.kara{flex:0 1 auto;min-height:36px}
+  #dubGo{border-radius:50%;padding:0;position:relative}
+  #dubGo.halt::before{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:5px;background:#fff}
+  #dubMine{flex:none;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;touch-action:manipulation}
+  #dubMine::before{content:"";width:16px;height:18px;margin-left:4px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+  #work.dubmode>#side{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,94vw);max-height:84dvh;border:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
+}
+@media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  body.inwork .mast:has(~.wrap>#work.dubmode){padding:2px 12px}
+  body.inwork #work.dubmode,body.inwork #work.dubmode.withside{--rb:64px;grid-template-columns:minmax(0,1fr) clamp(250px,36vw,320px);grid-template-rows:minmax(0,1fr)}
+  #work.dubmode>.nowplaying{display:none}
+  #work.dubmode>#stageWrap{grid-column:1;grid-row:1}
+  #work.dubmode>#dub{grid-column:2;grid-row:1;padding-left:0;overflow:auto}
+  #work.dubmode #dub .ctl:not(#guessRow){margin-top:auto}
+  #dub .kara{max-height:26dvh}
+}
 </style>
 </main>
 <div class="band" aria-hidden="true"></div>
@@ -712,28 +824,96 @@ function detect(e){
   return out.slice(0,40).map(o=>({a:+o.a.toFixed(2),b:+o.b.toFixed(2)}));
 }
 function loud(x,sr){const hop=Math.max(1,Math.round(sr/100)),n=Math.floor(x.length/hop),e=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<hop;j++){const v=x[i*hop+j];s+=v*v}e[i]=Math.sqrt(s/hop)}return e}
-function smooth(e,w){const o=new Float32Array(e.length);let s=0;for(let i=0;i<e.length;i++){s+=e[i];if(i>=w)s-=e[i-w];o[i]=s/Math.min(i+1,w)}return o}
 function peak(e){let m=0;for(const v of e)if(v>m)m=v;return m}
-function norm(e){const m=peak(e)||1,o=new Float32Array(e.length);for(let i=0;i<e.length;i++)o[i]=e[i]/m;return o}
-// Совпадение 0..100: корреляция огибающих (ритм, ударения) и перекрытие участков, где звучит голос.
-function score(o,r){
-  if(o.length<10||r.length<10||peak(r)<.002)return 0;
-  const a=norm(smooth(o,5)),b=norm(smooth(r,5)),n=a.length;
-  let best=-1,bl=0;
-  // Сдвиг до ±0,3 с прощает задержку микрофона; считаем только там, где обе записи есть.
-  for(let l=-30;l<=30;l++){const i0=Math.max(0,-l),i1=Math.min(n,b.length-l),m=i1-i0;if(m<10)continue;
-    let sa=0,sb=0;for(let i=i0;i<i1;i++){sa+=a[i];sb+=b[i+l]}sa/=m;sb/=m;
-    let num=0,da=0,db=0;for(let i=i0;i<i1;i++){const x=a[i]-sa,y=b[i+l]-sb;num+=x*y;da+=x*x;db+=y*y}
-    const c=da&&db?num/Math.sqrt(da*db):0;if(c>best){best=c;bl=l}}
-  let inter=0,uni=0;for(let i=Math.max(0,-bl);i<Math.min(n,b.length-bl);i++){const x=a[i]>.2,y=b[i+bl]>.2;if(x&&y)inter++;if(x||y)uni++}
-  const raw=Math.max(0,best)*(.5+.5*(uni?inter/uni:0));
-  return Math.round(100*Math.min(1,Math.pow(raw,.85)*1.05));
+/* Оценка дубля. Голос оригинала сравнивается с записью по трём вещам: время, интонация, энергия.
+   Приметы голоса (50 значений в секунду): e — громкость в дБ, p — высота в полутонах, 0 там, где тона нет. */
+const VHZ=50;
+function to8k(x,sr){const r=sr/8000,n=Math.floor(x.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*r),b=Math.max(a+1,Math.floor((i+1)*r));let s=0;for(let k=a;k<b;k++)s+=x[k];o[i]=s/(b-a)}return o}
+function voiceOf(x,sr){
+  const y=to8k(x,sr),H=160,n=Math.floor(y.length/H),e=new Float32Array(n),p=new Float32Array(n),W=240,L0=16,L1=114,cand=[];
+  // Срез гула ниже ~80 Гц, чтобы вентилятор и бас не считались голосом.
+  let lp=0;for(let i=0;i<y.length;i++){lp+=.06*(y[i]-lp);y[i]-=lp}
+  for(let i=0;i<n;i++){let s=0;for(let k=i*H;k<(i+1)*H;k++)s+=y[k]*y[k];e[i]=Math.max(-90,10*Math.log10(s/H+1e-9))}
+  const nc=new Float32Array(L1+2);
+  for(let i=0;i<n;i++){
+    const c=[];cand.push(c);const st=i*H+80-(W+L1>>1);if(e[i]<-65||st<0||st+W+L1+1>=y.length)continue;
+    let e0=0;for(let k=0;k<W;k++)e0+=y[st+k]*y[st+k];
+    let el=0;for(let k=0;k<W;k++){const v=y[st+L0-1+k];el+=v*v}
+    for(let l=L0-1;l<=L1+1;l++){let s=0;for(let k=0;k<W;k++)s+=y[st+k]*y[st+k+l];nc[l]=s/Math.sqrt(e0*el+1e-9);const u=y[st+l],w=y[st+l+W];el+=w*w-u*u}
+    for(let l=L0;l<=L1;l++)if(nc[l]>.45&&nc[l]>=nc[l-1]&&nc[l]>nc[l+1]){const d=(nc[l-1]-nc[l+1])/(2*(nc[l-1]-2*nc[l]+nc[l+1])||1);c.push([12*Math.log2(8000/(l+d)/50),nc[l]-.0012*l])}
+    c.sort((a,b)=>b[1]-a[1]);c.length=Math.min(c.length,5);
+  }
+  // Самая плавная линия через кандидатов: скачок на октаву стоит дорого.
+  for(let a=0;a<n;a++){
+    if(!cand[a].length)continue;let b=a;while(b<n&&cand[b].length)b++;
+    const sc=[],bk=[];
+    for(let i=a;i<b;i++){sc[i]=[];bk[i]=[];cand[i].forEach((c,j)=>{let best=0,from=-1;
+      if(i>a)cand[i-1].forEach((q,k)=>{const v=sc[i-1][k]-Math.min(1.2,.1*Math.abs(q[0]-c[0]));if(from<0||v>best){best=v;from=k}});
+      sc[i][j]=best+c[1];bk[i][j]=from})}
+    if(b-a>=3)for(let i=b-1,j=sc[i].indexOf(Math.max(...sc[i]));i>=a;j=bk[i][j],i--)p[i]=cand[i][j][0];
+    a=b;
+  }
+  return{e,p};
+}
+const vFromEnv=(e,hz)=>{const n=Math.floor(e.length*VHZ/hz),k=hz/VHZ,o=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=e[i*k+j]**2;o[i]=Math.max(-90,10*Math.log10(s/k+1e-9))}return{e:o,p:new Float32Array(n)}};
+// В settings.js приметы лежат двумя строками, по знаку на отсчёт: громкость шагом 1 дБ, высота шагом 0,5 полутона.
+const VCH=()=>{let s='';for(let c=35;c<127;c++)if(c!==92)s+=String.fromCharCode(c);return s};
+function voicePack(v){const c=VCH(),q=x=>c[Math.max(0,Math.min(c.length-1,Math.round(x)))];return{v:1,e:Array.from(v.e,x=>q(x+90)).join(''),p:Array.from(v.p,x=>x>0?q(x*2+1):c[0]).join('')}}
+function voiceUnpack(o){if(!o||o.v!==1||typeof o.e!=='string'||typeof o.p!=='string'||o.e.length!==o.p.length)return null;const c=VCH(),f=(s,g)=>Float32Array.from(s,x=>g(Math.max(0,c.indexOf(x))));return{e:f(o.e,x=>x-90),p:f(o.p,x=>x?(x-1)/2:0)}}
+const pct=(a,q)=>{const s=Array.from(a).sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(s.length*q))]:0};
+const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+const corr=(x,y)=>{const a=mean(x),b=mean(y);let c=0,d=0,e=0;for(let i=0;i<x.length;i++){const u=x[i]-a,w=y[i]-b;c+=u*w;d+=u*u;e+=w*w}return d>1e-9&&e>1e-9?c/Math.sqrt(d*e):0};
+const near=(m,i,w)=>{for(let k=i-w;k<=i+w;k++)if(m[k])return true;return false};
+const blur=(a,w)=>a.map((_,i)=>mean(a.slice(Math.max(0,i-w),i+w+1)));
+const curve=(x,...p)=>{for(let i=2;i<p.length;i+=2)if(x<p[i])return Math.max(p[1],p[i-1]+(p[i+1]-p[i-1])*(x-p[i-2])/(p[i]-p[i-2]));return p[p.length-1]};
+/* R — приметы голоса героя во всём ролике, [a,b) — реплика в секундах, gap — спрятанное место, его не оцениваем.
+   K — приметы записи, pre — сколько секунд записано до начала реплики.
+   Итог: score = время 50% + интонация 30% + энергия 20%, каждая 0..100. Игроку показываем только score.
+   Числа в curve подобраны по пробным записям: старательный дубль чужим голосом около 70–85, посторонняя речь 20–40, тишина 0. */
+function judge(R,a,b,gap,K,pre){
+  const P=50,A=Math.round(a*VHZ),n=Math.min(R.e.length,Math.round(b*VHZ))-A,pr=Math.round(pre*VHZ),none={score:0,t:0,i:0,e:0};
+  if(n<15)return null;
+  const g0=gap?gap.a*VHZ-A-6:1e9,g1=gap?gap.b*VHZ-A+6:-1e9,use=i=>i<g0||i>=g1,I=[...Array(n).keys()].filter(use);if(I.length<15)return null;
+  const re=Array.from(R.e.subarray(A,A+n)),rp=Array.from(R.p.subarray(A,A+n)),ke=[],kp=[]; // ke, kp: запись с запасом в секунду с обеих сторон
+  for(let i=-P;i<n+P;i++){const j=i+pr,ok=j>=0&&j<K.e.length;ke.push(ok?K.e[j]:-90);kp.push(ok?K.p[j]:0)}
+  const D=25,rt=pct(I.map(i=>re[i]),.95),kt=pct(ke,.95),fl=pct(K.e,.08);if(kt-fl<10||kt<-70)return none;
+  const base=Math.max(kt-D,fl+4),rl=re.map(v=>Math.max(0,1+(v-rt)/D)),kl=ke.map(v=>Math.max(0,(v-base)/(kt-base)));
+  const ra=re.map((v,i)=>v>rt-20&&use(i)),ka=ke.map(v=>v>Math.max(kt-20,fl+7)),talk=I.filter(i=>ka[i+P]).length,said=I.filter(i=>ra[i]).length;
+  if(!said)return null;if(talk<said*.12)return none;
+  // Тихо и без единого тона, хотя герой говорит голосом: это шум микрофона.
+  if(kt<-45&&I.filter(i=>rp[i]>0).length>said*.25&&I.filter(i=>ka[i+P]&&kp[i+P]>0).length<talk*.05)return none;
+  // Общий сдвиг: небольшой (до 0,25 с) прощаем, он бывает от наушников и микрофона.
+  let lag=0,c0=-2;const rx=I.map(i=>rl[i]);for(let l=-30;l<=30;l++){const c=corr(rx,I.map(i=>kl[i+P+l]))-.002*Math.abs(l);if(c>c0){c0=c;lag=l}}
+  const free=P+Math.max(-12,Math.min(12,lag));
+  let hit=0,ok=0,all=0,quiet=0,kept=0;
+  for(const i of I){if(ra[i]){if(near(ka,i+free,5))hit++}else if(!near(ra,i,5)){quiet++;if(!ka[i+free])kept++}}
+  for(let i=-10;i<n+25;i++)if(use(i)&&ka[i+free]){all++;if(near(ra,i,8))ok++}
+  const rec=hit/said,prec=all?ok/all:0,F=2*rec*prec/(rec+prec||1);
+  // Подгонка по ходу фразы, до 0,24 с в каждую сторону: слог чуть раньше или позже оценку не портит.
+  const B=12,w=2*B+1,cost=[],bk=[],map=[];
+  for(let i=0;i<n;i++){cost[i]=new Float64Array(w).fill(1e9);bk[i]=new Int8Array(w);for(let d=0;d<w;d++){
+    const j=i+P+lag+d-B,c=(use(i)?Math.abs(rl[i]-(kl[j]||0))+.25*((rp[i]>0)!==(kp[j]>0)):0)+.004*Math.abs(d-B);if(!i){cost[i][d]=c;continue}
+    for(let s=-1;s<=1;s++){const q=d-s;if(q<0||q>=w)continue;const v=cost[i-1][q]+c+(s?.12:0);if(v<cost[i][d]){cost[i][d]=v;bk[i][d]=s}}}}
+  for(let i=n-1,d=cost[n-1].indexOf(Math.min(...cost[n-1]));i>=0;i--){map[i]=i+P+lag+d-B;d-=bk[i][d]}
+  const rhy=corr(rx,I.map(i=>kl[map[i]]||0));
+  const T=curve(-Math.abs(lag),-30,.45,-15,1)*curve(F,.4,0,.7,.45,.9,.85,.98,1)*(.5*curve(c0,.1,.05,.35,.6,.6,.88,.95,1)+.5*curve(rhy,.5,0,.75,.4,.87,.78,.97,.96,1,1));
+  // Интонация: ход голоса вверх и вниз относительно его собственной середины, поэтому низкий и высокий голос равны.
+  const x=[],y=[];let rv=0;for(const i of I)if(rp[i]>0){rv++;const j=map[i];if(kp[j]>0){x.push(rp[i]);y.push(kp[j])}}
+  const mid=q=>{const m=pct(q,.5);return blur(q.map(v=>Math.max(-12,Math.min(12,v-m))),4)},cx=mid(x),cy=mid(y),sd=q=>Math.sqrt(mean(q.map(v=>v*v)));
+  let N=null;if(rv>=20){N=0;if(x.length>=10){const pe=mean(cx.map((v,i)=>Math.abs(v-cy[i]))),q=curve(sd(cx),.8,.3,2,1); // ровный голос сравниваем больше по отклонению, чем по ходу
+    N=curve(x.length/rv,.1,0,.4,.6,.75,1)*(q*curve(corr(cx,cy),-.2,0,.1,.25,.4,.65,.75,.9,.95,1)+(1-q)*curve(-pe,-5,0,-3,.4,-1.5,.85,-.4,1))}}
+  // Энергия: крупно, примерно по полсекунды, только там, где герой говорит.
+  const act=I.filter(i=>ra[i]),q1=blur(act.map(i=>rl[i]*D),12),q2=blur(act.map(i=>(kl[map[i]]||0)*Math.min(D,kt-base)),12),m1=pct(q1,.5),m2=pct(q2,.5);
+  const ex=q1.map(v=>v-m1),ey=q2.map(v=>v-m2),qe=curve(sd(ex),.7,.2,2,.6),ee=mean(ex.map((v,i)=>Math.abs(v-ey[i])));
+  const E=curve(F,.4,.2,.9,1)*(qe*curve(corr(ex,ey),.2,0,.6,.35,.85,.8,.97,1)+(1-qe)*curve(-ee,-4,0,-2.2,.35,-1.1,.85,-.3,1));
+  const t=Math.round(100*T),i=N===null?null:Math.round(100*N),e=Math.round(100*E),score=Math.round(i===null?(t*5+e*2)/7:t*.5+i*.3+e*.2);
+  return{score,t,i,e};
 }
 /*END*/
 
 const $=id=>document.getElementById(id),v=$('clip');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let clipKey='',clipBlob=false,bgBlob=false,bgURL=null,bgOn=null,clipURL=null,env=null,lvl=null,segs=[],cur=0,stream=null,busy=false,actx=null,live=[],stopFlag=false;
+let clipKey='',clipBlob=false,bgBlob=false,bgURL=null,bgOn=null,clipURL=null,env=null,lvl=null,hero=null,heroJob=null,segs=[],cur=0,stream=null,busy=false,actx=null,live=[],stopFlag=false;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let curPanel='mark',sideOpen=false;
 // Ход озвучки: сколько реплик записано, сколько осталось и процент по каждой. По умолчанию скрыт.
@@ -749,15 +929,19 @@ function renderSide(){
   const gs=segs.filter(q=>gapOf(q)),ans=gs.filter(q=>q.url&&q.guess!=null);
   $('sideNote').textContent='Нажмите на реплику, чтобы перейти к ней.'+(gs.length?' Звёздочка: реплика с пропуском. Угадано пропусков: '+ans.filter(q=>q.guess).length+' из '+gs.length+'.':'');
 }
-function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();
+function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();bigSet(false);
   $('homeTop').hidden=!(name==='fin'||(name==='mark'&&segs.length&&curClip&&curClip.entry)); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна
-  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
+  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');dlTip(false);sideShow();$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
 function key(){return clipKey}
 function save(){try{localStorage.setItem(key(),JSON.stringify(segs.map(s=>({a:s.a,b:s.b,gap:s.gap,answer:s.answer,text:s.text}))))}catch(e){}fileSaveSoon()}
 const seg=x=>({a:+x.a,b:+x.b,gap:x.gap&&{a:+x.gap.a,b:+x.gap.b},answer:x.answer,text:x.text||''});
+// Правки из браузера могли появиться раньше, чем текст в файле ролика: пустой текст берём из файла, если границы реплики те же.
+const savedSegs=(list,c)=>list.map(x=>{const q=seg(x);if(!q.text&&c&&Array.isArray(c.segs)){const f=c.segs.find(y=>y.text&&+y.a===q.a&&+y.b===q.b);if(f)q.text=(f.answer||'')===(q.answer||'')?f.text:f.text.replace(/[\[\]]/g,'')}return q});
 function gapOf(s){return hard&&s&&s.gap&&s.gap.b>s.a&&s.gap.a<s.b?s.gap:null}
+// Спрятанное слово видно только после ответа: его показывает reveal(), когда игрок идёт дальше.
+const gapOpen=s=>!!s.url&&(s.guess!=null||!!s.shown);
 function gapCard(big,small,say){const c=$('gapCard'),gb=$('gapBig');c.hidden=!big;c.classList.toggle('say',!!say);c.classList.toggle('num',/^\d$/.test(big||''));if(gb.textContent!==(big||'')){gb.style.animation='none';void gb.offsetWidth;gb.style.animation=''}gb.textContent=big||'';$('gapSmall').textContent=small||''}
 // Правки разметки: каждое изменение можно отменить, а в память браузера оно попадает по кнопке «Сохранить»
 // (и само, когда вы уходите из редактора, чтобы ничего не потерялось).
@@ -851,11 +1035,27 @@ function setBg(src,name,blob){
 const BASE='контент/';
 // Версия по ссылке (сайт): файлы роликов лежат на том же сайте, папку выбирать не нужно; распознавания речи и записи правок в папку в ней нет.
 const WEB=/^https?:$/.test(location.protocol);
-let hard=true;try{hard=localStorage.getItem('dub:hard')!=='0'}catch(e){}
-const filt={q:'',origin:'',music:''};
+let hard=false;try{hard=localStorage.getItem('dub:hard')==='1'}catch(e){}
+const filt={q:'',cat:''};
+// Раздел ролика: один на ролик, он же подпись на карточке. Считается из settings.js: kind «Мем», origin и год (советское: по 1991-й включительно).
+const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное']];
+const catOf=c=>c.kind==='Мем'?'Мем':c.origin==='foreign'?'Зарубежное':c.origin!=='ru'?'':parseInt(c.year)<=1991?'Советское':'Русское';
+// Кнопки только для разделов, где есть ролики; если раздел всего один, фильтровать нечего.
+function renderCats(all){
+  const box=$('fCat'),has=CATS.filter(([v])=>all.some(c=>catOf(c)===v));if(!has.some(([v])=>v===filt.cat))filt.cat='';
+  // Кнопки пересоздаются, только если сменился набор разделов: иначе при нажатии обрывалась бы плавная подсветка.
+  const want=[['','Все'],...has];if([...box.children].map(b=>b.dataset.v).join()!==want.map(([v])=>v).join()){box.textContent='';for(const [v,t] of want){const b=el('button',null,t);b.type='button';b.dataset.v=v;box.append(b)}}
+  for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.v===filt.cat));
+  $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
+  const few=has.length<2;$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
+}
 // Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
 let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
-const clipLabel=c=>c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
+// У мема сцена уже названа в заголовке, поэтому показываем её только у кино. Два мема с одним названием различаем по роли.
+const sceneOf=c=>c.kind==='Мем'?'':c.scene||'';
+const titleOf=c=>c.kind==='Мем'&&c.role&&DUB.clips.some(x=>x.id!==c.id&&x.kind==='Мем'&&x.title===c.title)?c.title+': '+c.role:c.title;
+const fullTitle=c=>titleOf(c)+(sceneOf(c)?' — '+sceneOf(c):'');
+const clipLabel=c=>fullTitle(c)+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
 const metaKey=c=>'dub:meta:'+c.id;
 // Правки названия и пометки 18+ из этого браузера: лежат здесь, пока их не удалось записать в файл ролика.
 function metaLoad(){for(const c of DUB.clips)try{const m=JSON.parse(localStorage.getItem(metaKey(c))||'null');if(m&&typeof m==='object'){c._meta=m;Object.assign(c,m)}}catch(e){}}
@@ -869,26 +1069,30 @@ function srcOf(c){
 }
 // Подпись в финале. У роликов со свободной лицензией (license) она называет оригинал, автора, лицензию и изменения со ссылками, как лицензия и требует.
 function finCredit(c){
-  const box=$('finSrc');box.hidden=!c;box.textContent='';if(!c)return;
+  const box=$('finSrc');box.hidden=!c||!c.license;box.textContent='';$('dlInfo').hidden=!c;if(!c)return;
+  $('dlTip').textContent=(srcOf(c)&&!c.license?srcOf(c).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.';
+  creditTo(box,c);
+}
+function creditTo(box,c){
   const l=c.license,link=(t,u)=>{if(!/^https:\/\//.test(u||''))return t;const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';a.style.color='inherit';return a};
-  if(!l){box.textContent=(srcOf(c)?srcOf(c).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.';return}
+  if(!l)return;
   box.append('Оригинал: ',link(c.original||c.title,c.site),(c.authors?' © '+c.authors:'')+', лицензия ',link(l.name,l.url),'. '+(c.changes?c.changes+' ':'')+'Готовый дубляж можно публиковать с этой подписью.');
 }
 function renderLib(){
   const box=$('lib');box.textContent='';
-  const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
-  $('roomLink').hidden=!WEB;$('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
-  const list=all.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
-  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=$('fBtn').hidden=!DUB.clips.length;
+  $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
+  renderCats(all);
+  const list=all.filter(c=>(!filt.cat||catOf(c)===filt.cat)&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
+  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
     const shot=el('span','shot');if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
-    b.append(shot);if(c.kind)b.append(el('span','kind',c.kind));
-    b.append(el('span','t',c.title),el('span','sc',c.scene||''));
+    b.append(shot);if(catOf(c))b.append(el('span','kind',catOf(c)));
+    b.append(el('span','t',titleOf(c)));if(sceneOf(c))b.append(el('span','sc',sceneOf(c)));
     if(c.role){const r=el('span','role','Вы озвучиваете: ');r.append(el('b',null,c.role));b.append(r);if(c.actor)b.append(el('span','meta',c.actor))}
     if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
     b.append(el('span','meta',['реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
@@ -898,11 +1102,11 @@ function renderLib(){
   });
   renderLib.seen=1;
 }
-tabs('fOrigin','',v=>{filt.origin=v;renderLib()});
-tabs('fMusic','',v=>{filt.music=v;renderLib()});
+$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib()});
 $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
-tabs('fLevel',hard?'1':'0',v=>{hard=v==='1';try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(e){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
+$('hardOn').checked=hard;
+$('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(err){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('setBox').hidden=true;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
@@ -917,26 +1121,47 @@ $('clipFile').addEventListener('change',e=>{
   openClip({src:URL.createObjectURL(f),blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile:bgf||null,bg:bgf?{src:URL.createObjectURL(bgf),name:bgf.name,blob:true}:null});
 });
 function monoOf(buf){const m=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/buf.numberOfChannels}return m}
+// Приметы голоса героя для оценки. У роликов картотеки они лежат в settings.js (voice); если их там нет,
+// считаем сами: из звука ролика вычитаем фон, и остаётся чистый голос. Без доступа к файлам (игра открыта с диска, папка не выбрана)
+// остаётся сравнение по громкости: время и энергия, без интонации.
+async function heroLoad(o,ready){
+  const mine=clipKey;
+  try{
+    const f=clipFiles(),get=async(file,url)=>{if(file)return file.arrayBuffer();if(!url||!WEB&&!/^blob:/.test(url))return null;const r=await fetch(url);if(!r.ok)throw new Error('voice');return r.arrayBuffer()};
+    const dec=async b=>b&&ac().decodeAudioData(b),buf=ready||await dec(await get(f&&f.video,o.src));if(!buf||mine!==clipKey)return;
+    const bg=o.bg?await dec(await get(f&&f.bg,o.bg.src)).catch(()=>null):null;if(mine!==clipKey)return;
+    hero=voiceOf(bg&&bg.sampleRate===buf.sampleRate?minusBg(monoOf(buf),monoOf(bg),buf.sampleRate):monoOf(buf),buf.sampleRate);
+  }catch(e){console.warn('Голос героя не прочитан, оценка по громкости',e)}
+}
+// Фон вырезан из этого же ролика, поэтому после выравнивания вычитается отсчёт в отсчёт.
+function minusBg(x,b,sr){
+  const n=Math.min(x.length,b.length),W=Math.min(n,sr*4);let at=0,best=-1;
+  for(let i=0;i+W<=n;i+=sr){let q=0;for(let k=i;k<i+W;k+=16)q+=b[k]*b[k];if(q>best){best=q;at=i}}
+  const fit=(X,B,a,w,c,m)=>{let l=c,t=-Infinity;for(let d=c-m;d<=c+m;d++){let q=0;for(let k=Math.max(0,-a-d,0);k<w&&a+k+d<X.length;k++)if(a+k+d>=0)q+=B[a+k]*X[a+k+d];if(q>t){t=q;l=d}}return l};
+  const r=sr/8000,l=fit(x,b,at,W,Math.round(fit(to8k(x,sr),to8k(b,sr),Math.round(at/r),Math.round(W/r),0,480)*r),Math.ceil(r)+1);
+  const o=x.slice();let p=0,q=0;for(let i=0;i<b.length;i++){const k=i+l;if(k>=0&&k<o.length){p+=x[k]*x[k];o[k]-=b[i];q+=o[k]*o[k]}}
+  return q<p?o:x; // чужой фон не вычитаем
+}
 async function openClip(o){
-  curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?o.entry.title+(o.entry.scene?' — '+o.entry.scene:''):String(o.name).replace(/\.[^.]+$/,'')};
+  curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?fullTitle(o.entry):String(o.name).replace(/\.[^.]+$/,'')};
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
-  $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;segs=[];
-  face=o.entry&&o.entry.face&&Array.isArray(o.entry.face.f)?o.entry.face:null;faceOwn=false;
-  if(!face&&o.entry){try{const q=JSON.parse(localStorage.getItem('dub:face:'+o.entry.id)||'null');if(q&&q.v===2&&Array.isArray(q.f)){face=q;faceOwn=true}}catch(err){}}
+  $('clipName').textContent=o.name;$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
+  face=faceOf(o.entry);faceOwn=!!face&&face!==o.entry.face;
   $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
   let saved=false;const k=kept.get(o.key); // уже открывали в этом сеансе: возвращаем реплики вместе с записями
   if(k){segs=k.segs;saved=true}
-  else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=s.map(seg);saved=true}}catch(err){}
+  else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=savedSegs(s,o.entry);saved=true}}catch(err){}
   if(!saved&&o.entry&&Array.isArray(o.entry.segs)){
     segs=o.entry.segs.map(seg);
-    // Разметку в картотеке обновили: введённый раньше текст реплик переносим, если реплик столько же.
-    try{for(let r=(o.entry.rev||0)-1;r>=0;r--){const old=JSON.parse(localStorage.getItem('dub:'+o.entry.id+':r'+r)||'null');if(Array.isArray(old)){if(old.length===segs.length&&old.some(q=>q.text)){old.forEach((q,i)=>{if(q.text)segs[i].text=q.text});save()}break}}}catch(err){}
+    // Разметку в картотеке обновили: введённый раньше текст переносим только в пустые реплики, если реплик столько же: текст из файла новее.
+    try{for(let r=(o.entry.rev||0)-1;r>=0;r--){const old=JSON.parse(localStorage.getItem('dub:'+o.entry.id+':r'+r)||'null');if(Array.isArray(old)){if(old.length===segs.length&&old.some(q=>q.text)){old.forEach((q,i)=>{if(q.text&&!segs[i].text)segs[i].text=q.text});save()}break}}}catch(err){}
   }
   $('load').hidden=true;$('work').hidden=false;$('homeTop').hidden=false;$('backTop').hidden=false;document.body.classList.add('inwork');$('topSet').hidden=true;sel=0;dirty=false;panel('mark');renderSegs();edReset();window.scrollTo(0,0);asrFailed=false;setTimeout(autoText,0);
   const ready=()=>segs.length?'Разметка готова. Прослушайте реплики кнопкой ▶, поправьте границы или начинайте.':'Звук прочитан. Нажмите «Найти реплики автоматически» или разметьте вручную.';
   if(o.entry&&Array.isArray(o.entry.lvl))lvl=Float32Array.from(o.entry.lvl,x=>x/10000);
+  if(o.entry&&!(hero=voiceUnpack(o.entry.voice)))heroJob=heroLoad(o);
   if(o.entry&&Array.isArray(o.entry.env)){env=Float32Array.from(o.entry.env,x=>x/10000);$('markNote').textContent=ready()}
   else if(o.file){
     const mine=clipKey;$('markNote').textContent='Читаю звуковую дорожку…';
@@ -946,7 +1171,7 @@ async function openClip(o){
       const buf=await actx.decodeAudioData(await o.file.arrayBuffer());
       if(mine!==clipKey)return;
       const mono=monoOf(buf);
-      env=envelope(mono,buf.sampleRate);lvl=loud(mono,buf.sampleRate);
+      env=envelope(mono,buf.sampleRate);lvl=loud(mono,buf.sampleRate);heroJob=heroLoad(o,buf);
       // Новый ролик размечается сам, без нажатия кнопки: остаётся проверить границы. «Отменить» возвращает пустую дорожку.
       if(!segs.length){segs=detect(env);renderSegs();if(segs.length)touch()}else renderTL();
       $('markNote').textContent=saved?ready():segs.length?'Найдено реплик: '+segs.length+'. Проверьте границы на дорожке и нажмите «К озвучке»':'Речь не нашлась. Поставьте бегунок в начало фразы и нажмите «+ Реплика»';
@@ -1001,7 +1226,7 @@ $('toDub').addEventListener('click',()=>{v.pause();cur=0;panel('dub');renderDub(
 $('backMark').addEventListener('click',()=>{if(busy)return;panel('mark');renderSegs()});
 
 /* ---------- проигрывание куска ---------- */
-function bgTick(t,on){if(!bgURL)return;const g=$('bg');if(on){if(g.paused){g.currentTime=t;g.play().catch(()=>{})}else if(Math.abs(g.currentTime-t)>.25)g.currentTime=t}else if(!g.paused)g.pause()}
+function bgTick(t,on){if(!bgURL)return;const g=$('bg');if(on){if(g.paused){g.currentTime=t;g.play().catch(e=>{if(sndTest)sndTest.bg(e)})}else if(Math.abs(g.currentTime-t)>.25)g.currentTime=t}else if(!g.paused)g.pause()}
 function seek(t){return new Promise(res=>{
   let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);res()};
   v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,1500)})}
@@ -1016,7 +1241,16 @@ async function playRange(a,b,muted,onStart,onTick){
     if(end){v.pause();res(true);return}
     requestAnimationFrame(f)})()});
 }
-async function guard(fn){if(busy)return;busy=true;lock(true);try{await fn()}finally{bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+// Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
+let haltAt=0;
+function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
+// На телефоне слов на кнопке не видно, только круг; для экранного диктора название остаётся в aria-label.
+function goFace(mark,name){const b=$('dubGo');b.firstElementChild.textContent=mark+' '+name;b.setAttribute('aria-label',name);b.classList.toggle('halt',mark==='■')}
+function goLabel(){const s=segs[cur];goFace('●',s&&s.url?'Переписать':'Записать')}
+// Строка под дорожкой. hint: подсказка, без которой можно обойтись, на телефоне она скрыта ради места. Ошибки и вопросы видны везде.
+function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
+function halt(){if(haltAt&&performance.now()-haltAt>400)stopFlag=true}
 function lock(on){document.querySelectorAll('#work button').forEach(b=>b.disabled=on);$('finFull').disabled=false;$('sideClose').disabled=false;$('finSeek').disabled=on;if(!on)syncButtons()}
 function syncButtons(){edUI();$('auto').disabled=!env;$('toDub').disabled=!segs.length;const s=segs[cur];if(s){$('dubNext').disabled=!s.url;$('dubPrev').disabled=cur===0}}
 
@@ -1031,13 +1265,18 @@ function maskLoad(){
   im.src=maskURL;
 }
 maskLoad();
+// Дорожка лица из настроек ролика, а если её там нет, найденная раньше в этом браузере.
+function faceOf(c){
+  if(!c)return null;if(c.face&&Array.isArray(c.face.f))return c.face;
+  try{const q=JSON.parse(localStorage.getItem('dub:face:'+c.id)||'null');if(q&&q.v===2&&Array.isArray(q.f))return q}catch(err){}return null;
+}
 function maskButtons(){
   const lib=!!(curClip&&curClip.entry);$('maskRow').hidden=!(face||lib);
   $('maskBtn').hidden=!face;$('maskBtn').textContent=maskURL?'Маска: заменить фото':'Маска: прикрепить своё фото';$('maskOff').hidden=!(face&&maskURL);
   $('maskFind').hidden=!(lib&&(!face||faceOwn));$('maskFind').textContent=face?'Найти лицо героя заново':'Маска: найти лицо героя автоматически';
 }
-function faceAt(t){
-  if(!face)return null;const k=t*face.fps,i=Math.floor(k),a=face.f[i],b=face.f[i+1];
+function faceAt(t,fc=face){
+  if(!fc)return null;const k=t*fc.fps,i=Math.floor(k),a=fc.f[i],b=fc.f[i+1];
   if(!a)return (b&&k-i>.5)?b:null;if(!b)return a;
   const e=Math.hypot(a[2]-a[0],a[3]-a[1]);if(Math.hypot(b[0]-a[0],b[1]-a[1])>e*1.5)return k-i<.5?a:b; // склейка планов: не скользим между лицами
   const u=k-i;return a.map((x,j)=>x+(b[j]-x)*u);
@@ -1188,7 +1427,15 @@ $('resetSegs').addEventListener('click',()=>{
 
 /* ---------- дубляж ---------- */
 let micSrc=null,analyser=null,abuf=null;
-function ac(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{});return actx}
+// Кроме suspended на iPhone бывает interrupted: система забрала звук, например под микрофон или звонок.
+function ac(){if(!actx){if(!stream)audioKind('playback');actx=new (window.AudioContext||window.webkitAudioContext)()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
+// iPhone: без этого Web Audio молчит, когда на телефоне включён беззвучный режим. Под микрофон нужен свой вид, иначе он не включится.
+function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type!==k)navigator.audioSession.type=k}catch(e){}}
+// iPhone разрешает звук отдельно каждому элементу и только в момент касания, а фон включается сам, посреди ролика.
+// Поэтому при первом касании load() снимает с него запрет, а при каждом следующем будим Web Audio, если система его остановила.
+let bgFree=false;
+function unlockSound(){if(!bgFree&&$('bg').paused){bgFree=true;$('bg').load()}if(actx&&actx.state!=='running')ac()}
+for(const n of['touchend','click','keydown'])document.addEventListener(n,unlockSound,true);
 function micState(failed){
   $('micBtn').textContent=stream?'Выключить микрофон':'Включить микрофон';
   $('micNote').textContent=failed?'Микрофон здесь недоступен. В окне Claude он закрыт: откройте файл игры из папки прямо в браузере и разрешите доступ к микрофону.'
@@ -1198,39 +1445,45 @@ async function micOn(){
   if(stream)return true;
   try{
     if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('none');
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audioKind('play-and-record');stream=await navigator.mediaDevices.getUserMedia({audio:true});
     micSrc=ac().createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=1024;micSrc.connect(analyser);abuf=new Float32Array(analyser.fftSize);
     micState();return true;
-  }catch(err){stream=null;micState(true);return false}
+  }catch(err){stream=null;audioKind('playback');micState(true);return false}
 }
-function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;micState()}
+function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;audioKind('playback');micState()}
 /* ---------- видео с камеры: кружок внизу слева ---------- */
 // Камера пишется отдельно от голоса, но стартует вместе с ним, поэтому у кадра и звука один запас (s.pre).
 // Камера включена только на экране озвучки. Записи живут в памяти страницы и никуда не отправляются.
 let partyCam=false; // в комнате показываем кружки, которые прислали игроки, даже если своя камера выключена
-let camOn=false,camStream=null,camWait=null,camMine=null,camRec=false;try{camOn=localStorage.getItem('dub:cam')==='1'}catch(e){}
+// Камера включена по умолчанию, выключенную самим игроком не трогаем. Если игрок её ещё не разрешал, спрашиваем при первой записи,
+// а не при открытии ролика; после отказа до перезагрузки страницы больше не спрашиваем.
+let camOn=true,camAsk=true,camBad=false,camLate=false,camStream=null,camWait=null,camMine=null,camRec=false;try{const q=localStorage.getItem('dub:cam');camOn=q!=='0';camAsk=q===null}catch(e){}
 const camLive=document.createElement('video');camLive.muted=camLive.playsInline=true;
 function camStop(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;camLive.srcObject=null}
 const camWanted=()=>camOn&&curPanel==='dub'&&!$('work').hidden;
 function camStart(){
   if(camStream&&camStream.active)return Promise.resolve(true);
+  if(camBad)return Promise.resolve(false);
   return camWait=camWait||(async()=>{
     try{
       const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
-      camStream=st;camLive.srcObject=st;await camLive.play().catch(()=>{});$('camNote').hidden=true;return true;
-    }catch(e){$('camNote').hidden=false;$('camNote').textContent='Камера недоступна. Разрешите доступ к ней в браузере или проверьте, не занята ли она другой программой. Голос запишется и без неё.';return false}
+      camStream=st;camLive.srcObject=st;await camLive.play().catch(()=>{});$('camNote').hidden=true;camAsk=false;return true;
+    }catch(e){camBad=true;$('camNote').hidden=false;$('camNote').textContent='Камера недоступна. Разрешите доступ к ней в браузере или проверьте, не занята ли она другой программой. Голос запишется и без неё.';return false}
     finally{camWait=null}})();
 }
-function camSync(){if(!camWanted()){camMine=null;camStop();return}camStart().then(()=>{if(!camWanted())camStop()})}
+function camSync(){if(!camWanted()){camMine=null;camStop();return}(async()=>{
+  if(camAsk){let ok=false;try{ok=(await navigator.permissions.query({name:'camera'})).state==='granted'}catch(e){}if(!ok||!camWanted())return}
+  await camStart();if(!camWanted())camStop();
+})()}
 $('camOn').checked=camOn;
 $('camOn').addEventListener('change',async e=>{
-  camOn=e.target.checked;if(camOn&&!await camStart()){camOn=false;e.target.checked=false}
+  camOn=e.target.checked;camAsk=camBad=false;if(camOn&&!await camStart()){camOn=false;e.target.checked=false}
   try{localStorage.setItem('dub:cam',camOn?'1':'0')}catch(err){}camSync();
 });
 // Видео относится к конкретной записи голоса: если голос стёрт или переписан, старый кружок не показываем.
 const camTake=s=>(camOn||partyCam)&&s&&s.url&&s.cam&&s.cam.url===s.url?s.cam:null;
 // Чей кружок виден в момент t: сначала тот, кто говорит, затем хвост прошлой реплики или запас перед следующей.
-function camAt(t){const q=segs.filter(camTake);return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
+function camAt(t,q=segs.filter(camTake)){return q.find(s=>t>=s.a&&t<s.b)||q.find(s=>t>=s.b&&t<s.b+(s.post||0))||q.find(s=>t>=s.a-(s.pre||0)&&t<s.a)||null}
 function camEl(s){const c=camTake(s);if(!c)return null;if(!c.el){const e=c.el=document.createElement('video');e.muted=e.playsInline=true;e.preload='auto';e.src=c.src=URL.createObjectURL(c.blob)}return c.el}
 function camFollow(s,t,playing){ // ведём запись камеры вслед за роликом
   const e=camEl(s);if(!e)return null;const want=Math.max(0,t-s.a+(s.pre||0)),off=Math.abs(e.currentTime-want);
@@ -1268,7 +1521,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
   const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
   const ox=(W-dw)/2,oy=(H-dh)/2,q=camBox(dw,dh,84),d=Math.round(q.d),dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
   // На стандартном месте кружок приподнимается, чтобы не закрывать кнопки плеера; выбранное игроком место не меняем.
-  let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.min(cy,H-62-d/2);
+  let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.max(d/2+4,Math.min(cy,H-62-d/2));
   if(pic&&c.width!==px)c.width=c.height=px;
   const css=c.style;css.width=css.height=d+'px';css.left=cx-d/2+'px';css.top=cy-d/2+'px';
   grip.style.left=cx+d*.354+'px';grip.style.top=cy+d*.354+'px';grip.hidden=false;c.classList.toggle('auto',!camPos);grip.classList.toggle('auto',!camPos);
@@ -1277,7 +1530,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
 })();
 // Кружок двигается мышью или пальцем; за край или точку на краю меняется размер. Место запоминается для всех роликов.
 {
-  let g=null;const c=$('camCv'),grip=$('camGrip'),at=e=>{const b=stageEl.getBoundingClientRect();return[e.clientX-b.left-stageEl.clientLeft,e.clientY-b.top-stageEl.clientTop]};
+  let g=null;const c=$('camCv'),grip=$('camGrip'),at=e=>{const b=stageEl.getBoundingClientRect();if(bigTurned())return[e.clientY-b.top,b.right-e.clientX];return[e.clientX-b.left-stageEl.clientLeft,e.clientY-b.top-stageEl.clientTop]};
   const onEdge=e=>{const[x,y]=at(e),q=camView;return!!q&&Math.hypot(x-q.cx,y-q.cy)>q.d/2-Math.max(12,q.d*.12)};
   const set=(cx,cy,d)=>{const q=camView,m=Math.min(q.w,q.h);d=Math.max(m*.12,Math.min(m,d));
     camPos={x:Math.max(d/2,Math.min(q.w-d/2,cx-q.ox))/q.w,y:Math.max(d/2,Math.min(q.h-d/2,cy-q.oy))/q.h,d:d/m}};
@@ -1307,7 +1560,7 @@ function drawWaves(frac,live,takeFrac){
   const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
   const s=segs[cur];if(!s)return;const lh=h/2-3;drawKara(frac);
   x.fillStyle='#3a332e';x.fillRect(0,h/2-.5,w,1);
-  const g=gapOf(s),hide=g&&!(s.url&&s.guess!=null)?[(g.a-s.a)/(s.b-s.a),(g.b-s.a)/(s.b-s.a)]:null;
+  const g=gapOf(s),hide=g&&!gapOpen(s)?[(g.a-s.a)/(s.b-s.a),(g.b-s.a)/(s.b-s.a)]:null;
   lane(x,env?env.subarray(Math.round(s.a*100),Math.round(s.b*100)):null,0,lh,w,frac>0?frac:1,'#5e574f','#f4eadb',0,hide);
   if(hide){const x0=Math.max(0,hide[0])*w,x1=Math.min(1,hide[1])*w;x.strokeStyle='#e5351f';x.setLineDash([5,4]);x.strokeRect(x0+1,4,x1-x0-2,lh-8);x.setLineDash([]);
     x.fillStyle='#e5351f';x.font='700 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',(x0+x1)/2,lh/2);x.textAlign='start'}
@@ -1315,10 +1568,10 @@ function drawWaves(frac,live,takeFrac){
   else lane(x,s.renv,h/2+3,lh,w,takeFrac==null?1:takeFrac,'#5c2018','#e5351f');
   if(frac>0&&frac<1){x.fillStyle='#f4eadb';x.fillRect(frac*w-1,0,2,h)}
 }
-let karaoke=false;try{karaoke=localStorage.getItem('dub:karaoke')==='1'}catch(e){}
+let karaoke=true;try{karaoke=localStorage.getItem('dub:karaoke')!=='0'}catch(e){}
 function karaText(s){
   let t=(s.text||'').trim();if(!t)return'';
-  if(gapOf(s)&&!(s.url&&s.guess!=null)){ // пока пропуск не раскрыт, спрятанное слово не показываем
+  if(gapOf(s)&&!gapOpen(s)){ // пока пропуск не раскрыт, спрятанное слово не показываем
     let m=t.replace(/\[[^\]]*\]/g,'____');
     if(m===t&&s.answer)m=t.replace(new RegExp(s.answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'____');
     t=m}
@@ -1328,9 +1581,9 @@ function karaText(s){
 const karaShown=()=>karaoke||!!(curClip&&curClip.entry&&curClip.entry.subs);
 function drawKara(frac){
   const box=$('kara'),s=segs[cur];if(!karaShown()||!s){box.hidden=true;return}
-  box.hidden=false;const t=karaText(s);
+  const t=karaText(s);box.hidden=!t&&WEB&&!segs.some(q=>q.text);if(box.hidden)return; // на сайте у своего видео текста нет, и предлагать нечего
   if(!t){box.className='kara empty';delete box.dataset.t;box.textContent=(asrBusy||asrFailed)&&asrMsg?asrMsg:WEB?'Для этой реплики текста нет. Его можно ввести в редакторе реплик.':'Текст ещё не распознан. Нажмите сюда и выберите папку «контент»: дальше игра будет распознавать текст сама.';return}
-  box.className='kara';const w=t.split(/\s+/);
+  box.className='kara'+(t.length>110?' long':'');const w=t.split(/\s+/);
   if(box.dataset.t!==t){box.dataset.t=t;box.textContent='';w.forEach(x=>box.append(el('span',null,x),' '))}
   // Подсветка идёт по речи, а не по часам: на паузах оригинала она стоит.
   let p=frac;
@@ -1338,20 +1591,23 @@ function drawKara(frac){
     if(!s.kc||s.kc.length!==e.length){const th=p90(e)*.25,c=new Float32Array(e.length);let q=0;for(let i=0;i<e.length;i++){if(e[i]>th)q++;c[i]=q}if(q)for(let i=0;i<c.length;i++)c[i]/=q;s.kc=c}
     if(s.kc.length)p=s.kc[Math.min(s.kc.length-1,Math.floor(frac*s.kc.length))]}
   const n=frac>0?Math.floor(p*w.length+.001):-1;[...box.children].forEach((sp,i)=>sp.classList.toggle('on',i<=n));
+  if(box.scrollHeight>box.clientHeight+2){const sp=box.children[Math.max(0,n)];if(sp)box.scrollTop=sp.offsetTop-box.offsetTop-box.clientHeight/2+sp.offsetHeight/2}
 }
 function renderDub(){
   const s=segs[cur],last=cur===segs.length-1;
   const g=gapOf(s);
-  $('dubTitle').textContent='Реплика '+(cur+1)+' из '+segs.length+(g?' · с пропуском':'');
-  $('guessRow').hidden=!(g&&s.url&&s.guess==null);
-  $('dubGo').textContent=s.url?'● Переписать':'● Записать';
+  $('dubTitle').replaceChildren(el('span','w','Реплика '),(cur+1)+' из '+segs.length,el('span','w gapw',g?' · с пропуском':''));
+  $('guessRow').hidden=!(g&&gapOpen(s)&&s.guess==null);
+  goLabel();
   $('dubMine').hidden=!s.url;
   $('dubNext').setAttribute('aria-label',last?'К премьере':'Следующая реплика');$('dubNext').title=last?'К премьере':'Дальше';
   $('linePct').hidden=s.score==null;
   if(s.score!=null){$('linePct').textContent=s.score+'%';$('linePct').append(el('small',null,'совпадение'))}
   const ans=s.answer?'В оригинале: «'+s.answer+'». ':'';
-  $('dubStatus').textContent=!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
-    :g&&s.guess==null?ans+'Угадали?':g?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):'Записано. Послушайте себя, перепишите или идите дальше.';
+  dubSay(!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
+    :g&&s.guess!=null?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):g&&gapOpen(s)?ans+'Угадали?':s.score===0?'Голоса почти не слышно. Проверьте микрофон.'
+    :g?'Записано. Можно переписать. Спрятанное слово покажем, когда пойдёте дальше.':'Записано. Послушайте себя, перепишите или идите дальше.',
+    !(s.url&&(s.score===0||g&&(s.guess!=null||gapOpen(s)))));
   $('prog').style.width='0';syncButtons();drawWaves(0);renderSide();
 }
 $('karaOn').checked=karaoke;
@@ -1362,13 +1618,13 @@ $('sideClose').addEventListener('click',()=>{sideOpen=false;sideShow();requestAn
 // Название, сцена и пометка 18+ правятся под карандашом и сохраняются сразу.
 function metaFill(){
   const c=curClip&&curClip.entry;$('metaTitle').value=c?c.title:curClip?curClip.title:'';$('metaScene').value=c&&c.scene||'';
-  $('metaSceneRow').hidden=$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
+  $('metaSceneRow').hidden=!c||c.kind==='Мем';$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
 }
 function metaSave(m){
   const c=curClip&&curClip.entry;
   if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;$('clipName').textContent=m.title}return}
   Object.assign(c,m);c._meta=Object.assign({},c._meta,m);try{localStorage.setItem(metaKey(c),JSON.stringify(c._meta))}catch(e){}
-  curClip.title=c.title+(c.scene?' — '+c.scene:'');$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
+  curClip.title=fullTitle(c);$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
   renderLib();if(libDir)fileSave(c,segs);
 }
 $('metaTitle').addEventListener('change',e=>{const t=e.target.value.trim();if(t)metaSave({title:t});else metaFill()});
@@ -1381,115 +1637,159 @@ function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.freq
 // Громкость дубля подгоняем под оригинал: сравниваем громкие места реплики в оригинале и в записи.
 // Уровень громких мест: среднеквадратичное по самым громким 15% отрезков.
 function p90(a){if(!a||!a.length)return 0;const s=Array.from(a).sort((x,y)=>y-x),n=Math.max(1,Math.round(s.length*.15));let q=0;for(let i=0;i<n;i++)q+=s[i]*s[i];return Math.sqrt(q/n)}
+// Дубль звучит через Web Audio, а не через new Audio(): новому элементу iPhone не даёт играть без касания, и вместо голоса была тишина.
+function takeBuf(s){ // прочитанный дубль держим вместе с адресом записи: перезаписали реплику, прочитаем заново
+  if(!s.pcm||s.pcm.url!==s.url)s.pcm={url:s.url,job:(async()=>ac().decodeAudioData(await(s.raw||await(await fetch(s.url)).blob()).arrayBuffer()))()};
+  return s.pcm.job;
+}
+// Проверка звука на телефоне: адрес игры с ?zvuk показывает вверху, что происходит с голосом и фоном. Обычный игрок этого не видит.
+const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
+  const o=el('div');o.style.cssText='position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);z-index:9999;padding:6px 10px;background:#000;color:#fff;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap';document.body.append(o);
+  let an=null,max=0,bgErr='',last=0;const f=new Float32Array(2048);
+  setInterval(()=>{
+    if(an&&an.context.state==='running'){an.getFloatTimeDomainData(f);for(const x of f)max=Math.max(max,Math.abs(x))}
+    const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),g=$('bg');
+    o.textContent='Звук: '+(actx?actx.state:'нет')+', часы '+(moving?'идут':'стоят')+', вид '+(navigator.audioSession?navigator.audioSession.type:'нет')+', микрофон '+(stream?'открыт':'закрыт')
+      +'\nГолос: записано '+segs.filter(q=>q.url).length+(segs.some(q=>q.au&&q.au.bad)?', не читается':'')+', '+(s?'играет':'молчит')+', громкость до '+max.toFixed(2)
+      +'\nФон: '+(!bgURL?'нет':g.paused?'молчит':'играет')+(bgErr?', отказ '+bgErr:'');
+  },200);
+  return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name}};
+})():null;
 function takeAudio(s){
-  if(s.au)return s.au;const au=new Audio(s.url);
-  try{const c=ac(),g=c.createGain();g.gain.value=s.gain||1;c.createMediaElementSource(au).connect(g);g.connect(fxIn(c,c.destination))}catch(e){au.volume=Math.min(1,s.gain||1)}
-  return s.au=au;
+  if(s.au)return s.au;
+  const c=ac(),g=c.createGain();g.gain.value=s.gain||1;g.connect(fxIn(c,c.destination));if(sndTest)sndTest.tap(g);
+  let buf=null,src=null,t0=0,at=0;
+  const au=s.au={bad:false,
+    get paused(){return !src},
+    get currentTime(){return src?at+c.currentTime-t0:at},
+    play(t){au.pause();at=t;if(!buf||t>=buf.duration)return;const n=src=c.createBufferSource();n.buffer=buf;n.connect(g);n.onended=()=>{if(src===n)au.pause()};t0=c.currentTime;n.start(0,t)},
+    pause(){if(!src)return;at=au.currentTime;const n=src;src=null;try{n.stop()}catch(e){}n.disconnect()}};
+  au.ready=takeBuf(s).then(b=>{buf=b},()=>{au.bad=true});
+  return au;
 }
 function recordLine(){return guard(async()=>{
   const s=segs[cur],len=s.b-s.a;ac();
-  if(!await micOn()){$('dubStatus').textContent='Нет доступа к микрофону. Подробности в настройках.';$('setBox').hidden=false;return}
-  if(camOn)await camStart();
+  if(!await micOn()){dubSay('Нет доступа к микрофону. Подробности в настройках.');$('setBox').hidden=false;return}
+  if(camOn&&!camBad&&!(camStream&&camStream.active)){
+    dubSay('Разрешите камеру, чтобы попасть в кружок. Без неё запишется только голос.');
+    await Promise.race([camStart(),wait(camLate?0:15000).then(()=>{camLate=true})]); // запрос оставили без ответа: пишем голос, камера подключится к следующей реплике
+  }
   const none=new Float32Array(0);
-  $('dubStatus').textContent='Слушайте оригинал.';flag('Оригинал');
-  const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;s.guess=null;$('guessRow').hidden=true;
+  dubSay('Слушайте оригинал.',true);flag('Оригинал');
+  const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;$('guessRow').hidden=true;
+  const was={guess:s.guess,shown:s.shown};s.guess=null;s.shown=false;let rec=null,stopped=null;
+  // «Стоп» посреди реплики: обрывок не сохраняем, прежняя запись этой реплики остаётся.
+  const drop=async()=>{stoppable(false);bgOn=null;gapCard();if(rec&&rec.state!=='inactive'){rec.stop();await stopped}await vStop();Object.assign(s,was);renderDub();
+    dubSay(s.url?'Остановлено, прежняя запись на месте. Пробел начнёт заново.':'Остановлено. Нажмите «Записать» или пробел, чтобы начать заново.',true)};
+  let vrec=null,vStopped=null;const vChunks=[],vStop=async()=>{camRec=false;if(vrec&&vrec.state!=='inactive'){vrec.stop();await vStopped}};
+  stoppable(true);
   // Подводка: до трёх секунд перед репликой, чтобы слышать, на что отвечаете, и вступить вовремя.
   let lead=Math.min(3,s.a-(cur>0?segs[cur-1].b:0),s.a);if(!(lead>=.4))lead=0;const from=s.a-lead;
   bgOn=inG;
   await playRange(from,s.b,false,null,t=>{const q=inG(t);v.muted=q;gapCard(q?'Пропуск':'',q?'что здесь сказано?':'');drawWaves(Math.max(0,(t-s.a)/len),none)});
+  if(stopFlag)return drop();
   bgOn=null;v.muted=false;gapCard();
-  $('dubStatus').textContent='Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.';flag('Приготовьтесь');drawWaves(0,none);
+  dubSay('Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.',true);flag('Приготовьтесь');drawWaves(0,none);
   // Отсчёт перед репликой всегда три секунды: цифры на экране и щелчки. После единицы идёт пауза GO,
   // чтобы успеть набрать воздух, и только потом начинается реплика. Если перед репликой в ролике нет трёх секунд, кадр стоит на месте.
   let lastCue=0;const cue=n=>{if(n!==lastCue){lastCue=n;gapCard(String(n),'до вашей реплики');beep(660)}};
   const COUNT=3,GO=.6,go=()=>{if(lastCue!=='go'){lastCue='go';gapCard('Говорите!','',true);beep(990)}};
   const cueFor=left=>{if(left>GO)cue(Math.min(COUNT,Math.max(1,Math.ceil(left-GO-.001))));else go()};
-  const chunks=[];let rec;
-  try{rec=new MediaRecorder(stream)}catch(e){$('dubStatus').textContent='Браузер не смог начать запись.';return}
+  const chunks=[];
+  try{rec=new MediaRecorder(stream)}catch(e){Object.assign(s,was);dubSay('Браузер не смог начать запись.');return}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  const stopped=new Promise(r=>rec.onstop=r);
-  let vrec=null,vStopped=null;const vChunks=[];
+  stopped=new Promise(r=>rec.onstop=r);
   if(camOn&&camStream&&camStream.active)try{
     const m=['video/webm;codecs=vp8','video/webm','video/mp4'].find(q=>MediaRecorder.isTypeSupported(q));
     vrec=new MediaRecorder(camStream,Object.assign({videoBitsPerSecond:1.5e6},m?{mimeType:m}:{}));vrec.ondataavailable=e=>{if(e.data.size)vChunks.push(e.data)};vStopped=new Promise(r=>vrec.onstop=r);
   }catch(e){vrec=null}
-  const vStop=async()=>{camRec=false;if(vrec&&vrec.state!=='inactive'){vrec.stop();await vStopped}};
   // Запись включаем с запасом до начала реплики, иначе первые звуки съедаются. Запас запоминаем (pre), чтобы дубль встал точно на место.
   const PRE=.8;let recWall=0,pre=0;const startRec=()=>{if(!recWall){try{rec.start()}catch(e){}if(vrec)try{vrec.start();camRec=true}catch(e){vrec=null}recWall=performance.now()}};
   let lead2=Math.min(COUNT+GO,s.a-(cur>0?segs[cur-1].b:0),s.a);if(!(lead2>=.3))lead2=0;const from2=s.a-lead2,hold=COUNT+GO-lead2;
   await seek(from2);
-  for(const t0=performance.now();;){const dt=(performance.now()-t0)/1000;if(dt>=hold)break;const left=lead2+hold-dt;cueFor(left);if(left<=PRE)startRec();await wait(40)}
+  for(const t0=performance.now();;){const dt=(performance.now()-t0)/1000;if(dt>=hold||stopFlag)break;const left=lead2+hold-dt;cueFor(left);if(left<=PRE)startRec();await wait(40)}
+  if(stopFlag)return drop();
   const n=Math.max(1,Math.round(len*100)),live=new Float32Array(n);let lastI=0,started=false;
   bgOn=t=>t>=s.a;
   const ok=await playRange(from2,s.b,!lead2,null,t=>{
     if(t<s.a&&!started){if(s.a-t<=PRE)startRec();cueFor(s.a-t);drawWaves(0,none);return}
-    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);$('dubStatus').textContent='Говорите! Идёт запись.';flag('● Запись',true);go()}
+    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);dubSay('Говорите! Идёт запись.',true);flag('● Запись',true);go()}
     const fr=Math.max(0,Math.min(1,(t-s.a)/len)),i=Math.min(n-1,Math.floor(fr*n));
     analyser.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];q=Math.sqrt(q/abuf.length);
     for(let k=lastI;k<=i;k++)live[k]=Math.max(live[k],q);lastI=i;drawWaves(fr,live);
     const w=inG(t);if(w)gapCard('Ваше слово!','вставьте пропущенное',true);else gapCard(t-s.a<.5?'Говорите!':'','',true);
   });
+  if(stopFlag)return drop();
   bgOn=null;gapCard();
-  // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного.
-  const TAIL=1;$('dubStatus').textContent='Договаривайте, запись ещё идёт…';await wait(TAIL*1000);
-  if(rec.state==='inactive'){await vStop();if(!ok)$('dubStatus').textContent='Не удалось запустить ролик.';return}
+  // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного. «Стоп» здесь значит «я договорил»: дубль сохраняем.
+  const TAIL=1,tail0=performance.now();let post=0;dubSay('Договаривайте, запись ещё идёт…',true);
+  while(post<TAIL&&!stopFlag){await wait(40);post=(performance.now()-tail0)/1000}
+  stoppable(false);
+  if(rec.state==='inactive'){await vStop();Object.assign(s,was);if(!ok)dubSay('Не удалось запустить ролик.');return}
   rec.stop();await Promise.all([stopped,vStop()]);
   const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
   if(s.url)URL.revokeObjectURL(s.url);
-  s.url=URL.createObjectURL(blob);s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=TAIL;
+  s.url=URL.createObjectURL(blob);s.raw=blob;s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=Math.min(TAIL,post);
   if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);
   s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
   try{
-    const buf=await actx.decodeAudioData(await blob.arrayBuffer());
+    const buf=await takeBuf(s);
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
     s.gain=1;if(lvl){const tk=loud(buf.getChannelData(0),buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(pre*100))));if(o>0&&r>0)s.gain=Math.max(.1,Math.min(4,o/r))}
-    if(env){
-      // Реплику с пропуском сравниваем только по той части, которую оригинал подсказал.
-      let a=s.a,b=s.b;if(g){if(g.a-s.a>=s.b-g.b)b=g.a;else a=g.b}
-      const i0=Math.round((a-s.a)*100),i1=Math.round((b-s.a)*100);
-      s.score=score(env.subarray(Math.round(a*100),Math.round(b*100)),s.renv.subarray(Math.min(i0,s.renv.length),Math.min(i1+20,s.renv.length)));
-    }
+    if(heroJob){dubSay('Считаю оценку…',true);await Promise.race([heroJob,wait(12000)])}
+    const j=hero?judge(hero,s.a,s.b,g,voiceOf(monoOf(buf),buf.sampleRate),pre):env?judge(vFromEnv(env,100),s.a,s.b,g,vFromEnv(full,100),pre):null;
+    if(j){s.score=j.score;}
   }catch(e){}
-  if(g){
-    $('dubStatus').textContent='Проверка: слушаем, как было в оригинале.';flag('Оригинал');drawWaves(0);
-    await wait(500);
-    await playRange(Math.max(s.a,g.a-1.5),s.b,false,null,t=>gapCard(inG(t)&&s.answer?'«'+s.answer+'»':'',inG(t)?'так в оригинале':''));
-    gapCard();
-  }
   renderDub();
 })}
-$('dubGo').addEventListener('click',recordLine);
+// Ответ на пропуск: как было в оригинале. Звучит не сразу после записи, а при переходе дальше, чтобы до этого можно было переписать.
+function reveal(){return guard(async()=>{
+  const s=segs[cur],g=gapOf(s),inG=t=>t>=g.a&&t<g.b;stoppable(true);
+  dubSay('Слушаем, как было в оригинале.',true);flag('Оригинал');drawWaves(0);
+  await playRange(Math.max(s.a,g.a-1.5),s.b,false,null,t=>gapCard(inG(t)&&s.answer?'«'+s.answer+'»':'',inG(t)?'так в оригинале':''));
+  gapCard();s.shown=true;stoppable(false);renderDub();
+})}
+// Телефон: внизу только три круглые кнопки, «Моя запись» встаёт справа от звуковой дорожки. Условие то же, что в стилях раскладки для телефона.
+const phoneMQ=matchMedia('(pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
+function phoneFit(){if(phoneMQ.matches)$('wavRow').append($('dubMine'));else $('dubGo').after($('dubMine'));if(!busy&&!$('dub').hidden)requestAnimationFrame(()=>drawWaves(0))}
+phoneMQ.addEventListener('change',phoneFit);phoneFit();
+v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)$('stage').style.setProperty('--ar',v.videoWidth/v.videoHeight)});
+$('dubGo').addEventListener('click',()=>{if(busy)halt();else recordLine()});
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
-  s.au=null;const au=takeAudio(s);bgOn=()=>true;camMine=s;
-  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play().catch(()=>{}),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
+  s.au=null;const au=takeAudio(s);await au.ready;if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
+  bgOn=()=>true;camMine=s;
+  await playRange(Math.max(0,s.a-(s.pre||0)),s.b+(s.post||.2),true,()=>au.play(Math.max(0,v.currentTime-(s.a-(s.pre||0)))),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
 }));
-function setGuess(y){const s=segs[cur];if(!s||!s.url)return;s.guess=y;renderDub()}
+function setGuess(y){const s=segs[cur];if(busy||!s||!s.url)return;s.guess=y;renderDub();goNext()}
 $('guessYes').addEventListener('click',()=>setGuess(true));
 $('guessNo').addEventListener('click',()=>setGuess(false));
 $('dubPrev').addEventListener('click',()=>{if(cur>0){cur--;renderDub()}});
-$('dubNext').addEventListener('click',()=>{
+$('dubNext').addEventListener('click',()=>{const s=segs[cur];if(busy||!s)return;if(gapOf(s)&&s.url&&!gapOpen(s))reveal();else goNext()});
+function goNext(){
   if(cur<segs.length-1){cur++;renderDub();if(!segs[cur].url)recordLine();return}
   if(studio.on){studioDone();return}
   if(party.on){takeDone();return}
   renderFin();panel('fin');
-});
+}
 // Домой уходим без потерь: реплики с записями остаются в памяти страницы, и ролик можно открыть снова с того же места.
 const kept=new Map();let lastOpen=null;
 function closeModals(){let was=false;if($('setBox').contains(document.activeElement))document.activeElement.blur();for(const id of['topSet','setBox'])if(!$(id).hidden){$(id).hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');$('setBtn').setAttribute('aria-expanded','false');return was}
 function renderResume(){
   const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k||(kids&&lastOpen.entry&&lastOpen.entry.adult!==false);
-  if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?lastOpen.entry.title:String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
+  if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?titleOf(lastOpen.entry):String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
 }
+// Вход в игру: три кнопки. Картотека одиночной игры открывается с него, «назад» и логотип возвращают сюда.
+function showStart(on){document.body.classList.toggle('start',on);$('backTop').hidden=on;window.scrollTo(0,0)}
 function goHome(){
   if(studio.on){if(!busy&&!exporting)studioSay({t:'back'});return}
-  if(busy||exporting)return;finStop();v.pause();closeModals();edSave();
+  if(busy||exporting)return;if($('work').hidden&&!party.on){closeModals();showStart(true);return}finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
-  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=true;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
+  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
-  if(party.on||studio.on){goHome();return}
+  if(party.on||studio.on||$('work').hidden){goHome();return}
   if(!$('fin').hidden){panel('dub');renderDub();return}
   if(!$('mark').hidden&&segs.length&&curClip&&curClip.entry){panel('dub');renderDub();return}
   goHome();
@@ -1501,14 +1801,28 @@ document.querySelectorAll('.home').forEach(b=>b.addEventListener('click',goHome)
 addEventListener('resize',()=>{if(!$('dub').hidden&&!busy)drawWaves(0);renderTL()});
 
 /* ---------- премьера ---------- */
+function finLines(on){$('lines').hidden=!on;$('finMore').setAttribute('aria-expanded',String(on))}
+$('finMore').addEventListener('click',()=>finLines($('lines').hidden));
+// Подсказка о правах у кнопки скачивания: по наведению, фокусу и касанию. Стоит поверх всего, чтобы панель её не обрезала.
+document.body.append($('dlTip')); // подсказка нужна и в комнате, где экран ролика скрыт
+function dlTip(on,at=$('dlInfo')){
+  const t=$('dlTip'),b=at.getBoundingClientRect();t.hidden=!on;if(!on)return;
+  const w=t.offsetWidth,h=t.offsetHeight;
+  t.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';t.style.top=(b.top-h-8<8?b.bottom+8:b.top-h-8)+'px';
+}
+for(const k of['pointerenter','focus','click'])$('dlInfo').addEventListener(k,()=>dlTip(true));
+for(const k of['pointerleave','blur'])$('dlInfo').addEventListener(k,()=>dlTip(false));
+addEventListener('pointerdown',e=>{if(e.target!==$('dlInfo')&&e.target.id!=='dubsInfo')dlTip(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')dlTip(false)});
+addEventListener('resize',()=>dlTip(false));
 function renderFin(){
+  finLines(false);
   const sc=segs.map(s=>s.score).filter(x=>x!=null),box=$('lines');box.textContent='';
   if(sc.length){
     const t=Math.round(sc.reduce((a,b)=>a+b,0)/sc.length);
     $('totalPct').textContent=t+'%';
     $('rank').textContent=t>=85?'Народный артист дубляжа':t>=70?'Заслуженный голос':t>=50?'Мастер эпизода':'Голос из массовки';
-    $('finNote').hidden=false;
-  }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';$('finNote').hidden=true}
+  }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';}
   segs.forEach((s,i)=>{
     const l=el('div','ln');l.append(el('span',null,'Реплика '+(i+1)));
     const m=el('div','m'),b=el('i');b.style.width=(s.score??0)+'%';m.append(b);
@@ -1522,7 +1836,10 @@ const fin={mode:'dub',on:false};let exporting=false,curClip=null,libFiles=null;
 const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 function setMode(m){fin.mode=m;$('modeDub').setAttribute('aria-pressed',String(m==='dub'));$('modeOrig').setAttribute('aria-pressed',String(m==='orig'))}
 function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(s.au)s.au.pause()});camPause(null);bgTick(0,false);v.muted=false}
-function finStart(){v.pause();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(camEl);$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+// На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
+// Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
+function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
+function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
   const t=v.currentTime,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended;
@@ -1532,19 +1849,35 @@ function finTick(){
     if(!s.url)return;
     const p0=s.a-(s.pre||0);
     if(fin.mode==='dub'&&playing&&t>=p0&&t<s.b+(s.post||0)){const au=takeAudio(s),want=t-p0;
-      if(au.paused){try{au.currentTime=want}catch(e){}au.play().catch(()=>{})}else if(Math.abs(au.currentTime-want)>.3){try{au.currentTime=want}catch(e){}}}
+      if(au.paused||Math.abs(au.currentTime-want)>.3)au.play(want)}
     else if(s.au&&!s.au.paused)s.au.pause();
   });
   bgTick(t,cur>=0&&playing);
   const sk=$('finSeek');if(+sk.max!==d&&d)sk.max=d;if(document.activeElement!==sk||playing)sk.value=t;
   $('finTime').textContent=fmt(t)+' / '+fmt(d);
   $('icoPlay').toggleAttribute('hidden',playing);$('icoPause').toggleAttribute('hidden',!playing);
-  flag(cur>=0?'Ваш голос':'');
+  flag(cur<0?'':actx&&actx.state!=='running'?'Коснитесь экрана, чтобы включить звук':'Ваш голос');
   requestAnimationFrame(finTick);
 }
 $('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||v.currentTime>=v.duration-.05)v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
 $('finSeek').addEventListener('input',e=>{if(exporting||busy)return;try{v.currentTime=+e.target.value}catch(err){}});
-$('finFull').addEventListener('click',()=>{const w=$('stageWrap');if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=w.requestFullscreen||w.webkitRequestFullscreen;if(f){const r=f.call(w);if(r&&r.catch)r.catch(()=>{})}}});
+// Весь экран: сначала просим браузер, а если он не умеет или отказал, разворачиваем ролик сами (класс big).
+const fullEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null,bigOn=()=>$('stageWrap').classList.contains('big');
+function bigTurned(){return bigOn()&&$('stageWrap').classList.contains('wide')&&matchMedia('(orientation:portrait)').matches}
+function fullIcon(){
+  const on=bigOn()||!!fullEl(),b=$('finFull');b.title=on?'Свернуть':'На весь экран';b.setAttribute('aria-label',b.title);
+  $('icoFull').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+}
+function bigSet(on){if(on===bigOn())return;const w=$('stageWrap');w.classList.toggle('big',on);w.classList.toggle('wide',on&&v.videoWidth>v.videoHeight);fullIcon()}
+async function fullOpen(){
+  const w=$('stageWrap'),f=w.requestFullscreen||w.webkitRequestFullscreen;if(!f){bigSet(true);return}
+  try{await f.call(w)}catch(e){bigSet(true);return}
+  // Телефон на Android сам ложится набок под широкий ролик; на компьютере и там, где нельзя, просьба ни на что не влияет.
+  if(v.videoWidth>v.videoHeight)try{await screen.orientation.lock('landscape')}catch(e){}
+}
+$('finFull').addEventListener('click',()=>{if(bigOn())bigSet(false);else if(fullEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else fullOpen()});
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,fullIcon);
+addEventListener('keydown',e=>{if(e.key==='Escape')bigSet(false)});
 $('modeDub').addEventListener('click',()=>setMode('dub'));
 $('modeOrig').addEventListener('click',()=>setMode('orig'));
 // Кнопки плеера прячутся, пока ролик идёт и мышь не двигается; на паузе они видны всегда.
@@ -1654,6 +1987,7 @@ $('tlSplit').addEventListener('click',()=>{
 });
 
 /* ---------- клавиши: пробел запускает, стрелки листают реплики или мотают ролик ---------- */
+let spaceDown=false;addEventListener('keyup',e=>{if(spaceDown&&(e.key===' '||e.code==='Space')){spaceDown=false;e.preventDefault()}}); // Firefox иначе нажмёт ещё и кнопку в фокусе
 addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='z'||e.key==='Z'||e.key==='я'||e.key==='Я')&&!$('work').hidden&&!$('mark').hidden){const tg0=e.target&&e.target.tagName;if(tg0!=='INPUT'&&tg0!=='TEXTAREA'){e.preventDefault();edUndo()}return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,tag=tg&&tg.tagName;
@@ -1662,7 +1996,7 @@ addEventListener('keydown',e=>{
   if($('work').hidden||exporting||!$('topSet').hidden||!$('setBox').hidden)return;
   const k=e.key===' '||e.code==='Space'?'space':e.key;
   if(k!=='space'&&k!=='ArrowLeft'&&k!=='ArrowRight')return;
-  e.preventDefault();if(busy)return;poke();
+  e.preventDefault();if(k==='space')spaceDown=true;if(e.repeat&&k==='space')return;if(busy){if(k==='space')halt();return}poke();
   if(!$('dub').hidden){
     if(k==='space')$('dubGo').click();
     else if(k==='ArrowLeft'){if(!$('dubPrev').disabled)$('dubPrev').click()}
@@ -1709,8 +2043,15 @@ async function readDir(h){
     else if(depth<3&&name[0]!=='.')await walk(x,path+'/'+name,depth+1)}}
   await walk(root,root.name,0);libDir=root;libFiles=out;dirUI();syncAll();
 }
-function dirUI(){const on=!!libDir;$('dirBtn').hidden=WEB||on||!window.showDirectoryPicker;$('dirNote').textContent=WEB?'В версии по ссылке правки хранятся в браузере каждого игрока.':on?'Папка «'+libDir.name+'» подключена: правки записываются в файлы роликов и видны в любом браузере.':window.showDirectoryPicker?'Сейчас правки хранятся только в этом браузере. Нажмите кнопку и выберите папку «контент» рядом с игрой.':'Этот браузер не умеет записывать в папку игры, правки хранятся только в нём. Откройте игру в Chrome.'}
-$('dirBtn').addEventListener('click',()=>{afterPick=()=>{};pickFolder()});dirUI();
+function dirUI(){
+  const on=!!libDir,can=!!window.showDirectoryPicker;$('dirRow').hidden=WEB;$('dirOn').checked=on;$('dirOn').disabled=!can;
+  $('dirNote').textContent=on?'Папка «'+libDir.name+'» подключена, правки реплик и текста видны в любом браузере':can?'Сейчас правки реплик и текста хранятся только в этом браузере. Выберите папку «контент» рядом с игрой':'Этот браузер не умеет записывать в папку игры. Откройте игру в Chrome';
+}
+$('dirOn').addEventListener('change',async e=>{
+  if(e.target.checked){afterPick=()=>{};await pickFolder()}
+  else{libDir=libAsk=null;try{await idb('readwrite',st=>st.delete('dir'))}catch(err){}}
+  dirUI();
+});dirUI();
 async function pickFolder(){
   if(WEB){afterPick=null;return}
   if(!window.showDirectoryPicker){$('dlDir').click();return}
@@ -1752,7 +2093,7 @@ function fileSaveSoon(){
 function syncAll(){
   for(const c of (window.DUB&&DUB.clips)||[]){
     if(curClip&&curClip.entry===c)continue;
-    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,q.map(seg));else if(c._meta)fileSave(c,(c.segs||[]).map(seg))}catch(e){}
+    try{const q=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(q)&&q.length)fileSave(c,savedSegs(q,c));else if(c._meta)fileSave(c,(c.segs||[]).map(seg))}catch(e){}
   }
   fileSaveSoon();
 }
@@ -1843,7 +2184,7 @@ function askText(force){
 $('asrBtn').addEventListener('click',()=>askText());
 $('asrAll').addEventListener('click',()=>askText('all'));
 $('asrOne').addEventListener('click',()=>{const q=segs[sel];if(q)askText(q)});
-if(WEB){for(const id of['asrBtn','asrAll','asrOne','asrNote'])$(id).hidden=true;$('karaHint').textContent='В роликах картотеки текст уже вписан. Для своего ролика его можно ввести в редакторе реплик.'}
+if(WEB){for(const id of['asrBtn','asrAll','asrOne','asrNote'])$(id).hidden=true;}
 $('kara').addEventListener('click',()=>{if($('kara').className==='kara empty')askText()});
 /* Быстрая сборка: картинка берётся из файла ролика как есть (без перекодирования), звук сводится сразу целиком,
    и всё складывается в MP4. Занимает секунды. С маской кадры перерисовываются и кодируются заново, это дольше, но всё равно
@@ -1856,34 +2197,37 @@ async function loadMB(){
   await new Promise((res,rej)=>{const t=document.createElement('script');t.src=u;t.onload=res;t.onerror=()=>rej(new Error('библиотека не загрузилась'));document.head.append(t)});
   URL.revokeObjectURL(u);if(!window.Mediabunny)throw new Error('библиотека не загрузилась');return window.Mediabunny;
 }
-async function mixOffline(f){
+async function mixOffline(f,list=segs){
   const ctx=ac(),dec=async b=>ctx.decodeAudioData(await b.arrayBuffer());
   const orig=await dec(f.video);let bgb=null;if(f.bg){try{bgb=await dec(f.bg)}catch(e){}}
   const SR=48000,off=new OfflineAudioContext(2,Math.ceil(orig.duration*SR),SR);
   const gV=off.createGain(),sV=off.createBufferSource();sV.buffer=orig;sV.connect(gV);gV.connect(off.destination);sV.start(0);
   let gB=null;if(bgb){gB=off.createGain();gB.gain.value=0;const sB=off.createBufferSource();sB.buffer=bgb;sB.connect(gB);gB.connect(off.destination);sB.start(0)}
-  for(const s of segs){
-    if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer())}catch(e){continue}
+  for(const s of list){
+    if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer())}catch(e){continue}
     gV.gain.setValueAtTime(0,s.a);gV.gain.setValueAtTime(1,s.b);if(gB){gB.gain.setValueAtTime(1,s.a);gB.gain.setValueAtTime(0,s.b)}
     const p0=s.a-(s.pre||0),st=Math.max(0,p0),n=off.createBufferSource(),tg=off.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(off,off.destination));
     n.start(st,st-p0,Math.max(.05,s.b-st+(s.post||0)));
   }
   return off.startRendering();
 }
-async function exportFast(f,note){
+// Собирает MP4 из файлов ролика f и записей list. mask: дорожка лица, если нужна маска; cams: реплики с видео камеры;
+// safe: перекодировать всё, кроме H.264, чтобы файл открылся на любом телефоне. say(текст, процент) сообщает, как идёт дело.
+async function buildFast(f,{list,mask,cams:camList,safe},say){
   if(!window.VideoEncoder||!window.AudioEncoder||!window.OfflineAudioContext)throw new Error('браузер без WebCodecs');
-  const MB=await loadMB(),t0=performance.now();
-  note.textContent='Свожу звук…';const mixed=await mixOffline(f);
+  const MB=await loadMB();
+  say('Свожу звук…',0);const mixed=await mixOffline(f,list);
   const input=new MB.Input({source:new MB.BlobSource(f.video),formats:MB.ALL_FORMATS}),vt=await input.getPrimaryVideoTrack();if(!vt)throw new Error('в файле нет видео');
   const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
   const acodec=await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192e3})?'aac':'opus';
   const aSrc=new MB.AudioBufferSource({codec:acodec,bitrate:192e3}),dur=mixed.duration;
-  const withMask=!!(face&&maskPic),withCam=segs.some(camTake);let feed;
-  if(!withMask&&!withCam){
+  const withMask=!!mask,withCam=camList.length>0,recode=safe&&vt.codec!=='avc'&&await vt.canDecode();let feed;
+  const pc=t=>Math.max(0,Math.min(99,Math.round(t/dur*100)));
+  if(!withMask&&!withCam&&!recode){
     if(!output.format.getSupportedVideoCodecs().includes(vt.codec))throw new Error('кодек видео '+vt.codec);
-    const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc);
+    const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc,{rotation:vt.rotation});
     const sink=new MB.EncodedPacketSink(vt),cfg=await vt.getDecoderConfig();
-    feed=async()=>{let first=true,n=0;for await(const p of sink.packets()){await vSrc.add(p,first?{decoderConfig:cfg}:undefined);first=false;if(++n%60===0)note.textContent='Собираю видео: '+Math.min(99,Math.round(p.timestamp/dur*100))+'%'}vSrc.close()};
+    feed=async()=>{let first=true,n=0;for await(const p of sink.packets()){await vSrc.add(p,first?{decoderConfig:cfg}:undefined);first=false;if(++n%60===0)say('Собираю видео: '+pc(p.timestamp)+'%',pc(p.timestamp))}vSrc.close()};
   }else{
     const sc=Math.min(1,1280/vt.displayWidth),w=Math.round(vt.displayWidth*sc/2)*2,h=Math.round(vt.displayHeight*sc/2)*2,cv=new OffscreenCanvas(w,h),cx=cv.getContext('2d');
     const vSrc=new MB.CanvasSource(cv,{codec:'avc',bitrate:5e6});output.addVideoTrack(vSrc);
@@ -1899,20 +2243,25 @@ async function exportFast(f,note){
       return q.cur;
     };
     feed=async()=>{let n=0;for await(const smp of new MB.VideoSampleSink(vt).samples()){
-      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp),0,0,w,h);
-      const s=withCam?camAt(smp.timestamp):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
+      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp,mask),0,0,w,h);
+      const s=withCam?camAt(smp.timestamp,camList):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
       if(c)camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);
       await vSrc.add(smp.timestamp,smp.duration);
-      if(++n%15===0)note.textContent=(withMask?'Собираю видео с маской: ':'Собираю видео с камерой: ')+Math.min(99,Math.round(smp.timestamp/dur*100))+'%';smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
+      if(++n%15===0)say((withMask?'Собираю видео с маской: ':withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
   }
   output.addAudioTrack(aSrc);await output.start();
   await Promise.all([feed(),(async()=>{await aSrc.add(mixed);aSrc.close()})()]);
   await output.finalize();
-  const blob=new Blob([output.target.buffer],{type:'video/mp4'});
-  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=String(curClip&&curClip.title||'Дубляж').replace(/[\\/:*?"<>|]/g,'')+' — мой дубляж.mp4';
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);
-  window.__lastExport={size:blob.size,type:blob.type,name:a.download,fast:true,audio:acodec,mask:withMask,cam:withCam,sec:Math.round((performance.now()-t0)/100)/10};
-  note.textContent='Готово: файл «'+a.download+'» сохранён в загрузки.'+(acodec==='opus'?' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.':'');
+  return{blob:new Blob([output.target.buffer],{type:'video/mp4'}),acodec,withMask,withCam};
+}
+const fileName=t=>String(t).replace(/[\\/:*?"<>|]/g,'').trim();
+function saveFile(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000)}
+const OPUS=' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.';
+async function exportFast(f,note){
+  const t0=performance.now(),x=await buildFast(f,{list:segs,mask:face&&maskPic?face:null,cams:segs.filter(camTake)},t=>{note.textContent=t});
+  const name=fileName(curClip&&curClip.title||'Дубляж')+' — мой дубляж.mp4';saveFile(x.blob,name);
+  window.__lastExport={size:x.blob.size,type:x.blob.type,name,fast:true,audio:x.acodec,mask:x.withMask,cam:x.withCam,sec:Math.round((performance.now()-t0)/100)/10};
+  note.textContent='Готово: файл «'+name+'» сохранён в загрузки.'+(x.acodec==='opus'?OPUS:'');
 }
 async function exportVideo(f){
   if(exporting)return;
@@ -1987,20 +2336,19 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
 </script>
 <script>
 /* ---------- комната: один раунд, каждый озвучивает своё видео и чужое ----------
-   Рядом (mode room): игра идёт на общем экране, все говорят в микрофон хозяина по очереди, телефоны нужны для входа, выбора и голоса.
-   Через Discord (mode net): каждый записывает дубль на своём устройстве. Страница хозяина передаёт ему ролик и получает записи,
-   а показ идёт на экране хозяина, который он транслирует в Discord.
+   Каждый записывает дубль на своём устройстве. Страница хозяина передаёт ему ролик и получает записи, а показ идёт на экране хозяина
+   (если компания не рядом, он включает трансляцию). Кто играет за компьютером хозяина, записывает здесь же.
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
-   Ролики уходят со страницы только в режиме net и только тем двоим, кто их озвучивает. */
-const ROOM_URL='https://elebrane.github.io/dub-game/room.html',MINP=3,MAXP=10;
-const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,mode:'net',copied:false,up:{},own:[]};try{if(localStorage.getItem('dub:party')==='room')party.mode='room'}catch(e){}
-const isNet=()=>party.mode==='net';
+   Ролики уходят со страницы только тем двоим, кто их озвучивает. */
+const ROOM_URL='https://partyv.ru/dublyash/room.html',MINP=3,MAXP=10;
+const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null};
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
 const partyClips=()=>DUB.clips.concat(party.own).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик: '+c.segs.length].filter(Boolean).join(' · ');
+const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
 /* связь с телефонами */
@@ -2034,6 +2382,7 @@ function onPhone(conn,m){
   const p=party.players.find(q=>q.conn===conn);if(!p)return;p.seen=Date.now();
   if(m.t==='ping'){send(p,{t:'pong'});return}
   if(m.t==='get'){giveClip(p,m);return}
+  if(m.t==='dub'){giveDub(p,m);return}
   if(m.t==='take'||m.t==='own'){gotHead(p,m);return}
   if(m.t==='chunk'){gotChunk(p,m);return}
   if(m.t==='pick')setPick(p,String(m.clip||''));
@@ -2046,23 +2395,23 @@ setInterval(()=>{if(!party.on)return;let ch=false;for(const p of party.players)i
 function viewFor(p){
   const R=party.rounds[party.r],o={t:'view',code:party.code,name:p.name,kind:'wait',head:'',text:''};
   const ph=party.phase;
-  if(ph==='lobby'){o.head='Вы в комнате!';o.text=isNet()?'Ждём остальных. Озвучивать будете здесь, поэтому понадобятся микрофон и наушники. Лучше всего с компьютера, в Chrome.':'Ждём остальных. Игра начнётся на большом экране.'}
+  if(ph==='lobby'){o.head='Вы в комнате!';o.text='Ждём остальных. Озвучивать будете здесь, поэтому понадобятся микрофон и наушники. Лучше всего с компьютера, в Chrome.'}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
     o.kind='pick';o.head='Выберите видео';o.text='Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
-    o.clips=partyClips().map(c=>({id:c.id,t:c.title,s:c.scene||'',i:clipInfo(c),x:actors().some(q=>q!==p&&q.clip===c.id)}));
+    o.clips=partyClips().map(c=>({id:c.id,t:titleOf(c),s:sceneOf(c),i:clipInfo(c),x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')}))}
   else if(ph==='record'){
-    o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[x.clip.scene,x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
-    const left=o.tasks.some(x=>!x.done);o.head=left?'Ваша озвучка':'Всё записано!';o.text=left?'Наденьте наушники и на время записи выключите микрофон в Discord.':'Ждём остальных, потом все вместе смотрим трансляцию.';
+    o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[sceneOf(x.clip),x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
+    const left=o.tasks.some(x=>!x.done);o.head=left?'Ваша озвучка':'Всё записано!';o.text=left?'Наденьте наушники. На созвоне выключите микрофон, а если сидите рядом, записывайтесь по очереди.':'Ждём остальных, потом все вместе смотрим, что получилось.';
   }
-  else if(ph==='take'){const now=R.who[party.t]===p.id;o.kind=now?'turn':'wait';o.head=now?'Ваш выход!':'Сейчас озвучивает '+pName(R.who[party.t]);o.text=now?'Идите к микрофону. Вы озвучиваете: '+(R.clip.role||R.clip.title)+'.':'Ролик «'+R.clip.title+'».'}
-  else if(ph==='show'){o.head=isNet()?'Смотрите трансляцию':'Смотрите на большой экран';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
+  else if(ph==='show'){o.head='Смотрите на экран хозяина';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
   else if(ph==='vote'){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
-    else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+R.clip.title+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
+    else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}))}
+  if(party.album&&ph!=='vote')o.album=albumView(party.album);
   return o;
 }
 const tally=R=>[0,1].map(i=>Object.values(R.votes).filter(x=>x===i).length);
@@ -2087,7 +2436,7 @@ function makePairs(){
   party.r=0;party.t=0;go('pairs');
 }
 function freshSegs(c){
-  try{const s=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(s)&&s.length)return s.map(seg)}catch(e){} // разметка с правками хозяина
+  try{const s=JSON.parse(localStorage.getItem('dub:'+c.id+':r'+(c.rev||0))||'null');if(Array.isArray(s)&&s.length)return savedSegs(s,c)}catch(e){} // разметка с правками хозяина
   return c.segs.map(seg);
 }
 const takeKey=(r,t)=>'party:'+party.openedAt+':'+r+':'+t;
@@ -2096,23 +2445,18 @@ function openTake(r,t,pan){
   if(!kept.has(key))kept.set(key,{segs:freshSegs(c),cur:0,pan:'dub'});
   const k=kept.get(key);k.pan=pan;if(pan==='dub'){const i=k.segs.findIndex(s=>!s.url);k.cur=i<0?k.segs.length-1:i}
   openClip({src:c.url||dir+c.video,name:pName(R.who[t])+' озвучивает: '+(c.role||c.title)+' · «'+c.title+'»',key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
-  curClip.title=c.title+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
+  curClip.title=titleOf(c)+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
-    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+c.title+'»'));
-    const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';b.style.marginTop='10px';
+    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+titleOf(c)+'»'));
+    const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';
     b.addEventListener('click',()=>{if(busy||exporting)return;goHome();if(party.phase==='final')partyDraw();else showNext()});box.append(b);
     ac();v.play().catch(()=>{});
   }
 }
 // Все реплики записаны: вместо личной премьеры возвращаемся в комнату.
-function takeDone(){goHome();party.rounds[party.r].takes[party.t]=takeKey(party.r,party.t);if(isNet())go('record');else nextTake()}
+function takeDone(){goHome();party.rounds[party.r].takes[party.t]=takeKey(party.r,party.t);go('record')}
 function beginShow(){const R=party.rounds[party.r];party.t=R.takes[0]?0:1;if(R.takes[party.t])go('show');else nextRound()}
-function nextTake(){
-  const R=party.rounds[party.r];
-  if(party.t===0){party.t=1;go('take');return}
-  beginShow();
-}
 function showNext(){
   const R=party.rounds[party.r];
   if(party.t===0&&R.takes[1]){party.t=1;go('show');openTake(party.r,1,'fin');return}
@@ -2120,9 +2464,9 @@ function showNext(){
 }
 function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vote')return;R.who.forEach((id,i)=>{const p=pById(id);if(p)p.pts+=c[i]});go('result')}
 function nextRound(){
-  if(party.r<party.rounds.length-1){party.r++;party.t=0;if(isNet())beginShow();else go('take');return}
+  if(party.r<party.rounds.length-1){party.r++;party.t=0;beginShow();return}
   // Лучший дубль: наибольшая доля голосов, при равенстве — больше голосов.
-  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;go('final');
+  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;albumMake();go('final');albumRun();
 }
 function partyFree(){
   for(const [k,x] of [...kept])if(k.startsWith('party:')){x.segs.forEach(s=>{if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);dropTake(s)});kept.delete(k)}
@@ -2130,13 +2474,13 @@ function partyFree(){
   party.openedAt++;party.best=null;party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
-  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],code:'',pickFor:null,copied:false,up:{},openedAt:Date.now()});
+  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now()});
   closeModals();document.body.classList.add('inparty');partyDraw();netStart();window.scrollTo(0,0);
 }
 function partyClose(){
   if(busy||exporting)return;for(const p of party.players)send(p,{t:'view',kind:'end',head:'Комната закрыта',text:'Спасибо за игру!'});
   const peer=party.peer;party.on=false;party.peer=null;setTimeout(()=>{if(peer)peer.destroy()},500);
-  partyFree();party.own.forEach(c=>URL.revokeObjectURL(c.url));party.own=[];document.body.classList.remove('inparty');renderLib();renderResume();
+  partyFree();party.album=null;party.own.forEach(c=>URL.revokeObjectURL(c.url));party.own=[];document.body.classList.remove('inparty');renderLib();renderResume();
 }
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 
@@ -2144,24 +2488,26 @@ addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preven
 function partyDraw(){
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
   const B=$('partyBody'),R=party.rounds[party.r],ph=party.phase,f=document.activeElement,keep=f&&B.contains(f)&&f.id?[f.id,f.value,f.selectionStart]:null,draft=$('partyName')?$('partyName').value:'',sc=B.querySelector('.opts'),top=sc?sc.scrollTop:0;
-  $('partyTop').textContent=ph==='lobby'?'Вечеринка':(party.net==='ok'?'Комната '+party.code:'Комната')+(['take','show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
+  $('partyTop').textContent=ph==='lobby'?'Новая комната':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
-    const md=el('div','tabs pmode');md.setAttribute('role','group');md.setAttribute('aria-label','Где играете');
-    for(const [m,t] of [['net','Через Discord'],['room','В одной комнате']]){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',String(party.mode===m));b.addEventListener('click',()=>{party.mode=m;try{localStorage.setItem('dub:party',m)}catch(e){}partyDraw()});md.append(b)}
-    B.append(md);const j=el('div','pjoin'),l=el('div');
+    const j=el('div','pjoin'),l=el('div');
     if(party.net==='ok'){
-      l.append(el('p','lead',isNet()?'Отправьте друзьям ссылку в Discord. Каждый запишет озвучку у себя.':'Наведите камеру телефона на QR-код или откройте '+ROOM_URL.replace(/^https:\/\/|\.html$/g,'')+' и введите код:'),el('div','pcode',party.code));
-      if(isNet()){const w=el('div','plink'),u=ROOM_URL+'#'+party.code;w.append(btn(party.copied?'Ссылка скопирована':'Скопировать ссылку',()=>copyText(u).then(k=>{party.copied=k;partyDraw()}),'primary'),el('span','note',u.replace('https://','')));l.append(w)}
+      l.append(el('p','lead','Отправьте друзьям ссылку или покажите QR-код. Каждый запишет озвучку у себя.'),el('div','pcode',party.code));
+      const w=el('div','plink'),u=ROOM_URL+'#'+party.code,a=el('span',null,u.replace('https://','')),cp=el('button','icon'),name=party.copied?'Ссылка скопирована':'Скопировать ссылку';
+      cp.id='partyCopy';cp.type='button';cp.title=name;cp.setAttribute('aria-label',name);cp.innerHTML=party.copied?ICON_OK:ICON_COPY;
+      // Если браузер не дал скопировать, выделяем ссылку, чтобы её можно было взять вручную.
+      cp.addEventListener('click',()=>copyText(u).then(k=>{if(!k){getSelection().selectAllChildren(a);return}clearTimeout(party.copied);party.copied=setTimeout(()=>{party.copied=0;partyDraw()},2000);partyDraw()}));
+      w.append(a,cp);if(party.copied)w.append(el('small',null,'Скопировано'));l.append(w);
       const q=el('div','pqr'),g=qrcode(0,'M');g.addData(ROOM_URL+'#'+party.code);g.make();q.innerHTML=g.createSvgTag({scalable:true,margin:0});j.append(l,q);
-    }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход с телефонов не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход с телефонов сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
+    }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход по ссылке не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход по ссылке сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
       if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
     B.append(j,people(true));
-    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder=isNet()?'Кто играет за этим компьютером':'Игрок без телефона: имя';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
+    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=el('button','btn','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});inp.value='';partyDraw();$('partyName').focus()});
-    const n=actors().length,need=isNet()&&!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;B.append(add);
+    const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;B.append(add);
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
@@ -2173,13 +2519,13 @@ function partyDraw(){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
       i.addEventListener('input',()=>{party.q=i.value;partyDraw()});const own=el('input'),ob=btn(party.up[p.id]?'Ищу реплики…':'Своё видео с компьютера',()=>own.click(),'sm');own.type='file';own.accept='video/*';own.hidden=true;own.id='partyOwn';ob.disabled=!!party.up[p.id];
       own.addEventListener('change',()=>{const f=own.files[0];if(f)ownFor(p,f)});const top1=row(i,ob,own);w.append(el('p','lead','Выбирает '+p.name),top1);if(p.ownErr)w.append(el('p','note',p.ownErr));w.append(o);
-      const q=party.q.trim().toLowerCase();partyClips().filter(c=>!q||[c.title,c.scene,c.role].join(' ').toLowerCase().includes(q)).forEach(c=>{const b=el('button');b.type='button';b.append(el('span',null,c.title),el('small',null,c.scene||''),el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
+      const q=party.q.trim().toLowerCase();partyClips().filter(c=>!q||[c.title,c.scene,c.role].join(' ').toLowerCase().includes(q)).forEach(c=>{const b=el('button');b.type='button';b.append(el('span',null,titleOf(c)));if(sceneOf(c))b.append(el('small',null,sceneOf(c)));b.append(el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
       B.append(w);o.scrollTop=top;
     }
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
-    for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,x.clip.title),el('b',null,x.who.map(pName).join(' и ')),el('span',null,x.clip.scene||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
-    const r=row(btn('Начать озвучку',()=>{if(isNet()){partyCam=true;go('record')}else go('take')},'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
+    for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,titleOf(x.clip)),el('b',null,x.who.map(pName).join(' и ')),el('span',null,sceneOf(x.clip)||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
+    const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
     B.append(el('h2',null,'Все записывают озвучку'),el('p','lead','Готово дублей: '+n+' из '+all.length+'.'));
@@ -2189,17 +2535,13 @@ function partyDraw(){
       if(!p.phone)for(const a of mine){const q=el('div','ptask');q.append(el('span','note','«'+a.x.clip.title+'»'+(a.x.clip.role?' · '+a.x.clip.role:'')),btn(a.done?'Переписать':'Записать',()=>openTake(a.r,a.t,'dub'),'sm'));B.append(q)}
     }
     const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
-    const w=row(b,el('span','note','Перед показом включите в Discord трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
-  }else if(ph==='take'){
-    const id=R.who[party.t],k=kept.get(takeKey(party.r,party.t)),n=k?k.segs.filter(s=>s.url).length:0;
-    B.append(el('h2',null,'К микрофону: '+pName(id)),el('p','lead','«'+R.clip.title+'»'+(R.clip.scene?', '+R.clip.scene:'')+'. Роль: '+(R.clip.role||'главный герой')+'. Реплик: '+R.clip.segs.length+'. '+(R.by===id?'Ролик на свой выбор.':'Ролик от игрока '+pName(R.by)+'.')));
-    B.append(row(btn(n?'Продолжить запись':'Начать запись',()=>openTake(party.r,party.t,'dub'),'red'),btn('Пропустить',()=>{party.rounds[party.r].takes[party.t]=null;nextTake()})));
+    const w=row(b,el('span','note','Если играете не рядом, перед показом включите трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='show'){
-    B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+R.clip.title+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
+    B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+titleOf(R.clip)+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
     B.append(row(btn('Включить',()=>openTake(party.r,party.t,'fin'),'red')));
   }else if(ph==='vote'){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length;
-    B.append(el('h2',null,'Чей дубль лучше?'),el('p','lead','«'+R.clip.title+'». Проголосовали: '+done+' из '+vs.length+'.'));
+    B.append(el('h2',null,'Чей дубль лучше?'),el('p','lead','«'+titleOf(R.clip)+'». Проголосовали: '+done+' из '+vs.length+'.'));
     const d=el('div','duel');R.who.forEach((id,i)=>{const c=el('div');c.append(el('b',null,pName(id)),el('span','note','дубль '+(i+1)));d.append(c)});B.append(d);
     for(const p of vs.filter(q=>!q.phone&&!(q.id in R.votes))){const r=row(el('span',null,p.name+' голосует:'),...R.who.map((id,i)=>btn(pName(id),()=>setVote(p,party.r,i),'sm')));r.style.marginBottom='10px';B.append(r)}
     B.append(row(btn(done?'Подвести итог':'Без голосования',endVote),btn('Посмотреть ещё раз',()=>{party.t=0;go('show');openTake(party.r,0,'fin')})));
@@ -2210,9 +2552,70 @@ function partyDraw(){
   }else if(ph==='final'){
     const l=ranking(),o=el('ol','prank');B.append(el('h2',null,l[0].pts?l.filter(p=>p.pts===l[0].pts).length>1?'Победила дружба':'Победитель вечера':'Игра окончена'));
     l.forEach(p=>{const i=el('li');i.append(el('span',null,p.name),el('span',null,p.pts+' '+plural(p.pts,'голос','голоса','голосов')));o.append(i)});B.append(o);
-    const r=row(btn('Сыграть ещё',startPick,'red'));if(party.best)r.append(btn('Лучший дубль: '+pName(party.rounds[party.best.r].who[party.best.t]),()=>openTake(party.best.r,party.best.t,'fin')));B.append(r);
+    const r=el('div','pagain');r.append(btn('Сыграть ещё',startPick,'red'));B.append(r);
   }
+  if(party.album&&!['show','vote','result'].includes(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
+}
+
+/* готовые дубли: список с файлами для скачивания. Собирает их страница хозяина, у неё же их забирают игроки.
+   Список живёт до конца следующей партии, поэтому «Сыграть ещё» его ни у кого не отнимает. */
+const isBest=(r,t)=>!!party.best&&party.best.r===r&&party.best.t===t;
+function albumMake(){
+  const items=party.rounds.flatMap((R,r)=>R.who.map((id,t)=>{
+    const k=R.takes[t]&&kept.get(R.takes[t]);if(!k)return null;const c=R.clip,who=pName(id);
+    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(titleOf(c)+' — '+who)+'.mp4',mask:maskPic?faceOf(c):null,
+      lines:k.segs.filter(s=>s.url).map(s=>({a:s.a,b:s.b,pre:s.pre,post:s.post,gain:s.gain,url:s.url,raw:s.raw,cam:s.cam&&s.cam.url===s.url?{blob:s.cam.blob}:null}))};
+  })).filter(Boolean).sort((a,b)=>b.best-a.best);
+  party.album=items.length?{id:party.openedAt,items}:null;
+}
+const voteText=x=>x.voted?x.votes+' '+plural(x.votes,'голос','голоса','голосов'):'';
+const albumView=A=>({id:A.id,now:party.phase==='final',items:A.items.map(x=>({w:x.who,t:titleOf(x.clip),v:voteText(x),best:x.best,
+  cr:x.clip.license?{title:x.clip.title,original:x.clip.original,site:x.clip.site,authors:x.clip.authors,changes:x.clip.changes,license:x.clip.license}:null}))});
+// Собираем по одному. В итогах заранее, пока никто не ждёт; во время следующей партии только то, что попросили, и не мешая записи и показу.
+let albumBusy=false;
+async function albumRun(){
+  if(albumBusy)return;albumBusy=true;
+  try{for(;;){
+    const A=party.album;if(!party.on||!A)return;
+    const fin=party.phase==='final',x=A.items.find(q=>!q.state&&q.want)||(fin?A.items.find(q=>!q.state):null);if(!x)return;
+    if(busy||exporting||(!$('work').hidden&&!(fin&&x.want))){await wait(500);continue}
+    x.state='run';albumDraw();
+    try{
+      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,mask:x.mask,cams:x.lines.filter(s=>s.cam),safe:true},(t,p)=>{if(p!==x.p){x.p=p;albumDraw()}});
+      x.blob=o.blob;x.opus=o.acodec==='opus';x.state='ok';x.lines=null;if(x.save&&party.album===A)saveFile(x.blob,x.name);
+    }catch(e){console.warn('Дубль не собрался:',e);x.state='err'}
+    x.save=x.want=false;albumDraw();
+  }}finally{albumBusy=false}
+}
+function albumDraw(){
+  const D=$('dubs'),A=party.album;if(!D||!A)return;const f=document.activeElement,keep=f&&D.contains(f)?f.id:'',fin=party.phase==='final';D.textContent='';
+  const h=el('div','dhead'),q=el('button','icon','!');q.id='dubsInfo';q.type='button';q.setAttribute('aria-label','О правах на отрывки');q.setAttribute('aria-describedby','dlTip');
+  const tip=()=>{$('dlTip').textContent='Права на отрывки принадлежат их авторам и правообладателям.';dlTip(true,q)};
+  for(const k of['pointerenter','focus','click'])q.addEventListener(k,tip);for(const k of['pointerleave','blur'])q.addEventListener(k,()=>dlTip(false));
+  h.append(el('h3',null,fin?'Все дубли':'Дубли прошлой партии'),q);D.append(h);
+  if(party.players.some(p=>p.phone))D.append(el('p','note','Игроки скачивают эти видео с вашей страницы, поэтому не закрывайте комнату, пока они не заберут свои.'));
+  A.items.forEach((x,i)=>{
+    const d=el('div','dub'+(x.best?' best':'')),n=el('div'),b=el('div','row'),name=el('b',null,x.who);if(x.best)name.append(el('i',null,'Лучший дубль'));
+    n.append(name,el('span',null,['«'+titleOf(x.clip)+'»',voteText(x)].filter(Boolean).join(' · ')));
+    if(fin){const w=el('button','btn sm','Смотреть');w.type='button';w.id='dubSee'+i;w.addEventListener('click',()=>{if(!busy)openTake(x.r,x.t,'fin')});b.append(w)}
+    const s=el('button','btn sm primary',x.save?'Готовлю '+x.p+'%':x.state==='err'?'Не собралось, ещё раз':'Скачать');s.type='button';s.id='dubGet'+i;s.disabled=!!x.save;
+    s.addEventListener('click',()=>{if(x.state==='ok'){saveFile(x.blob,x.name);return}if(x.state==='err')x.state='';x.want=x.save=true;albumDraw();albumRun()});b.append(s);d.append(n,b);
+    if(x.opus)d.append(el('p','note',OPUS.trim()));
+    if(x.clip.license){const c=el('p','note');creditTo(c,x.clip);d.append(c)}
+    D.append(d);
+  });
+  if(keep&&$(keep))$(keep).focus({preventScroll:true});
+}
+// Игрок просит файл кусками. Пока видео не собрано, отвечаем процентом, он спросит ещё раз.
+async function giveDub(p,m){
+  const A=party.album,x=A&&A.id===m.a?A.items[m.i]:null,o={t:'dub',a:m.a,i:m.i};if(!x){send(p,Object.assign(o,{gone:true}));return}
+  if(x.state==='err'&&m.again)x.state='';
+  if(x.state==='err'){send(p,Object.assign(o,{err:true}));return}
+  if(x.state!=='ok'){x.want=true;albumRun();send(p,Object.assign(o,{p:x.p}));return}
+  Object.assign(o,{size:x.blob.size,name:x.name,opus:x.opus});const at=m.o;
+  if(at!=null){if(!(at>=0&&at<x.blob.size))return;o.o=at;o.data=await x.blob.slice(at,at+CHUNK).arrayBuffer()}
+  send(p,o);
 }
 function people(lobby){
   const u=el('ul','plist');if(!party.players.length)u.append(el('li','off','Пока никого'));
@@ -2252,7 +2655,7 @@ async function ownFor(p,file,name){
   partyDraw();
 }
 
-/* передача роликов игрокам и сбор записей (режим net). Всё идёт кусками, чтобы связь успевала отвечать и не рвалась. */
+/* передача роликов игрокам и сбор записей. Всё идёт кусками, чтобы связь успевала отвечать и не рвалась. */
 const CHUNK=256*1024,TAKE_MAX=80*1024*1024;
 function clipBlobs(R){
   const c=R.clip,get=async n=>{const f=libFile(c.id+'/'+n);if(f)return f;if(!WEB)throw new Error('нет файла '+n);const q=await fetch(BASE+c.id+'/'+n);if(!q.ok)throw new Error(n);return q.blob()};
@@ -2291,11 +2694,13 @@ function saveTake(R,i,k,lines,buf){
   const cut=(n,t,re,z)=>{const b=n?new Blob([buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
   for(const x of lines){
     const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
-    Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
+    Object.assign(q,{url:URL.createObjectURL(a),raw:a,pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
   }
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
 $('partyBtn').addEventListener('click',partyOpen);
+$('soloBtn').addEventListener('click',()=>showStart(false));
+$('joinBtn').addEventListener('click',()=>{location.href=ROOM_URL});
 {let t=0;const b=$('partyExit');b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.textContent='Точно закрыть? Записи пропадут';t=setTimeout(()=>{t=0;b.textContent='Закрыть комнату'},3500);return}clearTimeout(t);t=0;b.textContent='Закрыть комнату';partyClose()})}
 </script>
 <script>
@@ -2326,7 +2731,7 @@ if(studio.on){
 // Афишный стиль: буквы логотипа вылетают по одной.
 (()=>{
   const lg=document.querySelector('.mast .logo');
-  if(lg){const t=lg.textContent;lg.setAttribute('aria-label',t+' Домой, в картотеку');lg.textContent='';
+  if(lg){const t=lg.textContent;lg.setAttribute('aria-label',t+' Домой');lg.textContent='';
     [...t].forEach((ch,i)=>{const sp=document.createElement('span');sp.className='ch';sp.textContent=ch;sp.setAttribute('aria-hidden','true');sp.style.animationDelay=(100+i*45)+'ms';lg.append(sp)});const al=document.createElement('span');al.className='alpha';al.textContent='альфа';al.title='Альфа-версия: игра ещё проверяется';lg.append(al)}
 })();
 </script>
