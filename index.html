@@ -997,7 +997,11 @@ function renderCats(all){
 }
 // Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
 let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
-const clipLabel=c=>c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
+// У мема сцена уже названа в заголовке, поэтому показываем её только у кино. Два мема с одним названием различаем по роли.
+const sceneOf=c=>c.kind==='Мем'?'':c.scene||'';
+const titleOf=c=>c.kind==='Мем'&&c.role&&DUB.clips.some(x=>x.id!==c.id&&x.kind==='Мем'&&x.title===c.title)?c.title+': '+c.role:c.title;
+const fullTitle=c=>titleOf(c)+(sceneOf(c)?' — '+sceneOf(c):'');
+const clipLabel=c=>fullTitle(c)+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
 const metaKey=c=>'dub:meta:'+c.id;
 // Правки названия и пометки 18+ из этого браузера: лежат здесь, пока их не удалось записать в файл ролика.
 function metaLoad(){for(const c of DUB.clips)try{const m=JSON.parse(localStorage.getItem(metaKey(c))||'null');if(m&&typeof m==='object'){c._meta=m;Object.assign(c,m)}}catch(e){}}
@@ -1034,7 +1038,7 @@ function renderLib(){
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
     const shot=el('span','shot');if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
     b.append(shot);if(catOf(c))b.append(el('span','kind',catOf(c)));
-    b.append(el('span','t',c.title),el('span','sc',c.scene||''));
+    b.append(el('span','t',titleOf(c)));if(sceneOf(c))b.append(el('span','sc',sceneOf(c)));
     if(c.role){const r=el('span','role','Вы озвучиваете: ');r.append(el('b',null,c.role));b.append(r);if(c.actor)b.append(el('span','meta',c.actor))}
     if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
     b.append(el('span','meta',['реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
@@ -1085,7 +1089,7 @@ function minusBg(x,b,sr){
   return q<p?o:x; // чужой фон не вычитаем
 }
 async function openClip(o){
-  curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?o.entry.title+(o.entry.scene?' — '+o.entry.scene:''):String(o.name).replace(/\.[^.]+$/,'')};
+  curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?fullTitle(o.entry):String(o.name).replace(/\.[^.]+$/,'')};
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
@@ -1546,13 +1550,13 @@ $('sideClose').addEventListener('click',()=>{sideOpen=false;sideShow();requestAn
 // Название, сцена и пометка 18+ правятся под карандашом и сохраняются сразу.
 function metaFill(){
   const c=curClip&&curClip.entry;$('metaTitle').value=c?c.title:curClip?curClip.title:'';$('metaScene').value=c&&c.scene||'';
-  $('metaSceneRow').hidden=$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
+  $('metaSceneRow').hidden=!c||c.kind==='Мем';$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
 }
 function metaSave(m){
   const c=curClip&&curClip.entry;
   if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;$('clipName').textContent=m.title}return}
   Object.assign(c,m);c._meta=Object.assign({},c._meta,m);try{localStorage.setItem(metaKey(c),JSON.stringify(c._meta))}catch(e){}
-  curClip.title=c.title+(c.scene?' — '+c.scene:'');$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
+  curClip.title=fullTitle(c);$('clipName').textContent=clipLabel(c);if(lastOpen)lastOpen.name=clipLabel(c);
   renderLib();if(libDir)fileSave(c,segs);
 }
 $('metaTitle').addEventListener('change',e=>{const t=e.target.value.trim();if(t)metaSave({title:t});else metaFill()});
@@ -1674,7 +1678,7 @@ const kept=new Map();let lastOpen=null;
 function closeModals(){let was=false;if($('setBox').contains(document.activeElement))document.activeElement.blur();for(const id of['topSet','setBox'])if(!$(id).hidden){$(id).hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');$('setBtn').setAttribute('aria-expanded','false');return was}
 function renderResume(){
   const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k||(kids&&lastOpen.entry&&lastOpen.entry.adult!==false);
-  if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?lastOpen.entry.title:String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
+  if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?titleOf(lastOpen.entry):String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
 }
 // Вход в игру: три кнопки. Картотека одиночной игры открывается с него, «назад» и логотип возвращают сюда.
 function showStart(on){document.body.classList.toggle('start',on);$('backTop').hidden=on;window.scrollTo(0,0)}
@@ -2277,16 +2281,16 @@ function viewFor(p){
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
     o.kind='pick';o.head='Выберите видео';o.text='Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
-    o.clips=partyClips().map(c=>({id:c.id,t:c.title,s:c.scene||'',i:clipInfo(c),x:actors().some(q=>q!==p&&q.clip===c.id)}));
+    o.clips=partyClips().map(c=>({id:c.id,t:titleOf(c),s:sceneOf(c),i:clipInfo(c),x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')}))}
   else if(ph==='record'){
-    o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[x.clip.scene,x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
+    o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[sceneOf(x.clip),x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
     const left=o.tasks.some(x=>!x.done);o.head=left?'Ваша озвучка':'Всё записано!';o.text=left?'Наденьте наушники. На созвоне выключите микрофон, а если сидите рядом, записывайтесь по очереди.':'Ждём остальных, потом все вместе смотрим, что получилось.';
   }
   else if(ph==='show'){o.head='Смотрите на экран хозяина';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
   else if(ph==='vote'){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
-    else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+R.clip.title+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
+    else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}))}
   if(party.album&&ph!=='vote')o.album=albumView(party.album);
@@ -2323,10 +2327,10 @@ function openTake(r,t,pan){
   if(!kept.has(key))kept.set(key,{segs:freshSegs(c),cur:0,pan:'dub'});
   const k=kept.get(key);k.pan=pan;if(pan==='dub'){const i=k.segs.findIndex(s=>!s.url);k.cur=i<0?k.segs.length-1:i}
   openClip({src:c.url||dir+c.video,name:pName(R.who[t])+' озвучивает: '+(c.role||c.title)+' · «'+c.title+'»',key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
-  curClip.title=c.title+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
+  curClip.title=titleOf(c)+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
-    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+c.title+'»'));
+    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+titleOf(c)+'»'));
     const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';
     b.addEventListener('click',()=>{if(busy||exporting)return;goHome();if(party.phase==='final')partyDraw();else showNext()});box.append(b);
     ac();v.play().catch(()=>{});
@@ -2397,12 +2401,12 @@ function partyDraw(){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
       i.addEventListener('input',()=>{party.q=i.value;partyDraw()});const own=el('input'),ob=btn(party.up[p.id]?'Ищу реплики…':'Своё видео с компьютера',()=>own.click(),'sm');own.type='file';own.accept='video/*';own.hidden=true;own.id='partyOwn';ob.disabled=!!party.up[p.id];
       own.addEventListener('change',()=>{const f=own.files[0];if(f)ownFor(p,f)});const top1=row(i,ob,own);w.append(el('p','lead','Выбирает '+p.name),top1);if(p.ownErr)w.append(el('p','note',p.ownErr));w.append(o);
-      const q=party.q.trim().toLowerCase();partyClips().filter(c=>!q||[c.title,c.scene,c.role].join(' ').toLowerCase().includes(q)).forEach(c=>{const b=el('button');b.type='button';b.append(el('span',null,c.title),el('small',null,c.scene||''),el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
+      const q=party.q.trim().toLowerCase();partyClips().filter(c=>!q||[c.title,c.scene,c.role].join(' ').toLowerCase().includes(q)).forEach(c=>{const b=el('button');b.type='button';b.append(el('span',null,titleOf(c)));if(sceneOf(c))b.append(el('small',null,sceneOf(c)));b.append(el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
       B.append(w);o.scrollTop=top;
     }
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
-    for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,x.clip.title),el('b',null,x.who.map(pName).join(' и ')),el('span',null,x.clip.scene||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
+    for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,titleOf(x.clip)),el('b',null,x.who.map(pName).join(' и ')),el('span',null,sceneOf(x.clip)||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
     const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
@@ -2415,11 +2419,11 @@ function partyDraw(){
     const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
     const w=row(b,el('span','note','Если играете не рядом, перед показом включите трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='show'){
-    B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+R.clip.title+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
+    B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+titleOf(R.clip)+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
     B.append(row(btn('Включить',()=>openTake(party.r,party.t,'fin'),'red')));
   }else if(ph==='vote'){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length;
-    B.append(el('h2',null,'Чей дубль лучше?'),el('p','lead','«'+R.clip.title+'». Проголосовали: '+done+' из '+vs.length+'.'));
+    B.append(el('h2',null,'Чей дубль лучше?'),el('p','lead','«'+titleOf(R.clip)+'». Проголосовали: '+done+' из '+vs.length+'.'));
     const d=el('div','duel');R.who.forEach((id,i)=>{const c=el('div');c.append(el('b',null,pName(id)),el('span','note','дубль '+(i+1)));d.append(c)});B.append(d);
     for(const p of vs.filter(q=>!q.phone&&!(q.id in R.votes))){const r=row(el('span',null,p.name+' голосует:'),...R.who.map((id,i)=>btn(pName(id),()=>setVote(p,party.r,i),'sm')));r.style.marginBottom='10px';B.append(r)}
     B.append(row(btn(done?'Подвести итог':'Без голосования',endVote),btn('Посмотреть ещё раз',()=>{party.t=0;go('show');openTake(party.r,0,'fin')})));
@@ -2442,13 +2446,13 @@ const isBest=(r,t)=>!!party.best&&party.best.r===r&&party.best.t===t;
 function albumMake(){
   const items=party.rounds.flatMap((R,r)=>R.who.map((id,t)=>{
     const k=R.takes[t]&&kept.get(R.takes[t]);if(!k)return null;const c=R.clip,who=pName(id);
-    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(c.title+' — '+who)+'.mp4',mask:maskPic?faceOf(c):null,
+    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(titleOf(c)+' — '+who)+'.mp4',mask:maskPic?faceOf(c):null,
       lines:k.segs.filter(s=>s.url).map(s=>({a:s.a,b:s.b,pre:s.pre,post:s.post,gain:s.gain,url:s.url,raw:s.raw,cam:s.cam&&s.cam.url===s.url?{blob:s.cam.blob}:null}))};
   })).filter(Boolean).sort((a,b)=>b.best-a.best);
   party.album=items.length?{id:party.openedAt,items}:null;
 }
 const voteText=x=>x.voted?x.votes+' '+plural(x.votes,'голос','голоса','голосов'):'';
-const albumView=A=>({id:A.id,now:party.phase==='final',items:A.items.map(x=>({w:x.who,t:x.clip.title,v:voteText(x),best:x.best,
+const albumView=A=>({id:A.id,now:party.phase==='final',items:A.items.map(x=>({w:x.who,t:titleOf(x.clip),v:voteText(x),best:x.best,
   cr:x.clip.license?{title:x.clip.title,original:x.clip.original,site:x.clip.site,authors:x.clip.authors,changes:x.clip.changes,license:x.clip.license}:null}))});
 // Собираем по одному. В итогах заранее, пока никто не ждёт; во время следующей партии только то, что попросили, и не мешая записи и показу.
 let albumBusy=false;
@@ -2475,7 +2479,7 @@ function albumDraw(){
   if(party.players.some(p=>p.phone))D.append(el('p','note','Игроки скачивают эти видео с вашей страницы, поэтому не закрывайте комнату, пока они не заберут свои.'));
   A.items.forEach((x,i)=>{
     const d=el('div','dub'+(x.best?' best':'')),n=el('div'),b=el('div','row'),name=el('b',null,x.who);if(x.best)name.append(el('i',null,'Лучший дубль'));
-    n.append(name,el('span',null,['«'+x.clip.title+'»',voteText(x)].filter(Boolean).join(' · ')));
+    n.append(name,el('span',null,['«'+titleOf(x.clip)+'»',voteText(x)].filter(Boolean).join(' · ')));
     if(fin){const w=el('button','btn sm','Смотреть');w.type='button';w.id='dubSee'+i;w.addEventListener('click',()=>{if(!busy)openTake(x.r,x.t,'fin')});b.append(w)}
     const s=el('button','btn sm primary',x.save?'Готовлю '+x.p+'%':x.state==='err'?'Не собралось, ещё раз':'Скачать');s.type='button';s.id='dubGet'+i;s.disabled=!!x.save;
     s.addEventListener('click',()=>{if(x.state==='ok'){saveFile(x.blob,x.name);return}if(x.state==='err')x.state='';x.want=x.save=true;albumDraw();albumRun()});b.append(s);d.append(n,b);
