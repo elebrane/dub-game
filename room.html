@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c0b">
+<title>Дубляшь! Комната</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0c0b;--bg2:#1a1614;--cream:#f4eadb;--red:#e5351f;--muted:#9c8f80;--line:rgba(244,234,219,.18);--display:"Dela Gothic One","Golos Text",Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--cream);font:17px/1.45 "Golos Text",system-ui,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+header b{font-family:var(--display);font-weight:400;text-transform:uppercase}
+header span{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:0 auto}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8.4vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}
+p{margin:0}.mut{color:var(--muted)}
+input{width:100%;font:inherit;font-size:20px;color:var(--cream);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.big{background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-family:var(--display);font-size:20px}
+.big:disabled{opacity:.5}
+form{display:flex;flex-direction:column;gap:14px}
+.opt{width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.opt small{display:block;color:var(--muted);font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--red)}.opt:disabled{opacity:.4}
+.vote .opt{font-family:var(--display);font-size:26px;padding:30px 18px;text-align:center;overflow-wrap:anywhere}
+.vote,.list{display:flex;flex-direction:column;gap:10px}
+.turn main{justify-content:center;text-align:center}.turn{background:var(--red)}.turn .mut,.turn header span{color:#fff}
+.item{border-top:1px solid var(--line);padding:12px 0}.item small{display:block;color:var(--muted)}
+#err{color:#ff8d7c}
+:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><b>Дубляшь!</b><span id="top"></span></header>
+<main id="main" aria-live="polite"></main>
+<script src="контент/_сеть/peerjs.min.js"></script>
+<script>
+/* Пульт игрока. Телефон соединяется с общим экраном напрямую и показывает то, что прислал хозяин. Микрофон и камера здесь не нужны. */
+const $=id=>document.getElementById(id),main=$('main');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
+let id=mem.get('dub:room:id');if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');mem.set('dub:room:id',id)}
+let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='';
+function form(err){
+  joined=false;document.body.className='';$('top').textContent='';main.textContent='';
+  const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код с большого экрана'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
+  c.id='code';c.inputMode='numeric';c.maxLength=5;c.autocomplete='off';c.required=true;c.pattern='[0-9]{5}';c.title='Пять цифр';c.value=code||(/^#(\d{5})$/.exec(location.hash)||[])[1]||'';
+  n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
+  const e=el('p',null,err||'');e.id='err';e.hidden=!err;f.append(el('h1',null,'Войти в комнату'),lc,ln,e,b);
+  f.addEventListener('submit',ev=>{ev.preventDefault();code=c.value.trim();name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);joined=true;view=null;tries=0;wait('Подключаюсь…');connect()});
+  main.append(f);(c.value?n:c).focus();
+}
+function wait(text,sub){document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
+function drop(){const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(e){}}
+function connect(){
+  drop();tryAt=Date.now();last=0;
+  if(!window.Peer){form('Страница загрузилась не полностью. Обновите её.');return}
+  const rnd=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const p=peer=new Peer('dublyash-p-'+rnd,Object.assign({debug:0},window.DUB_PEER)),mine=()=>peer===p;
+  p.on('open',()=>{if(!mine())return;const c=conn=p.connect('dublyash-'+code,{reliable:true});
+    c.on('open',()=>{if(mine()){last=Date.now();c.send({t:'join',id,name})}});
+    c.on('data',m=>{if(!mine()||!m)return;last=Date.now();tries=0;if(m.t==='view'){view=m;draw()}});
+    c.on('close',()=>{if(mine())last=1})});
+  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте цифры на большом экране.')}});
+}
+setInterval(()=>{
+  if(!joined)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
+  const alive=last>1&&now-last<13000;$('top').textContent=alive&&view?view.name||name:'Нет связи, подключаюсь…';
+  if(!alive&&now-tryAt>12000){if(!view&&++tries>=3){drop();form('Не получилось соединиться с большим экраном. Подключите телефон к тому же Wi-Fi, что и компьютер, и попробуйте ещё раз.');return}connect()}
+},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&(!conn||!conn.open||Date.now()-last>7000))connect()});
+const say=m=>{if(conn&&conn.open)conn.send(m)};
+function draw(){
+  const o=view,q=main.querySelector('input[type=search]'),foc=q&&document.activeElement===q,y=scrollY;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');
+  document.body.className=o.kind==='turn'?'turn':'';main.textContent='';main.append(el('h1',null,o.head));if(o.text)main.append(el('p','mut',o.text));
+  if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',location.pathname);form()});main.append(b);return}
+  if(o.kind==='pick'){
+    const s=el('input'),l=el('div','list'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
+    const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt',c.t);b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut','Ничего не нашлось.'))};
+    s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
+    const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
+    fill();main.append(r,s,l);if(foc){s.focus();s.setSelectionRange(query.length,query.length)}scrollTo(0,y);
+  }else query='';
+  if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
+  if(o.list){const l=el('div');o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
+  const k=o.kind+o.head;if((o.kind==='turn'||o.kind==='vote')&&k!==buzz&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}buzz=k;
+}
+form();
+</script>
+</body>
+</html>
