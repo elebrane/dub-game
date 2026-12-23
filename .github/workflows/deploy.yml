@@ -33,3 +33,11 @@ jobs:
           JINO_USER: ${{ secrets.JINO_USER }}
           JINO_PASSWORD: ${{ secrets.JINO_PASSWORD }}
         run: bash site/deploy.sh "$RUNNER_TEMP/site"
+      - name: Проверить сайт и замок
+        run: |
+          s=https; curl -sS -m 20 -o /dev/null https://partyv.ru/ || { s=http; echo "::warning::HTTPS на partyv.ru ещё не работает"; }
+          code(){ curl -sS -m 20 -o /dev/null -w '%{http_code}' "$s://partyv.ru/$1"; }
+          bad=0
+          for u in '' games.js dublyash/ dublyash/room.html dublyash/content/library.js; do c=$(code "$u"); echo "$c /$u"; [ "$c" = 200 ] || bad=1; done
+          for u in list.json proverka.mp4 proverka.txt .htaccess; do c=$(code "dublyash/friends/$u"); echo "$c friends/$u"; [ "$c" = 403 ] || { bad=1; echo "::error::Закрытая папка отдаёт $u без промокода"; }; done
+          exit $bad
