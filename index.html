@@ -881,7 +881,7 @@ function renderLib(){
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('roomLink').hidden=!WEB;$('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
   const list=all.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
-  document.querySelector('.filters').hidden=!DUB.clips.length;
+  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=$('fBtn').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
@@ -916,6 +916,7 @@ $('clipFile').addEventListener('change',e=>{
   if(!f){if(bgf&&clipURL)setBg(URL.createObjectURL(bgf),bgf.name,true);else $('loadNote').textContent='Выберите видеофайл с отрывком.';return}
   openClip({src:URL.createObjectURL(f),blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile:bgf||null,bg:bgf?{src:URL.createObjectURL(bgf),name:bgf.name,blob:true}:null});
 });
+function monoOf(buf){const m=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/buf.numberOfChannels}return m}
 async function openClip(o){
   curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?o.entry.title+(o.entry.scene?' — '+o.entry.scene:''):String(o.name).replace(/\.[^.]+$/,'')};
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
@@ -944,8 +945,7 @@ async function openClip(o){
       actx=actx||new (window.AudioContext||window.webkitAudioContext)();
       const buf=await actx.decodeAudioData(await o.file.arrayBuffer());
       if(mine!==clipKey)return;
-      const mono=new Float32Array(buf.length);
-      for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/buf.numberOfChannels}
+      const mono=monoOf(buf);
       env=envelope(mono,buf.sampleRate);lvl=loud(mono,buf.sampleRate);
       // Новый ролик размечается сам, без нажатия кнопки: остаётся проверить границы. «Отменить» возвращает пустую дорожку.
       if(!segs.length){segs=detect(env);renderSegs();if(segs.length)touch()}else renderTL();
@@ -1993,12 +1993,12 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только в режиме net и только тем двоим, кто их озвучивает. */
 const ROOM_URL='https://elebrane.github.io/dub-game/room.html',MINP=3,MAXP=10;
-const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,mode:'net',copied:false,up:{}};try{if(localStorage.getItem('dub:party')==='room')party.mode='room'}catch(e){}
+const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,mode:'net',copied:false,up:{},own:[]};try{if(localStorage.getItem('dub:party')==='room')party.mode='room'}catch(e){}
 const isNet=()=>party.mode==='net';
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
-const partyClips=()=>DUB.clips.filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
+const partyClips=()=>DUB.clips.concat(party.own).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик: '+c.segs.length].filter(Boolean).join(' · ');
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
@@ -2034,7 +2034,8 @@ function onPhone(conn,m){
   const p=party.players.find(q=>q.conn===conn);if(!p)return;p.seen=Date.now();
   if(m.t==='ping'){send(p,{t:'pong'});return}
   if(m.t==='get'){giveClip(p,m);return}
-  if(m.t==='take'||m.t==='chunk'){gotTake(p,m);return}
+  if(m.t==='take'||m.t==='own'){gotHead(p,m);return}
+  if(m.t==='chunk'){gotChunk(p,m);return}
   if(m.t==='pick')setPick(p,String(m.clip||''));
   else if(m.t==='vote')setVote(p,m.r,m.i);
 }
@@ -2094,8 +2095,8 @@ function openTake(r,t,pan){
   party.r=r;party.t=t;const R=party.rounds[r],c=R.clip,dir=BASE+c.id+'/',key=takeKey(r,t);
   if(!kept.has(key))kept.set(key,{segs:freshSegs(c),cur:0,pan:'dub'});
   const k=kept.get(key);k.pan=pan;if(pan==='dub'){const i=k.segs.findIndex(s=>!s.url);k.cur=i<0?k.segs.length-1:i}
-  openClip({src:dir+c.video,name:pName(R.who[t])+' озвучивает: '+(c.role||c.title)+' · «'+c.title+'»',key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
-  curClip.title=c.title+' — '+pName(R.who[t]);
+  openClip({src:c.url||dir+c.video,name:pName(R.who[t])+' озвучивает: '+(c.role||c.title)+' · «'+c.title+'»',key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
+  curClip.title=c.title+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
     box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+c.title+'»'));
@@ -2135,7 +2136,7 @@ function partyOpen(){
 function partyClose(){
   if(busy||exporting)return;for(const p of party.players)send(p,{t:'view',kind:'end',head:'Комната закрыта',text:'Спасибо за игру!'});
   const peer=party.peer;party.on=false;party.peer=null;setTimeout(()=>{if(peer)peer.destroy()},500);
-  partyFree();document.body.classList.remove('inparty');renderLib();renderResume();
+  partyFree();party.own.forEach(c=>URL.revokeObjectURL(c.url));party.own=[];document.body.classList.remove('inparty');renderLib();renderResume();
 }
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 
@@ -2164,13 +2165,14 @@ function partyDraw(){
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
-    B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Ролик озвучат двое: тот, кто его выбрал, и ещё один случайный игрок. Чем короче ролик, тем быстрее идёт игра.'),people(false));
+    B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Ролик озвучат двое: тот, кто его выбрал, и ещё один случайный игрок. Чем короче ролик, тем быстрее идёт игра. Можно взять и своё видео.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
     if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c)p.clip=c.id});party.pickFor=null;partyDraw()}));
     B.append(r);const p=pById(party.pickFor);
     if(p){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
-      i.addEventListener('input',()=>{party.q=i.value;partyDraw()});w.append(el('p','lead','Выбирает '+p.name),i,o);
+      i.addEventListener('input',()=>{party.q=i.value;partyDraw()});const own=el('input'),ob=btn(party.up[p.id]?'Ищу реплики…':'Своё видео с компьютера',()=>own.click(),'sm');own.type='file';own.accept='video/*';own.hidden=true;own.id='partyOwn';ob.disabled=!!party.up[p.id];
+      own.addEventListener('change',()=>{const f=own.files[0];if(f)ownFor(p,f)});const top1=row(i,ob,own);w.append(el('p','lead','Выбирает '+p.name),top1);if(p.ownErr)w.append(el('p','note',p.ownErr));w.append(o);
       const q=party.q.trim().toLowerCase();partyClips().filter(c=>!q||[c.title,c.scene,c.role].join(' ').toLowerCase().includes(q)).forEach(c=>{const b=el('button');b.type='button';b.append(el('span',null,c.title),el('small',null,c.scene||''),el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
       B.append(w);o.scrollTop=top;
     }
@@ -2218,7 +2220,7 @@ function people(lobby){
     const li=el('li',(p.phone&&!p.conn?'off ':'')+(!lobby&&p.clip?'ok':''));li.append(el('span',null,p.name));
     if(p.phone&&!p.conn)li.append(el('small',null,'нет связи'));
     if(p.aud)li.append(el('small',null,'зритель'));
-    else if(!lobby){li.append(el('small',null,p.clip?'выбор сделан':'выбирает…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>{party.pickFor=p.id;party.q='';partyDraw()});li.append(b)}}
+    else if(!lobby){li.append(el('small',null,p.clip?'выбор сделан':party.up[p.id]?'отправляет видео…':'выбирает…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>{party.pickFor=p.id;party.q='';partyDraw()});li.append(b)}}
     if(lobby){const x=el('button',null,'×');x.type='button';x.setAttribute('aria-label','Убрать игрока '+p.name);x.addEventListener('click',()=>{send(p,{t:'view',kind:'end',head:'Хозяин убрал вас из комнаты',text:''});party.players=party.players.filter(q=>q!==p);partyDraw()});li.append(x)}
     u.append(li)}
   return u;
@@ -2228,39 +2230,70 @@ async function copyText(t){
   const a=el('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();let k=false;try{k=document.execCommand('copy')}catch(e){}a.remove();return k;
 }
 
+/* своё видео: его приносит любой игрок, реплики находятся сами. Фона без голоса у такого ролика нет, под дублем будет тишина. */
+const OWN_MAX=80*1024*1024,OWN_SEC=180;
+async function ownClip(file,name){
+  if(file.size>OWN_MAX)throw new Error('Файл больше 80 МБ. Возьмите отрывок покороче.');
+  const url=URL.createObjectURL(file),t=document.createElement('video');t.preload='metadata';t.muted=true;
+  try{
+    await new Promise((res,rej)=>{t.onloadedmetadata=()=>t.videoWidth?res():rej();t.onerror=rej;setTimeout(rej,15000);t.src=url}).catch(()=>{throw new Error('Этот файл не открывается в браузере. Подойдёт обычный MP4.')});
+    if(t.duration>OWN_SEC)throw new Error('Ролик длиннее 3 минут. Возьмите отрывок покороче.');
+    let buf;try{buf=await ac().decodeAudioData(await file.arrayBuffer())}catch(e){throw new Error('В этом файле не читается звук. Подойдёт обычный MP4.')}
+    const m=monoOf(buf),en=envelope(m,buf.sampleRate),lv=loud(m,buf.sampleRate),sg=detect(en),k=a=>Array.from(a,x=>Math.round(x*10000));
+    if(!sg.length)throw new Error('В ролике не нашлась речь. Возьмите другой отрывок.');
+    const title=String(name||file.name||'Своё видео').replace(/\.[^.]+$/,'').replace(/\s+/g,' ').trim().slice(0,60)||'Своё видео';
+    const c={id:'own-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,scene:'своё видео',segs:sg,env:k(en),lvl:k(lv),adult:false,file,url};party.own.push(c);return c;
+  }catch(e){URL.revokeObjectURL(url);throw e}finally{t.removeAttribute('src');t.load()}
+}
+async function ownFor(p,file,name){
+  const game=party.openedAt;party.up[p.id]=party.up[p.id]||{k:'own'};partyDraw();
+  try{const c=await ownClip(file,name);if(!party.on||party.openedAt!==game)return;delete party.up[p.id];p.ownErr='';setPick(p,c.id)}
+  catch(e){delete party.up[p.id];p.ownErr=e.message;send(p,{t:'ownfail',text:e.message})}
+  partyDraw();
+}
+
 /* передача роликов игрокам и сбор записей (режим net). Всё идёт кусками, чтобы связь успевала отвечать и не рвалась. */
 const CHUNK=256*1024,TAKE_MAX=80*1024*1024;
 function clipBlobs(R){
   const c=R.clip,get=async n=>{const f=libFile(c.id+'/'+n);if(f)return f;if(!WEB)throw new Error('нет файла '+n);const q=await fetch(BASE+c.id+'/'+n);if(!q.ok)throw new Error(n);return q.blob()};
+  if(c.file)return Promise.resolve([c.file,null]);
   return R.files=R.files||Promise.all([get(c.video),c.bg?get(c.bg):null]).catch(e=>{R.files=null;throw e});
 }
 async function giveClip(p,m){
   const R=party.rounds[m.r];if(party.phase!=='record'||!R||!R.who.includes(p.id))return;
   try{
     const fs=await clipBlobs(R);
-    if(m.f==null){const e=Object.assign({},R.clip);delete e._meta;delete e.face;R.segs=R.segs||freshSegs(R.clip);send(p,{t:'clip',r:m.r,entry:JSON.stringify(e),segs:JSON.stringify(R.segs),files:fs.map(f=>f?{size:f.size,type:f.type}:null)});return}
+    if(m.f==null){const e=Object.assign({},R.clip);delete e._meta;delete e.face;delete e.file;delete e.url;R.segs=R.segs||freshSegs(R.clip);send(p,{t:'clip',r:m.r,entry:JSON.stringify(e),segs:JSON.stringify(R.segs),files:fs.map(f=>f?{size:f.size,type:f.type}:null)});return}
     const f=fs[m.f],o=+m.o;if(!f||!(o>=0&&o<f.size))return;send(p,{t:'part',r:m.r,f:m.f,o,data:await f.slice(o,o+CHUNK).arrayBuffer()});
   }catch(e){send(p,{t:'noclip',r:m.r})}
 }
 const bytes=d=>d instanceof ArrayBuffer?new Uint8Array(d):ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,d.byteLength):null;
-function gotTake(p,m){
-  const R=party.rounds[m.r],no=()=>send(p,{t:'ack',k:m.k,n:-1});
-  if(party.phase!=='record'||!R||(m.i!==0&&m.i!==1)||R.who[m.i]!==p.id||m.k!==takeKey(m.r,m.i))return no();
-  if(m.t==='take'){
-    const l=Array.isArray(m.lines)?m.lines.slice(0,60):[];let size=0;for(const x of l)size+=(+x.audio||0)+(+x.cam||0);
-    if(!size||size>TAKE_MAX)return no();
-    party.up[p.id]={k:m.k,lines:l,size,buf:new Uint8Array(size),got:0};send(p,{t:'ack',k:m.k,n:0});partyDraw();return;
+// Приём файла от игрока: заголовок (own — видео, take — дубль), затем куски, на каждый отвечаем, сколько уже получено.
+function gotHead(p,m){
+  const k=String(m.k||'').slice(0,80),no=()=>send(p,{t:'ack',k:m.k,n:-1});let size=0,done=null;
+  if(m.t==='own'){
+    if(party.phase!=='pick'||p.aud)return no();size=+m.size||0;
+    done=u=>{party.up[p.id]={k:'own'};ownFor(p,new File([u.buf],String(m.name||'').slice(0,120),{type:/^video\/[\w.+-]+$/.test(m.type)?m.type:'video/mp4'}))};
+  }else{
+    const R=party.rounds[m.r];if(party.phase!=='record'||!R||(m.i!==0&&m.i!==1)||R.who[m.i]!==p.id||k!==takeKey(m.r,m.i))return no();
+    const l=Array.isArray(m.lines)?m.lines.slice(0,60):[];for(const x of l)size+=(+x.audio||0)+(+x.cam||0);done=u=>saveTake(R,m.i,k,l,u.buf);
   }
-  const u=party.up[p.id],d=bytes(m.data);if(!u||u.k!==m.k)return no();
-  if(!d||m.o!==u.got||u.got+d.length>u.size){send(p,{t:'ack',k:m.k,n:u.got});return}
-  u.buf.set(d,u.got);u.got+=d.length;send(p,{t:'ack',k:m.k,n:u.got});if(u.got<u.size)return;
-  delete party.up[p.id];const sg=(R.segs||freshSegs(R.clip)).map(q=>seg(q)),num=(x,a,b,z)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):z;let o=0;
-  const cut=(n,t,re,z)=>{const b=n?new Blob([u.buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
-  for(const x of u.lines){
+  if(!(size>0&&size<=TAKE_MAX))return no();
+  party.up[p.id]={k,size,buf:new Uint8Array(size),got:0,done};send(p,{t:'ack',k,n:0});partyDraw();
+}
+function gotChunk(p,m){
+  const u=party.up[p.id],d=bytes(m.data);if(!u||!u.buf||u.k!==m.k){send(p,{t:'ack',k:m.k,n:-1});return}
+  if(d&&m.o===u.got&&u.got+d.length<=u.size){u.buf.set(d,u.got);u.got+=d.length}
+  send(p,{t:'ack',k:m.k,n:u.got});if(u.got===u.size){delete party.up[p.id];u.done(u)}
+}
+function saveTake(R,i,k,lines,buf){
+  const sg=(R.segs||freshSegs(R.clip)).map(q=>seg(q)),num=(x,a,b,z)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):z;let o=0;
+  const cut=(n,t,re,z)=>{const b=n?new Blob([buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
+  for(const x of lines){
     const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
     Object.assign(q,{url:URL.createObjectURL(a),pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
   }
-  if(sg.some(q=>q.url)){const old=kept.get(m.k);if(old)old.segs.forEach(dropTake);kept.set(m.k,{segs:sg,cur:0,pan:'fin'});R.takes[m.i]=m.k}partyDraw();
+  if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
 $('partyBtn').addEventListener('click',partyOpen);
 {let t=0;const b=$('partyExit');b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.textContent='Точно закрыть? Записи пропадут';t=setTimeout(()=>{t=0;b.textContent='Закрыть комнату'},3500);return}clearTimeout(t);t=0;b.textContent='Закрыть комнату';partyClose()})}

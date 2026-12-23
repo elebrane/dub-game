@@ -84,6 +84,7 @@ const CHUNK=256*1024,clips={},jobs={};let frame=null,frameReady=false,waitAck=nu
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function onData(m){
   if(m.t==='ack'){if(waitAck&&waitAck.k===m.k)waitAck.fn(m.n);return}
+  if(m.t==='ownfail'){for(const k in jobs)if(jobs[k].own)delete jobs[k];ownErr=String(m.text||'');paint();return}
   const c=clips[m.r];if(!c||c.ready)return;c.last=Date.now();
   if(m.t==='noclip'){c.err='Хозяин не смог отправить ролик. Попросите его подключить папку «контент».';paint();return}
   if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';ask(c)}
@@ -114,7 +115,7 @@ addEventListener('message',e=>{
   const m=e.data;if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow||!m||m.dub!==1)return;
   if(m.t==='ready'){frameReady=true;frame.onpush();return}
   studio(false);toFrame({t:'stop'});
-  if(m.t==='done'){const t=view&&view.tasks&&view.tasks.find(x=>x.k===m.key);if(t){jobs[t.k]={k:t.k,r:t.r,i:t.t,lines:m.lines,sent:0,state:'wait'};pump()}}
+  if(m.t==='done'){const t=view&&view.tasks&&view.tasks.find(x=>x.k===m.key);if(t){jobs[t.k]={k:t.k,sent:0,state:'wait',blob:new Blob(m.lines.flatMap(x=>x.cam?[x.audio,x.cam]:[x.audio])),head:{t:'take',r:t.r,i:t.t,k:t.k,lines:m.lines.map(x=>({n:x.n,pre:x.pre,post:x.post,gain:x.gain,score:x.score,guess:x.guess,audio:x.audio.size,at:x.audio.type,cam:x.cam?x.cam.size:0,ct:x.cam?x.cam.type:''}))}};pump()}}
   paint();
 });
 const reply=k=>new Promise(res=>{const z=setTimeout(()=>{waitAck=null;res(null)},15000);waitAck={k,fn:n=>{clearTimeout(z);waitAck=null;res(n)}}});
@@ -122,20 +123,31 @@ let pumping=false;
 async function pump(){
   if(pumping)return;pumping=true;
   try{for(let j;joined&&(j=Object.values(jobs).find(x=>x.state==='wait'));){
-    const all=new Blob(j.lines.flatMap(x=>x.cam?[x.audio,x.cam]:[x.audio]));j.size=all.size;
     if(!conn||!conn.open){await sleep(1000);continue}
-    let a=reply(j.k);say({t:'take',r:j.r,i:j.i,k:j.k,lines:j.lines.map(x=>({n:x.n,pre:x.pre,post:x.post,gain:x.gain,score:x.score,guess:x.guess,audio:x.audio.size,at:x.audio.type,cam:x.cam?x.cam.size:0,ct:x.cam?x.cam.type:''}))});
-    let n=await a;while(n!=null&&n>=0&&n<all.size){j.sent=n;paint();const d=await all.slice(n,n+CHUNK).arrayBuffer();a=reply(j.k);say({t:'chunk',r:j.r,i:j.i,k:j.k,o:n,data:d});n=await a}
-    if(n===all.size)j.state='done';else if(n===-1)j.state='late';else await sleep(1000);
-    paint();
+    let a=reply(j.k);say(j.head);let n=await a;
+    while(n!=null&&n>=0&&n<j.blob.size){j.sent=n;paint();const d=await j.blob.slice(n,n+CHUNK).arrayBuffer();a=reply(j.k);say({t:'chunk',k:j.k,o:n,data:d});n=await a}
+    if(n===j.blob.size)j.state='done';else if(n===-1)j.state='late';else await sleep(1000);
+    if(j.state!=='wait')j.blob=null;paint();
   }}finally{pumping=false}
 }
+const share=j=>j.blob?Math.floor(100*j.sent/j.blob.size)+'%':'';
 addEventListener('beforeunload',e=>{if(joined&&view&&view.kind==='record'&&view.tasks.some(t=>!t.done)){e.preventDefault();e.returnValue=''}});
+// Своё видео: отправляем хозяину, он сам найдёт в нём реплики и поставит его нашим выбором.
+let ownErr='';
+function sendOwn(f){
+  if(f.size>80*1024*1024){ownErr='Файл больше 80 МБ. Возьмите отрывок покороче.';paint();return}
+  ownErr='';for(const k in jobs)if(jobs[k].own)delete jobs[k];const k='own-'+Date.now();jobs[k]={k,own:true,was:view.mine,sent:0,state:'wait',blob:f,head:{t:'own',k,name:f.name,type:f.type,size:f.size}};paint();pump();
+}
+function paintOwn(){
+  const b=$('own'),e=$('ownErr');if(!b)return;const j=Object.values(jobs).find(x=>x.own);if(j&&view.mine!==j.was)delete jobs[j.k];
+  const on=j&&jobs[j.k]&&j.state!=='late';b.disabled=!!on;b.textContent=!on?'Своё видео с устройства':j.state==='wait'?'Отправляю видео: '+share(j):'Ищу реплики…';e.hidden=!ownErr;e.textContent=ownErr;
+}
 function paint(){
+  paintOwn();
   const l=$('tasks');if(!l||!view||view.kind!=='record')return;l.textContent='';
   for(const t of view.tasks){
     const d=el('div','task'),h=el('div',null,'«'+t.title+'»'),c=clips[t.r]&&clips[t.r].k===t.k?clips[t.r]:null,j=jobs[t.k],b=el('button','big');h.append(el('small',null,t.s));b.type='button';d.append(h);
-    if(j&&j.state==='wait'){b.textContent='Отправляю запись: '+Math.floor(100*j.sent/(j.size||1))+'%';b.disabled=true}
+    if(j&&j.state==='wait'){b.textContent='Отправляю запись: '+share(j);b.disabled=true}
     else if(c&&c.ready)b.textContent=t.done?'Переписать':'Записать';
     else if(t.done){b.textContent='Записано';b.disabled=true}
     else{b.textContent=c&&c.parts?'Загружаю ролик: '+pct(c)+'%':'Ролик загружается…';b.disabled=true}
@@ -148,10 +160,12 @@ function draw(){
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',location.pathname);form()});main.append(b);return}
   if(o.kind==='pick'){
     const s=el('input'),l=el('div','list'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
-    const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt',c.t);b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut','Ничего не нашлось.'))};
-    s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
+    const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt',c.t);b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'))};
+    s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
     const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
-    fill();main.append(r,s,l);if(foc){s.focus();s.setSelectionRange(query.length,query.length)}scrollTo(0,y);
+    const ow=el('button','opt'),oe=el('p'),of=el('input');ow.id='own';ow.type='button';ow.style.textAlign='center';oe.id='ownErr';oe.style.color='#ff8d7c';of.type='file';of.accept='video/*';of.hidden=true;
+    ow.addEventListener('click',()=>of.click());of.addEventListener('change',()=>{if(of.files[0])sendOwn(of.files[0])});
+    fill();main.append(r,ow,of,oe,el('p','mut','Своё видео: до 3 минут и 80 МБ. Реплики игра найдёт сама.'),s,l);paint();if(foc){s.focus();s.setSelectionRange(query.length,query.length)}scrollTo(0,y);
   }else query='';
   if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
   if(o.kind==='record'){const l=el('div','list');l.id='tasks';main.append(l);paint()}
