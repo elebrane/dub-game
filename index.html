@@ -98,7 +98,9 @@ button,input,select{font:inherit;color:inherit}
 .fbox{margin-top:12px;padding:14px;border:1px dashed #6b5230;border-radius:14px;display:flex;flex-direction:column;gap:10px}
 .frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .frow>span{width:96px;color:var(--muted);font-size:14px}
-.filters .tabs button{padding:8px 14px}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--gold-soft);padding:9px 16px;cursor:pointer;font-weight:500}
+.cats button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--lacquer);font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 .pick input[type=file]{max-width:100%}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
@@ -183,14 +185,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
     <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span id="fBtnText">Фильтры</span></button>
   </div>
   <div class="fbox" id="fBox" hidden>
-    <div class="frow"><span>Откуда</span>
-      <div class="tabs" id="fOrigin" role="group" aria-label="Происхождение">
-        <button type="button" data-v="" aria-pressed="true">Все</button><button type="button" data-v="ru" aria-pressed="false">Наше</button><button type="button" data-v="foreign" aria-pressed="false">Зарубежное</button>
-      </div></div>
-    <div class="frow"><span>Жанр</span>
-      <div class="tabs" id="fMusic" role="group" aria-label="Жанр">
-        <button type="button" data-v="" aria-pressed="true">Любые</button><button type="button" data-v="1" aria-pressed="false">Музыкальные</button><button type="button" data-v="0" aria-pressed="false">Разговорные</button>
-      </div></div>
+    <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
   </div>
   <div class="lib" id="lib"></div>
   <p class="legal">Альфа-версия для узкого круга. Права на отрывки из фильмов, сериалов и мультфильмов принадлежат их авторам и правообладателям; название и год указаны в карточке каждого ролика.</p>
@@ -933,7 +928,17 @@ const BASE='контент/';
 // Версия по ссылке (сайт): файлы роликов лежат на том же сайте, папку выбирать не нужно; распознавания речи и записи правок в папку в ней нет.
 const WEB=/^https?:$/.test(location.protocol);
 let hard=true;try{hard=localStorage.getItem('dub:hard')!=='0'}catch(e){}
-const filt={q:'',origin:'',music:''};
+const filt={q:'',cat:''};
+// Раздел ролика: один на ролик, он же подпись на карточке. Считается из settings.js: kind «Мем», origin и год (советское: по 1991-й включительно).
+const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное']];
+const catOf=c=>c.kind==='Мем'?'Мем':c.origin==='foreign'?'Зарубежное':c.origin!=='ru'?'':parseInt(c.year)<=1991?'Советское':'Русское';
+// Кнопки только для разделов, где есть ролики; если раздел всего один, фильтровать нечего.
+function renderCats(all){
+  const box=$('fCat'),has=CATS.filter(([v])=>all.some(c=>catOf(c)===v));if(!has.some(([v])=>v===filt.cat))filt.cat='';
+  box.textContent='';for(const [v,t] of [['','Все'],...has]){const b=el('button',null,t);b.type='button';b.dataset.v=v;b.setAttribute('aria-pressed',String(v===filt.cat));box.append(b)}
+  $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
+  const few=has.length<2;$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
+}
 // Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
 let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
 const clipLabel=c=>c.title+(c.scene?' — '+c.scene:'')+(c.role?' · вы озвучиваете: '+c.role+(c.actor?' ('+c.actor+')':''):'');
@@ -957,18 +962,18 @@ function finCredit(c){
 }
 function renderLib(){
   const box=$('lib');box.textContent='';
-  const act=(filt.origin?1:0)+(filt.music!==''?1:0);$('fBtnText').textContent='Фильтры'+(act?' · '+act:'');
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
-  const list=all.filter(c=>(!filt.origin||c.origin===filt.origin)&&(filt.music===''||!!c.music===(filt.music==='1'))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
-  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=$('fBtn').hidden=!DUB.clips.length;
+  renderCats(all);
+  const list=all.filter(c=>(!filt.cat||catOf(c)===filt.cat)&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
+  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
   if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
     const shot=el('span','shot');if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
-    b.append(shot);if(c.kind)b.append(el('span','kind',c.kind));
+    b.append(shot);if(catOf(c))b.append(el('span','kind',catOf(c)));
     b.append(el('span','t',c.title),el('span','sc',c.scene||''));
     if(c.role){const r=el('span','role','Вы озвучиваете: ');r.append(el('b',null,c.role));b.append(r);if(c.actor)b.append(el('span','meta',c.actor))}
     if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
@@ -979,8 +984,7 @@ function renderLib(){
   });
   renderLib.seen=1;
 }
-tabs('fOrigin','',v=>{filt.origin=v;renderLib()});
-tabs('fMusic','',v=>{filt.music=v;renderLib()});
+$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib();const n=[...$('fCat').children].find(x=>x.dataset.v===filt.cat);if(n)n.focus({preventScroll:true})});
 $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
 tabs('fLevel',hard?'1':'0',v=>{hard=v==='1';try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(e){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
