@@ -42,8 +42,8 @@ form{display:flex;flex-direction:column;gap:14px}
 <main id="main" aria-live="polite"></main>
 <script src="контент/_сеть/peerjs.min.js"></script>
 <script>
-/* Пульт игрока. Телефон соединяется с общим экраном напрямую и показывает то, что прислал хозяин. 
-   Если компания играет через Discord, здесь же записывается озвучка: игра открывается во фрейме, ролик приходит от хозяина, записи уходят ему. */
+/* Пульт игрока. Страница соединяется с хозяином комнаты напрямую и показывает то, что он прислал.
+   Здесь же записывается озвучка: игра открывается во фрейме, ролик приходит от хозяина, записи уходят ему. */
 const $=id=>document.getElementById(id),main=$('main');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
@@ -51,7 +51,7 @@ let id=mem.get('dub:room:id');if(!id){id=[...crypto.getRandomValues(new Uint8Arr
 let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='';
 function form(err){
   joined=false;document.body.className='';$('top').textContent='';main.textContent='';
-  const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код с большого экрана'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
+  const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
   c.id='code';c.inputMode='numeric';c.maxLength=5;c.autocomplete='off';c.required=true;c.pattern='[0-9]{5}';c.title='Пять цифр';c.value=code||(/^#(\d{5})$/.exec(location.hash)||[])[1]||'';
   n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
   const e=el('p',null,err||'');e.id='err';e.hidden=!err;f.append(el('h1',null,'Войти в комнату'),lc,ln,e,b);
@@ -69,7 +69,7 @@ function connect(){
     c.on('open',()=>{if(mine()){last=Date.now();c.send({t:'join',id,name})}});
     c.on('data',m=>{if(!mine()||!m)return;last=Date.now();tries=0;if(m.t==='view'){view=m;draw()}else onData(m)});
     c.on('close',()=>{if(mine())last=1})});
-  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте цифры на большом экране.')}});
+  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте цифры.')}});
 }
 setInterval(()=>{
   if(!joined)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
