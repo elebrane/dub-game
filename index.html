@@ -222,7 +222,8 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 #party h2{font-size:clamp(24px,3.6vw,40px);line-height:1.1;margin:0 0 8px}
 #party .lead{font-size:clamp(17px,1.8vw,21px);margin:0 0 18px;color:var(--cream)}
 .pjoin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin-bottom:20px}
-.pcode{font-family:var(--display);font-size:clamp(56px,11vw,130px);line-height:1;color:var(--cinnabar);letter-spacing:.04em}
+.pjoin>div:first-child{container-type:inline-size}
+.pcode{font-family:var(--display);font-size:11vw;font-size:calc(100cqw/var(--em,4.2));line-height:1;color:var(--cinnabar);letter-spacing:.04em;margin-right:-.04em;white-space:nowrap}
 .pqr{background:#fff;border-radius:16px;padding:12px;width:clamp(150px,22vw,230px)}.pqr svg{display:block;width:100%;height:auto}
 .plist{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px;padding:0;list-style:none}
 .plist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--lacquer)}
@@ -263,7 +264,8 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .dub>.note{grid-column:1/-1;margin:0}
 @media (max-width:620px){.dub{grid-template-columns:1fr}.dub .btn{flex:1}}
 #partyFin{text-align:center;margin-bottom:16px}#partyFin h2{overflow-wrap:anywhere}
-@media (max-width:620px){.pjoin{grid-template-columns:1fr}.duel{gap:8px}.duel>div{padding:14px 8px}}
+@media (max-width:720px){.pjoin{grid-template-columns:1fr}}
+@media (max-width:620px){.duel{gap:8px}.duel>div{padding:14px 8px}}
 </style>
 <section class="panel" id="party" aria-live="polite">
   <div class="head"><span id="partyTop"></span><button class="btn sm" id="partyExit" type="button">Закрыть комнату</button></div>
@@ -2480,6 +2482,11 @@ const send=(p,m)=>{if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}};
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html.
 // Только согласные В, К, М, Н, Т, чтобы не складывались слова, и только коды из этого списка: он просмотрен целиком на неприличные сочетания, в том числе задом наперёд.
 const CODES='BKBH BKBT BKMK BKMH BKMT BKTK BHBK BHBT BHKM BHKH BHKT BHMK BHMH BHMT BHTK BTBK KBKM KBKT KBHB KBHK KBHM KBTB KMKB KMKH KMKT KMHB KMHK KMHM KMTK KMTM KMTH KHBK KHBH KHKM KHMK KHMH KTKB KTKM KTKH KTMK KTMH KTMT KTHB MKBK MKBH MKBT MKMH MKMT MKHB MKHK MKHM MKTK MKTM MKTH MHBK MHBH MHKM MHKH MHMK MTKM MTKH MTKT MTMK MTMH HBKB HBKM HBKT HBHK HBHM HBHT HKMK HKMH HKMT HKHB HKHM HKTK HKTM HKTH HMKB HMKM HMKH HMKT HMHB HMHK HMTK HMTM HMTH HTKM HTKH HTKT HTMK HTMH HTMT TBKB TBKM TBKT TBHB TBHT TKBK TKBH TKBT TKMK TKMH TKMT TKHB TKTM TKTH TMKB TMKM TMKH TMKT TMHB TMTK TMTH THBH THBT'.split(' ');
+// Ширина кода в долях кегля: буквы разной ширины, а код должен занимать всю строку (.pcode). Пока шрифт не загружен, берём самую большую.
+function codeEm(c){
+  const f='100px "Dela Gothic One"';if(!document.fonts.check(f,c)){document.fonts.load(f,c).then(l=>{if(l.length&&party.phase==='lobby')partyDraw()}).catch(()=>{});return 4.2}
+  const x=document.createElement('canvas').getContext('2d');x.font=f;return (x.measureText(c).width+12)/100+.01;
+}
 async function netStart(again=0){
   party.net='wait';
   try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';setShow(false);return}
@@ -2687,13 +2694,13 @@ function partyDraw(){
   document.body.classList.toggle('lobby',party.on&&party.phase==='lobby');
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
   const B=$('partyBody'),R=party.rounds[party.r],ph=party.phase,f=document.activeElement,keep=f&&B.contains(f)&&f.id?[f.id,f.value,f.selectionStart]:null,draft=$('partyName')?$('partyName').value:'',sc=B.querySelector('.opts'),top=sc?sc.scrollTop:0;
-  $('partyTop').textContent=ph==='lobby'?'Новая комната':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
+  $('partyTop').textContent=ph==='lobby'?'Код комнаты':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
     const j=el('div','pjoin'),l=el('div');
     if(party.net==='ok'){
-      l.append(el('p','lead','Отправьте друзьям ссылку или покажите QR-код. Каждый запишет озвучку у себя.'),el('div','pcode',party.code));
+      const cd=el('div','pcode',party.code);cd.style.setProperty('--em',codeEm(party.code));l.append(cd);
       const w=el('div','plink'),u=ROOM_URL+'#'+party.code,a=el('span',null,u.replace('https://','')),cp=el('button','icon'),name=party.copied?'Ссылка скопирована':'Скопировать ссылку';
       cp.id='partyCopy';cp.type='button';cp.title=name;cp.setAttribute('aria-label',name);cp.innerHTML=party.copied?ICON_OK:ICON_COPY;
       // Если браузер не дал скопировать, выделяем ссылку, чтобы её можно было взять вручную.
