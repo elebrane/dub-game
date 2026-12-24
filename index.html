@@ -232,6 +232,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
+.pshow{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}.pshow input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
 .padd{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .padd input,.ppick input{background:var(--lacquer);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--cream);min-width:0;flex:1;max-width:340px}
 .prow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
@@ -2489,10 +2490,17 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только тем двоим, кто их озвучивает. */
 const ROOM_URL='https://partyv.ru/dublyash/room.html',MINP=3,MAXP=10;
-const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null};
+const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null,show:false,benched:[]};
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const actors=()=>party.players.filter(p=>!p.aud);
+// «Только показ»: за компьютером хозяина никто не играет, он лишь ведёт игру и показывает дубли. Если связи с телефонами нет, играть можно только здесь, и netStart выключает режим.
+function setShow(on){ // вписанных здесь игроков придерживаем, чтобы вернуть, если хозяин передумает
+  if(party.phase!=='lobby')return partyDraw();party.show=on;
+  if(on){party.benched=party.players.filter(p=>!p.phone);party.players=party.players.filter(p=>p.phone)}
+  else{for(const p of party.benched)if(actors().length<MAXP){p.name=uniqueName(p.name);party.players.push(p)}party.benched=[];zooDeal()}
+  partyDraw();
+}
 const partyClips=()=>freeLast(DUB.clips.concat(party.own)).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик: '+c.segs.length].filter(Boolean).join(' · ');
@@ -2507,7 +2515,7 @@ const CODE_ABC='ABEKMHOPCTYX',CODE_BAD=/XY|CYK|CPA|CPY|CPE|HAX|XEP|XPE|CEK|COC|K
 function newCode(){let c;do c=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>CODE_ABC[x%CODE_ABC.length]).join('');while(CODE_BAD.test(c));return c}
 async function netStart(again=0){
   party.net='wait';
-  try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';partyDraw();return}
+  try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';setShow(false);return}
   if(!party.on)return;
   party.code=newCode();
   const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({debug:0},window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
@@ -2516,7 +2524,7 @@ async function netStart(again=0){
   peer.on('disconnected',()=>{if(!mine()||peer.destroyed)return;setTimeout(()=>{if(mine()&&!peer.destroyed&&peer.disconnected)peer.reconnect()},Math.min(15000,1000*2**tries++))});
   peer.on('error',e=>{if(!mine())return;
     if(e.type==='unavailable-id'&&party.net!=='ok'&&again<5){peer.destroy();netStart(again+1);return}
-    if(party.net==='wait'&&['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){party.net='fail';partyDraw()}});
+    if(party.net==='wait'&&['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){party.net='fail';setShow(false)}});
   peer.on('connection',c=>{c.on('data',m=>{if(mine())onPhone(c,m)});c.on('close',()=>{const p=party.players.find(q=>q.conn===c);if(p){p.conn=null;partyDraw()}})});
 }
 function onPhone(conn,m){
@@ -2661,7 +2669,7 @@ function partyFree(){
   party.openedAt++;party.best=party.win=null;party.players.forEach(p=>{p.face=null});if(winNow)winNow.stop();party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
-  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now()});
+  if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now(),show:false,benched:[]});
   closeModals();document.body.classList.add('inparty');partyDraw();netStart();window.scrollTo(0,0);
 }
 function partyClose(){
@@ -2695,7 +2703,9 @@ function partyDraw(){
     const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=el('button','btn','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
-    const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;B.append(add);
+    const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;
+    if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Этот компьютер только показывает'));B.append(w)}
+    if(!party.show)B.append(add);
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
