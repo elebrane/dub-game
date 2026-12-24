@@ -229,6 +229,9 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
 .plist small{color:var(--muted)}
 .plist li.zoo{position:relative;align-self:flex-start;flex-direction:column;gap:2px;width:132px;border:0;border-radius:0;background:none;padding:0;text-align:center;justify-content:flex-start}.zc{display:block;width:120px;height:112px}.zc.big{width:204px;height:182px}.plist.pick{gap:14px 22px;margin:18px 0 26px}.plist.pick li.zoo{width:204px}.plist li.zoo>:not(canvas):not(.kick){margin-right:16.6%}.plist.pick li.zoo>:not(canvas){margin-right:32%}.plist.pick li.zoo span{font-size:20px;max-width:68%}@media (min-width:621px){.plist.many li.zoo,.plist.many .zc.big{width:186px}.plist.many .zc.big{height:166px}}@media (min-width:1100px){.plist.pick:not(.many) .zc.big{width:272px;height:243px}.plist.pick:not(.many) li.zoo{width:272px}}@media (max-width:620px){.plist.pick{gap:12px 8px}.plist.pick li.zoo{width:150px}.zc.big{width:150px;height:134px}}.plist li.zoo span{max-width:100%;overflow-wrap:anywhere;line-height:1.2;font-weight:600}.plist li.zoo .kick{position:absolute;top:0;right:0;width:40px;height:40px;font-size:22px}
+.cuebox{position:fixed;z-index:60;left:0;top:0;border:5px solid var(--cream);border-radius:20px;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:scale(.3);transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .15s}.cuebox.on{opacity:1;transform:none}
+.cuebox video{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}.cuebox i{position:absolute;left:var(--tx);top:100%;margin:3px 0 0 -13px;border:13px solid transparent;border-top:18px solid var(--cream);border-bottom:0}.cuebox.under i{top:auto;bottom:100%;margin:0 0 3px -13px;border-top:0;border-bottom:18px solid var(--cream)}
+@media(prefers-reduced-motion:reduce){.cuebox{transform:none;transition:none}}
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
@@ -2531,9 +2534,9 @@ function pickReel(){
   return reel.length>2?reel:null;
 }
 const zooMood=p=>party.phase!=='pick'?0:p.clip?2:1;
-// Какое видео выбрано, не передаём: видно только, что человек решил.
-const zooView=me=>actors().map(p=>({n:p.name,a:p.zoo,m:zooMood(p),off:p.phone&&!p.conn?1:0,me:p===me?1:0}));
-// Человек выбрал видео: на экране хозяина звучит короткая фраза героя из этого ролика. Остальным название не показываем, только намекаем голосом.
+// На телефоне только своё животное: остальных видно на общем экране.
+const zooView=me=>actors().filter(p=>p===me).map(p=>({n:p.name,a:p.zoo,m:zooMood(p),me:1}));
+// Человек выбрал видео: на экране хозяина звучит короткая фраза героя из этого ролика, и сам этот отрывок виден над животным того, кто выбрал.
 // Какая фраза: cue:[начало, конец] в секундах из settings.js, иначе из таблицы CUES. Репозиторий открыт, а картотека нет, поэтому вместо id в таблице их хеши (cueKey). Для нового ролика берём первую реплику, которая короткая сама по себе,
 // а когда все длинные, начало первой до самой тихой паузы, чтобы не оборвать слово.
 const CUE_MIN=.8,CUE_MAX=2.8,CUES={'10f4yfe':[6.45,7.8],'10fhmly':[0.67,2.24],'12h1ls7':[9.75,12.18],'13t65t2':[14.1,16.55],'13wmdbt':[10.01,11.82],'13xbd5z':[12.51,14.3],'14odw0b':[0.75,2.54],'15h3q7k':[16.9,18.45],'15rcma0':[14.53,16.6],'16ycyoi':[0.07,3.44],'18p64yi':[18.27,20.86],'1a8c49m':[12.1,14.71],'1aflrdm':[21.05,22.52],'1bb9grl':[14.37,16.79],'1bma11a':[8.04,9.44],'1c2lqyu':[38.0,39.21],'1cezlk8':[45.96,48.49],'1dgzewm':[0.99,1.94],'1g54eu4':[57.47,59.62],'1gmp7mb':[0.49,2.4],'1k5f2ot':[8.5,11.71],'1l07g3e':[11.12,12.83],'1o57ige':[7.9,9.51],'1ovr3nl':[12.64,14.03],'1r5xnaj':[1.46,2.83],'1rh0lyi':[0.96,4.65],'1rtr7oa':[28.82,30.58],'1tyloy':[3.99,5.24],'1vhyxf7':[26.97,29.2],'1vuof0d':[3.57,5.6],'1wr9811':[2.4,4.09],'1ws37yk':[16.91,18.78],'1wuxdl5':[11.51,13.02],'1yf5cdu':[51.56,53.01],'2cmaxh':[44.04,45.81],'2svfh5':[19.06,20.59],'48dvea':[55.21,56.86],'5msaiz':[12.85,16.84],'6dfrz8':[7.79,9.38],'83shc0':[39.06,40.61],'a5jvqn':[11.04,12.25],'dv1b5l':[47.39,49.7],'fuhdny':[25.86,29.57],'gi5ej':[13.03,14.62],'ibeyrd':[24.27,25.7],'j7e3lf':[41.44,43.33],'jns0us':[36.56,38.05],'kkpiz3':[13.17,14.54],'lap1sy':[2.17,5.0],'ov13ix':[24.2,27.83],'pxt2dz':[0.19,2.94],'qrlhuw':[41.34,44.85],'r65g7t':[25.73,27.96],'rvsuln':[44.01,46.16],'s53tt9':[15.03,17.32],'s894w9':[18.8,21.49],'tinv4r':[76.27,77.98],'xfug86':[26.65,28.56],'xiaqwj':[12.08,13.95],'ylpwrv':[43.29,46.98],'za2wgb':[8.09,9.72]};
@@ -2548,23 +2551,32 @@ function cueOf(c){
 // Ролики записаны с очень разной громкостью: по замеру из settings.js тихую фразу усиливаем, громкую убавляем.
 function cueGain(c,[a,b]){const e=(c.lvl||c.env||[]).slice(Math.round(a*100),Math.round(b*100));if(!e.length)return 1;const m=Math.sqrt(e.reduce((s,x)=>s+x*x,0)/e.length)/1e4;return m>0?Math.min(6,Math.max(.25,.1/m)):1}
 // Один проигрыватель на все фразы: он разбужен нажатием «Начать игру», новому Safari играть не даст. Выбрали разом: фразы идут по очереди.
-const cues={el:null,amp:null,list:[],now:null,stop:null};
+const cues={el:null,amp:null,box:null,list:[],now:null,stop:null};
 function cueWake(){
-  cueStop();const e=cues.el=cues.el||new Audio();if(e.src)return;
+  cueStop();const e=cues.el=cues.el||document.createElement('video');if(e.src)return;
+  e.playsInline=true;e.disablePictureInPicture=true;e.preload='auto';const x=cues.box=el('div','cuebox');x.setAttribute('aria-hidden','true');x.append(e,el('i'));document.body.append(x);
   if(WEB){const c=ac();cues.amp=c.createGain();c.createMediaElementSource(e).connect(cues.amp);cues.amp.connect(c.destination)} // с диска (file:) браузер через Web Audio даёт тишину, там громкость только убавляется
   e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
+}
+// Отрывок лежит поверх страницы, а не в списке игроков: список перерисовывается на каждый выбор, и видео в нём обрывалось бы.
+function cuePlace(p){
+  const e=cues.el,x=cues.box,z=zooAll.get(p.zoo),R=z&&z.c.isConnected?z.c.getBoundingClientRect():null;if(!e.videoWidth||!R){x.classList.remove('on');return}
+  const W=innerWidth,H=innerHeight,k=e.videoWidth/e.videoHeight,cx=R.left+R.width*.34,top=R.top+R.height*.36,low=R.bottom+34;
+  const over=top-22,under=H-low-30,up=over>=Math.min(200,under),h=Math.max(130,Math.min(up?over-12:under,H*.46,Math.min(W-24,560)/k)),w=h*k;
+  const l=Math.max(12,Math.min(W-w-12,cx-w/2)),t=Math.max(12,Math.min(H-h-12,up?top-22-h:low+18));
+  x.style.width=w+'px';x.style.height=h+'px';x.style.left=l+'px';x.style.top=t+'px';x.style.setProperty('--tx',Math.max(26,Math.min(w-36,cx-l-5))+'px');x.style.transformOrigin=cx-l+'px '+(up?'100%':'0');x.classList.toggle('under',!up);x.classList.add('on');
 }
 function cueStop(){cues.list=[];if(cues.stop)cues.stop()}
 function cueSay(p){cues.list=cues.list.filter(x=>x!==p);cues.list.push(p);if(!cues.now)cueNext()}
 function cueNext(){
   const p=cues.list.shift(),e=cues.el;if(!p||!e)return;const c=party.phase==='pick'&&p.clip&&partyClips().find(q=>q.id===p.clip),r=c&&cueOf(c);if(!r){cueNext();return}
   const f=c.file||libFile(c.id+'/'+c.video),url=f?URL.createObjectURL(f):encodeURI(BASE+c.id+'/'+c.video),a=Math.max(0,r[0]-.06),b=r[1]+.1,g=cueGain(c,r),top=cues.amp?1:Math.min(1,g);let tick=0,late=0;
-  const end=()=>{clearInterval(tick);clearTimeout(late);e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;e.pause();if(f)URL.revokeObjectURL(url);cues.now=cues.stop=null};
+  const end=()=>{clearInterval(tick);clearTimeout(late);e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;e.pause();cues.box.classList.remove('on');if(f)URL.revokeObjectURL(url);cues.now=cues.stop=null};
   const next=()=>{end();cueNext()};
   cues.now=p;cues.stop=end;late=setTimeout(next,6000); // не загрузилось: молча идём дальше
   e.onerror=e.onended=next;e.onloadedmetadata=()=>{e.currentTime=a};
   e.onseeked=()=>{e.onseeked=null;e.volume=0;if(cues.amp){ac();cues.amp.gain.value=g}Promise.resolve(e.play()).then(()=>{if(cues.stop!==end)return;clearTimeout(late);late=setTimeout(next,(b-a)*1000+4000);
-    tick=setInterval(()=>{const t=e.currentTime;if(t>=b){next();return}e.volume=top*Math.max(0,Math.min(1,(t-a)/.04,(b-t)/.1))},15)}).catch(()=>{if(cues.stop===end)next()})};
+    tick=setInterval(()=>{const t=e.currentTime;if(t>=b){next();return}cuePlace(p);e.volume=top*Math.max(0,Math.min(1,(t-a)/.04,(b-t)/.1))},15)}).catch(()=>{if(cues.stop===end)next()})};
   e.src=url;
 }
 
