@@ -2568,22 +2568,40 @@ function pickReel(){
 const zooMood=p=>party.phase!=='pick'?0:p.clip?2:1;
 // Какое видео выбрано, не передаём: видно только, что человек решил.
 const zooView=me=>actors().map(p=>({n:p.name,a:p.zoo,m:zooMood(p),off:p.phone&&!p.conn?1:0,me:p===me?1:0}));
-// «Ага!» голосом животного и короткий звоночек. Звук считается на месте, файла нет: гудок проходит через резонансы гласной «а», на месте «г» смычка и щелчок.
-const AHA=[[215,1.08],[150,.92],[135,.9],[290,1.15],[92,.8],[105,.84],[185,1.02],[265,1.15],[320,1.24],[165,.96]]; // высота голоса и размер головы, порядок как в zooHead
-function ahaPlay(c,to,k,t){
-  const [f0,sz]=AHA[k],out=c.createGain(),o=c.createOscillator(),amp=c.createGain(),n=c.createBufferSource(),nb=c.createBuffer(1,Math.ceil(c.sampleRate*.05),c.sampleRate),d=nb.getChannelData(0),ng=c.createGain(),nf=c.createBiquadFilter();
-  const A=t+.13,B=t+.2,E=B+.36;out.gain.value=.5;out.connect(to);
-  o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.96,A);o.frequency.setValueAtTime(f0*1.25,B);o.frequency.linearRampToValueAtTime(f0*1.75,B+.12);o.frequency.linearRampToValueAtTime(f0*1.1,E);
-  const g=amp.gain;g.setValueAtTime(0,t);g.linearRampToValueAtTime(.7,t+.025);g.setValueAtTime(.7,A-.02);g.linearRampToValueAtTime(.05,A+.01);g.setValueAtTime(.05,B);g.linearRampToValueAtTime(1,B+.03);g.setValueAtTime(1,E-.16);g.linearRampToValueAtTime(0,E);
-  o.connect(amp);
-  for(const [at,near,q,v] of[[760,300,7,1],[1250,1750,9,.6],[2550,2150,12,.28],[3500,3400,14,.12]]){ // к «г» и обратно резонансы сдвигаются
-    const b=c.createBiquadFilter(),x=c.createGain(),f=b.frequency;b.type='bandpass';b.Q.value=q;x.gain.value=v*2.2;f.setValueAtTime(at*sz*.93,t);f.setValueAtTime(at*sz*.93,A-.04);f.linearRampToValueAtTime(near*sz,A+.01);f.setValueAtTime(near*sz,B);f.linearRampToValueAtTime(at*sz,B+.05);amp.connect(b);b.connect(x);x.connect(out)}
-  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(c.sampleRate*.008));n.buffer=nb;nf.type='bandpass';nf.frequency.value=1700*sz;nf.Q.value=2;ng.gain.value=.5;n.connect(nf);nf.connect(ng);ng.connect(out);n.start(B-.008);
-  for(const [f,at,v] of[[1568,.1,.16],[2093,.19,.16]]){const s=c.createOscillator(),e=c.createGain();s.frequency.value=f;e.gain.setValueAtTime(0,B+at);e.gain.linearRampToValueAtTime(v,B+at+.006);e.gain.exponentialRampToValueAtTime(.0005,B+at+.55);s.connect(e);e.connect(out);s.start(B+at);s.stop(B+at+.6)}
-  o.start(t);o.stop(E+.02);
+// Человек выбрал видео: на экране хозяина звучит короткая фраза героя из этого ролика. Остальным название не показываем, только намекаем голосом.
+// Какая фраза: cue:[начало, конец] в секундах из settings.js, иначе из таблицы CUES. Репозиторий открыт, а картотека нет, поэтому вместо id в таблице их хеши (cueKey). Для нового ролика берём первую реплику, которая короткая сама по себе,
+// а когда все длинные, начало первой до самой тихой паузы, чтобы не оборвать слово.
+const CUE_MIN=.8,CUE_MAX=2.8,CUES={'10f4yfe':[6.45,7.8],'10fhmly':[0.67,2.24],'12h1ls7':[9.75,12.18],'13t65t2':[14.1,16.55],'13wmdbt':[10.01,11.82],'13xbd5z':[12.51,14.3],'14odw0b':[0.75,2.54],'15h3q7k':[16.9,18.45],'15rcma0':[14.53,16.6],'16ycyoi':[0.07,3.44],'18p64yi':[18.27,20.86],'1a8c49m':[12.1,14.71],'1aflrdm':[21.05,22.52],'1bb9grl':[14.37,16.79],'1bma11a':[8.04,9.44],'1c2lqyu':[38.0,39.21],'1cezlk8':[45.96,48.49],'1dgzewm':[0.99,1.94],'1g54eu4':[57.47,59.62],'1gmp7mb':[0.49,2.4],'1k5f2ot':[8.5,11.71],'1l07g3e':[11.12,12.83],'1o57ige':[7.9,9.51],'1ovr3nl':[12.64,14.03],'1r5xnaj':[1.46,2.83],'1rh0lyi':[0.96,4.65],'1rtr7oa':[28.82,30.58],'1tyloy':[3.99,5.24],'1vhyxf7':[26.97,29.2],'1vuof0d':[3.57,5.6],'1wr9811':[2.4,4.09],'1ws37yk':[16.91,18.78],'1wuxdl5':[11.51,13.02],'1yf5cdu':[51.56,53.01],'2cmaxh':[44.04,45.81],'2svfh5':[19.06,20.59],'48dvea':[55.21,56.86],'5msaiz':[12.85,16.84],'6dfrz8':[7.79,9.38],'83shc0':[39.06,40.61],'a5jvqn':[11.04,12.25],'dv1b5l':[47.39,49.7],'fuhdny':[25.86,29.57],'gi5ej':[13.03,14.62],'ibeyrd':[24.27,25.7],'j7e3lf':[41.44,43.33],'jns0us':[36.56,38.05],'kkpiz3':[13.17,14.54],'lap1sy':[2.17,5.0],'ov13ix':[24.2,27.83],'pxt2dz':[0.19,2.94],'qrlhuw':[41.34,44.85],'r65g7t':[25.73,27.96],'rvsuln':[44.01,46.16],'s53tt9':[15.03,17.32],'s894w9':[18.8,21.49],'tinv4r':[76.27,77.98],'xfug86':[26.65,28.56],'xiaqwj':[12.08,13.95],'ylpwrv':[43.29,46.98],'za2wgb':[8.09,9.72]};
+const cueKey=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
+function cueOf(c){
+  const q=c.cue||!c.file&&CUES[cueKey(c.id)],l=(c.segs||[]).filter(s=>s&&s.b>s.a);if(Array.isArray(q)&&q[0]>=0&&q[1]>q[0]&&q[1]-q[0]<=6)return[+q[0],+q[1]];
+  if(!l.length)return null;const s=l.find(x=>x.b-x.a>=CUE_MIN&&x.b-x.a<=CUE_MAX);if(s)return[s.a,s.b];
+  const {a,b}=l[0];if(b-a<=CUE_MAX)return[a,b];
+  const e=c.env||[];let at=a+2.2,low=Infinity;for(let i=Math.round((a+CUE_MIN)*100);i+12<=Math.min(e.length,(a+CUE_MAX)*100);i++){let m=0;for(let k=i;k<i+12;k++)m+=e[k];if(m<low){low=m;at=(i+6)/100}}
+  return[a,at];
 }
-// Играет только у хозяина: хором со всех телефонов был бы шум. Звук разрешён, потому что хозяин уже нажал «Начать игру».
-const aha=(k,wait)=>{const c=ac();if(c.state==='running')ahaPlay(c,c.destination,k,c.currentTime+Math.max(0,wait-.06))};
+// Ролики записаны с очень разной громкостью: по замеру из settings.js тихую фразу усиливаем, громкую убавляем.
+function cueGain(c,[a,b]){const e=(c.lvl||c.env||[]).slice(Math.round(a*100),Math.round(b*100));if(!e.length)return 1;const m=Math.sqrt(e.reduce((s,x)=>s+x*x,0)/e.length)/1e4;return m>0?Math.min(6,Math.max(.25,.1/m)):1}
+// Один проигрыватель на все фразы: он разбужен нажатием «Начать игру», новому Safari играть не даст. Выбрали разом: фразы идут по очереди.
+const cues={el:null,amp:null,list:[],now:null,stop:null};
+function cueWake(){
+  cueStop();const e=cues.el=cues.el||new Audio();if(e.src)return;
+  if(WEB){const c=ac();cues.amp=c.createGain();c.createMediaElementSource(e).connect(cues.amp);cues.amp.connect(c.destination)} // с диска (file:) браузер через Web Audio даёт тишину, там громкость только убавляется
+  e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
+}
+function cueStop(){cues.list=[];if(cues.stop)cues.stop()}
+function cueSay(p){cues.list=cues.list.filter(x=>x!==p);cues.list.push(p);if(!cues.now)cueNext()}
+function cueNext(){
+  const p=cues.list.shift(),e=cues.el;if(!p||!e)return;const c=party.phase==='pick'&&p.clip&&partyClips().find(q=>q.id===p.clip),r=c&&cueOf(c);if(!r){cueNext();return}
+  const f=c.file||libFile(c.id+'/'+c.video),url=f?URL.createObjectURL(f):encodeURI(BASE+c.id+'/'+c.video),a=Math.max(0,r[0]-.06),b=r[1]+.1,g=cueGain(c,r),top=cues.amp?1:Math.min(1,g);let tick=0,late=0;
+  const end=()=>{clearInterval(tick);clearTimeout(late);e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;e.pause();if(f)URL.revokeObjectURL(url);cues.now=cues.stop=null};
+  const next=()=>{end();cueNext()};
+  cues.now=p;cues.stop=end;late=setTimeout(next,6000); // не загрузилось: молча идём дальше
+  e.onerror=e.onended=next;e.onloadedmetadata=()=>{e.currentTime=a};
+  e.onseeked=()=>{e.onseeked=null;e.volume=0;if(cues.amp){ac();cues.amp.gain.value=g}Promise.resolve(e.play()).then(()=>{if(cues.stop!==end)return;clearTimeout(late);late=setTimeout(next,(b-a)*1000+4000);
+    tick=setInterval(()=>{const t=e.currentTime;if(t>=b){next();return}e.volume=top*Math.max(0,Math.min(1,(t-a)/.04,(b-t)/.1))},15)}).catch(()=>{if(cues.stop===end)next()})};
+  e.src=url;
+}
 
 /* что видит каждый телефон */
 function viewFor(p){
@@ -2616,14 +2634,14 @@ const voters=R=>party.players.filter(p=>!R.who.includes(p.id)&&(!p.phone||p.conn
 /* ход игры */
 function setPick(p,id){
   if(party.phase!=='pick'||p.aud)return;const c=partyClips().find(q=>q.id===id);if(!c||actors().some(q=>q!==p&&q.clip===id)){partyDraw();return}
-  p.clip=id;if(party.pickFor===p.id)party.pickFor=null;partyDraw();
+  const same=p.clip===id;p.clip=id;if(party.pickFor===p.id)party.pickFor=null;partyDraw();if(!same)cueSay(p);
 }
 function setVote(p,r,i){
   const R=party.rounds[party.r];if(party.phase!=='vote'||r!==party.r||(i!==0&&i!==1)||R.who.includes(p.id))return;
   R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes))endVote();else partyDraw();
 }
-function go(phase){party.phase=phase;partyDraw();window.scrollTo(0,0)}
-function startPick(){partyFree();party.players.forEach(p=>{p.clip=null;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();go('pick')}
+function go(phase){if(phase!=='pick')cueStop();party.phase=phase;partyDraw();window.scrollTo(0,0)}
+function startPick(){partyFree();party.players.forEach(p=>{p.clip=null;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();go('pick')}
 // Игроки встают в случайный круг, и каждый берёт вторым ролик соседа: у всех ровно две озвучки, а свой ролик дважды не достанется никому.
 function makePairs(){
   const c=shuffle(actors()),clips=partyClips();
@@ -2711,7 +2729,7 @@ function partyDraw(){
   }else if(ph==='pick'){
     B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
-    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c)p.clip=c.id});party.pickFor=null;partyDraw()}));
+    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c)p.clip=c.id});party.pickFor=null;partyDraw();left.filter(p=>p.clip).slice(0,3).forEach(cueSay)}));
     B.append(r);const p=pById(party.pickFor);
     if(p){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
@@ -2779,12 +2797,12 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 }
 // Значок игрока в комнате: его животное, а над ним облачко, пока человек выбирает видео, или «!» из логотипа, когда выбрал.
 // a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
-// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. aha(a, через сколько секунд) вызывается, когда думавший выбрал. Код одинаковый в index.html и room.html.
+// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. Код одинаковый в index.html и room.html.
 const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
-function zooEl(a,m,label,aha,reel){
+function zooEl(a,m,label,reel){
   let z=zooAll.get(a);const now=performance.now()/1000;
   if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={c,m,at:m===2?-9:now};zooAll.set(a,z)}
-  if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28;if(aha)aha(a,z.at-now+.12)}z.m=m} // выбрали разом: по очереди
+  if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
   z.reel=reel||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
 function zooLoop(ms){
@@ -3049,7 +3067,7 @@ async function giveDub(p,m){
 function people(lobby){
   const rl=lobby?null:pickReel(),u=el('ul','plist'+(rl?' pick'+(actors().length>6?' many':''):''));if(!party.players.length)u.append(el('li','off','Пока никого'));
   for(const p of party.players){
-    const li=el('li',(p.phone&&!p.conn?'off ':'')+(p.zoo!=null?'zoo':!lobby&&p.clip?'ok':''));if(p.zoo!=null)li.append(zooEl(p.zoo,zooMood(p),lobby?'в комнате':p.clip?'видео выбрано':'выбирает видео',aha,rl));li.append(el('span',null,p.name));
+    const li=el('li',(p.phone&&!p.conn?'off ':'')+(p.zoo!=null?'zoo':!lobby&&p.clip?'ok':''));if(p.zoo!=null)li.append(zooEl(p.zoo,zooMood(p),lobby?'в комнате':p.clip?'видео выбрано':'выбирает видео',rl));li.append(el('span',null,p.name));
     if(p.phone&&!p.conn)li.append(el('small',null,'нет связи'));
     if(p.aud)li.append(el('small',null,'зритель'));
     else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>{party.pickFor=p.id;party.q='';partyDraw()});li.append(b)}}

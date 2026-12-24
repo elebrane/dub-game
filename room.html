@@ -253,12 +253,12 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 }
 // Значок игрока в комнате: его животное, а над ним облачко, пока человек выбирает видео, или «!» из логотипа, когда выбрал.
 // a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
-// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. aha(a, через сколько секунд) вызывается, когда думавший выбрал. Код одинаковый в index.html и room.html.
+// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. Код одинаковый в index.html и room.html.
 const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
-function zooEl(a,m,label,aha,reel){
+function zooEl(a,m,label,reel){
   let z=zooAll.get(a);const now=performance.now()/1000;
   if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={c,m,at:m===2?-9:now};zooAll.set(a,z)}
-  if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28;if(aha)aha(a,z.at-now+.12)}z.m=m} // выбрали разом: по очереди
+  if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
   z.reel=reel||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
 function zooLoop(ms){
