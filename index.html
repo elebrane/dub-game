@@ -2510,6 +2510,8 @@ const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" str
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
 /* связь с телефонами */
+// Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
+const PEER_OPT={debug:0,config:{iceServers:[{urls:['stun:stun.rtc.yandex.net:3478','stun:stun.nextcloud.com:3478','stun:stun.l.google.com:19302']}]}};
 function loadScript(src){return loadScript[src]=loadScript[src]||new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loadScript[src];rej(new Error(src))};document.head.append(s)})}
 const send=(p,m)=>{if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}};
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html.
@@ -2525,7 +2527,7 @@ async function netStart(again=0){
   try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';setShow(false);return}
   if(!party.on)return;
   if(!again)netStart.codes=shuffle(CODES);party.code=netStart.codes[again];
-  const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({debug:0},window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
+  const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({},PEER_OPT,window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
   let tries=0;
   peer.on('open',()=>{if(!mine())return;tries=0;party.net='ok';partyDraw()});
   peer.on('disconnected',()=>{if(!mine()||peer.destroyed)return;setTimeout(()=>{if(mine()&&!peer.destroyed&&peer.disconnected)peer.reconnect()},Math.min(15000,1000*2**tries++))});

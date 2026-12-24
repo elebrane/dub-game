@@ -84,7 +84,7 @@ function pageFull(b,doc){
   b.hidden=false;draw();
 }
 pageFull($('pageFull'),document);
-let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='';
+let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='',found=false,micAt=0,micStream=null;
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Сами коды в списке CODES в index.html, здесь набор букв шире.
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
 const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
@@ -96,28 +96,42 @@ function form(err){
   c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||hashCode();
   n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
   const e=el('p',null,err||'');e.id='err';e.hidden=!err;const back=el('a','mut','Назад к игре');back.href='index.html';back.style.textAlign='center';f.append(el('h1',null,'Присоединиться к\u00a0комнате'),lc,ln,e,b,back);
-  f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;wait('Подключаюсь…');connect()});
+  f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;micAt=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
 }
 function wait(text,sub){document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
+// Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
+const PEER_OPT={debug:0,config:{iceServers:[{urls:['stun:stun.rtc.yandex.net:3478','stun:stun.nextcloud.com:3478','stun:stun.l.google.com:19302']}]}};
 function drop(){const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(e){}}
 function connect(){
-  drop();tryAt=Date.now();last=0;
+  drop();tryAt=Date.now();last=0;found=false;
   if(!window.Peer){form('Страница загрузилась не полностью. Обновите её.');return}
   const rnd=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const p=peer=new Peer('dublyash-p-'+rnd,Object.assign({debug:0},window.DUB_PEER)),mine=()=>peer===p;
-  p.on('open',()=>{if(!mine())return;const c=conn=p.connect('dublyash-'+code,{reliable:true});
-    c.on('open',()=>{if(mine()){last=Date.now();c.send({t:'join',id,name})}});
+  const p=peer=new Peer('dublyash-p-'+rnd,Object.assign({},PEER_OPT,window.DUB_PEER)),mine=()=>peer===p;
+  p.on('open',()=>{if(!mine())return;found=true;const c=conn=p.connect('dublyash-'+code,{reliable:true});
+    c.on('open',()=>{if(mine()){last=Date.now();micOff();c.send({t:'join',id,name})}});
     c.on('data',m=>{if(!mine()||!m)return;last=Date.now();tries=0;if(m.t==='view'){view=m;draw()}else onData(m)});
     c.on('close',()=>{if(mine())last=1})});
-  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте буквы.')}});
+  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();micOff();form('Комнаты с таким кодом нет. Проверьте буквы.')}});
+}
+// Пока странице не разрешён микрофон, браузер прячет адрес телефона в домашней сети. Если у хозяина включён VPN, устройства тогда могут не найти друг друга.
+// Микрофон всё равно понадобится для записи, поэтому просим его раньше, но только когда обычное соединение не вышло. Запись держим до соединения и сразу выключаем.
+const micOff=()=>{if(micStream)for(const t of micStream.getTracks())t.stop();micStream=null};
+function askMic(){
+  micAt=1;drop();$('top').textContent='';wait('Не вижу компьютер','Разрешите микрофон: так телефон найдёт его в Wi\u2011Fi. Для записи он тоже понадобится.');
+  const b=el('button','big','Разрешить');b.type='button';main.append(b);
+  b.addEventListener('click',async()=>{b.disabled=true;try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}micAt=2;tries=1;wait('Подключаюсь…');connect()});
+}
+function giveUp(){
+  drop();micOff();
+  form(found?'Комната есть, но связь с компьютером не проходит. Подключитесь к одному Wi\u2011Fi, а VPN включите или выключите на обоих устройствах.':'Сервер комнат не отвечает. Проверьте интернет. Если VPN выключен, попробуйте включить.');
 }
 setInterval(()=>{
-  if(!joined)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
+  if(!joined||micAt===1)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
   const alive=last>1&&now-last<13000;$('top').textContent=alive&&view?view.name||name:'Нет связи, подключаюсь…';
-  if(!alive&&now-tryAt>12000){if(!view&&++tries>=3){drop();form('Не получилось соединиться с хозяином комнаты. Проверьте интернет, отключите VPN и попробуйте ещё раз.');return}connect()}
+  if(!alive&&now-tryAt>(found&&!view&&!micAt?8000:12000)){if(!view){tries++;if(found&&!micAt&&navigator.mediaDevices){askMic();return}if(tries>=3){giveUp();return}}connect()}
 },3000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&(!conn||!conn.open||Date.now()-last>7000))connect()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&micAt!==1&&(!conn||!conn.open||Date.now()-last>7000))connect()});
 const say=m=>{if(conn&&conn.open)conn.send(m)};
 
 /* картинки роликов присылает хозяин: сначала те, что сейчас на экране, потом остальные. Один и тот же img живёт на все обновления списка, поэтому картинки не мигают. */
