@@ -256,7 +256,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .prank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:20px}
 .prank li:first-child{font-family:var(--head);font-size:clamp(28px,4.4vw,48px);color:var(--cinnabar);border:0}
 .pagain{display:flex;justify-content:center;margin:30px 0 34px}.pagain .btn{font-size:clamp(20px,2.4vw,28px);padding:16px 38px}
-.dhead{display:flex;align-items:center;gap:12px}.dhead h3{font-family:var(--head);font-weight:400;font-size:clamp(20px,2.4vw,28px);margin:0}
+#dubs h3{font-family:var(--head);font-weight:400;font-size:clamp(20px,2.4vw,28px);margin:0}
 #dubs{margin-top:26px}#dubs>.note{margin:6px 0 12px}
 .dub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .dub.best{border:1px solid var(--cinnabar);border-radius:16px;padding:14px 16px;margin:12px 0}
@@ -288,7 +288,6 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
     <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
   </div>
   <div class="lib" id="lib"></div>
-  <p class="legal">Альфа-версия для узкого круга. Права на отрывки из фильмов, сериалов и мультфильмов принадлежат их авторам и правообладателям; название и год указаны в карточке каждого ролика.</p>
   <!-- сюда сборка сайта вставляет промокод -->
   <div class="pick">
     <label for="clipFile" class="note" style="margin:0">Ролик не из картотеки:</label>
@@ -296,6 +295,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
     <span class="note" style="margin:0" id="loadNote">Ролик остаётся на вашем устройстве и никуда не отправляется.</span>
   </div>
   <p class="note" id="bgNote">У сцен из картотеки фон без голосов подключается сам. Для отдельного ролика выберите вместе с ним второй файл: звуковую дорожку без голоса. Без неё на месте реплик будет тишина.</p>
+  <footer class="legal">Видео принадлежат их авторам и правообладателям.</footer>
 </section>
 
 <div id="work" hidden style="display:flex;flex-direction:column;gap:14px">
@@ -524,13 +524,12 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
     </button>
     <div class="finacts">
-      <span class="dlwrap"><button class="icon go dlb" id="dl" type="button"></button><button class="icon" id="dlInfo" type="button" aria-label="О правах на отрывок" aria-describedby="dlTip" hidden>!</button></span>
+      <button class="icon go dlb" id="dl" type="button"></button>
       <button class="btn" id="again" type="button">Переозвучить заново</button>
     </div>
   </div>
   <div class="lines" id="lines" hidden></div>
   <p class="note" id="finSrc" hidden></p>
-  <div id="dlTip" role="tooltip" hidden></div>
   <p class="note" id="dlNote" hidden style="text-align:center"></p>
   <div class="row center" id="dlPickRow" hidden style="margin-top:10px"><button class="btn" id="dlPick" type="button">Указать папку «контент»</button></div>
   <input type="file" id="dlDir" webkitdirectory multiple hidden>
@@ -683,10 +682,6 @@ body.inwork #work.finmode{grid-template-columns:minmax(0,1fr);grid-template-rows
 #finMore svg{flex:none;transition:transform .3s}
 #finMore[aria-expanded=true] svg{transform:rotate(180deg)}
 .finacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.dlwrap{display:flex;align-items:center;gap:8px}
-#dlInfo,#dubsInfo{flex:none;width:36px;height:36px;font-weight:700;font-size:18px;line-height:1}
-#dlInfo[hidden]{display:none}
-#dlTip{position:fixed;z-index:70;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:10px 14px;border-radius:12px;background:var(--cream);color:var(--lacquer);font-size:14px;line-height:1.35;pointer-events:none}
 #fin .lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 28px;margin:10px 0 0;padding:10px 10px 0;border-top:1px solid var(--line)}
 #fin .lines[hidden]{display:none}
 #fin .lines .note{grid-column:1/-1;margin:0}
@@ -788,7 +783,7 @@ body:is(.start,.lobby):not(.inwork) .mast .logo svg{position:relative;z-index:-1
 body.inwork .logo .alpha{position:static;display:inline-block;animation:none;transform:rotate(-5deg);margin-left:8px;font-size:9px;vertical-align:middle}
 @keyframes swing{0%,100%{transform:rotate(10deg)}50%{transform:rotate(24deg)}}
 .libcard .src{color:var(--muted);font-size:12px;opacity:.85}
-.legal{margin:26px 0 0;color:var(--muted);font-size:13px;line-height:1.5;max-width:80ch}
+.legal{margin:26px 0 0;color:var(--muted);font-size:13px;line-height:1.5;text-align:center}
 .mast p{margin:clamp(10px,2.2vw,26px) 0 0;max-width:36ch;font-size:clamp(17px,2vw,24px);line-height:1.35;color:var(--cream);animation:rise .8s var(--ease) .6s both}
 body.inwork .mast{border-bottom:1px solid var(--line)}
 /* картотека */
@@ -1038,7 +1033,7 @@ let curPanel='mark';
 // Ход озвучки: сколько реплик записано, сколько осталось и процент по каждой. По умолчанию скрыт.
 function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();bigSet(false);
   $('homeTop').hidden=!(name==='fin'||(name==='mark'&&segs.length&&curClip&&curClip.entry)); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна
-  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');dlTip(false);$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
+  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
 function key(){return clipKey}
@@ -1182,8 +1177,7 @@ function srcOf(c){
 }
 // Подпись в финале. У роликов со свободной лицензией (license) она называет оригинал, автора, лицензию и изменения со ссылками, как лицензия и требует.
 function finCredit(c){
-  const box=$('finSrc');box.hidden=!c||!c.license;box.textContent='';$('dlInfo').hidden=!c;if(!c)return;
-  $('dlTip').textContent=(srcOf(c)&&!c.license?srcOf(c).replace(/\.$/,'')+'. ':'')+'Права на отрывок принадлежат его авторам и правообладателям.';
+  const box=$('finSrc');box.hidden=!c||!c.license;box.textContent='';if(!c)return;
   creditTo(box,c);
 }
 function creditTo(box,c){
@@ -1935,18 +1929,6 @@ addEventListener('resize',()=>{if(!$('dub').hidden&&!busy)drawWaves(0);renderTL(
 /* ---------- премьера ---------- */
 function finLines(on){$('lines').hidden=!on;$('finMore').setAttribute('aria-expanded',String(on))}
 $('finMore').addEventListener('click',()=>finLines($('lines').hidden));
-// Подсказка о правах у кнопки скачивания: по наведению, фокусу и касанию. Стоит поверх всего, чтобы панель её не обрезала.
-document.body.append($('dlTip')); // подсказка нужна и в комнате, где экран ролика скрыт
-function dlTip(on,at=$('dlInfo')){
-  const t=$('dlTip'),b=at.getBoundingClientRect();t.hidden=!on;if(!on)return;
-  const w=t.offsetWidth,h=t.offsetHeight;
-  t.style.left=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2))+'px';t.style.top=(b.top-h-8<8?b.bottom+8:b.top-h-8)+'px';
-}
-for(const k of['pointerenter','focus','click'])$('dlInfo').addEventListener(k,()=>dlTip(true));
-for(const k of['pointerleave','blur'])$('dlInfo').addEventListener(k,()=>dlTip(false));
-addEventListener('pointerdown',e=>{if(e.target!==$('dlInfo')&&e.target.id!=='dubsInfo')dlTip(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape')dlTip(false)});
-addEventListener('resize',()=>dlTip(false));
 function renderFin(){
   finLines(false);
   const sc=segs.map(s=>s.score).filter(x=>x!=null),box=$('lines');box.textContent='';
@@ -2253,7 +2235,7 @@ function syncAll(){
   fileSaveSoon();
 }
 (async()=>{try{
-  if(WEB){const l=document.querySelector('.legal');if(l)l.textContent='Альфа-версия для узкого круга.';return}
+  if(WEB)return;
   if(!window.showDirectoryPicker)return;const h=await idb('readonly',st=>st.get('dir'));if(!h)return;
   if(await h.queryPermission({mode:'readwrite'})==='granted'){await readDir(h);autoText()}else libAsk=h;
 }catch(e){}})();
@@ -3082,10 +3064,7 @@ async function albumRun(){
 }
 function albumDraw(){
   const D=$('dubs'),A=party.album;if(!D||!A)return;const f=document.activeElement,keep=f&&D.contains(f)?f.id:'',fin=party.phase==='final';D.textContent='';
-  const h=el('div','dhead'),q=el('button','icon','!');q.id='dubsInfo';q.type='button';q.setAttribute('aria-label','О правах на отрывки');q.setAttribute('aria-describedby','dlTip');
-  const tip=()=>{$('dlTip').textContent='Права на отрывки принадлежат их авторам и правообладателям.';dlTip(true,q)};
-  for(const k of['pointerenter','focus','click'])q.addEventListener(k,tip);for(const k of['pointerleave','blur'])q.addEventListener(k,()=>dlTip(false));
-  h.append(el('h3',null,fin?'Все дубли':'Дубли прошлой партии'),q);D.append(h);
+  D.append(el('h3',null,fin?'Все дубли':'Дубли прошлой партии'));
   if(party.players.some(p=>p.phone))D.append(el('p','note','Игроки скачивают эти видео с вашей страницы, поэтому не закрывайте комнату, пока они не заберут свои.'));
   A.items.forEach((x,i)=>{
     const d=el('div','dub'+(x.best?' best':'')),n=el('div'),b=el('div','row'),name=el('b',null,x.who);if(x.best)name.append(el('i',null,'Лучший дубль'));

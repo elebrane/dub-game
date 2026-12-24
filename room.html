@@ -48,7 +48,6 @@ form{display:flex;flex-direction:column;gap:14px}
 #err{color:#ff8d7c}
 .task{border:1px solid var(--line);border-radius:16px;background:var(--bg2);padding:16px;display:flex;flex-direction:column;gap:10px}.task small{color:var(--muted);display:block}
 .dubs{display:flex;flex-direction:column;gap:12px}.dubs h2,.dubs summary{font-family:var(--display);font-weight:400;font-size:22px;margin:0}.dubs summary{cursor:pointer;font-size:18px}
-.dubs h2{display:flex;align-items:center;gap:10px}.dubs h2 button,.dubs .why{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;font:700 16px/1 "Golos Text",system-ui,sans-serif}
 .dub{border:1px solid var(--line);border-radius:16px;background:var(--bg2);padding:14px 16px;display:flex;flex-direction:column;gap:10px}.dub.best{border-color:var(--red)}
 .dub b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;overflow-wrap:anywhere}.dub i{font-style:normal;font-weight:400;font-size:13px;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px}
 details.dubs{display:block}details.dubs>*+*{margin-top:12px}
@@ -218,7 +217,7 @@ function paint(){
     b.addEventListener('click',()=>openStudio(t));if(t.done)d.append(el('small',null,'Дубль отправлен'));if(c&&c.err)d.append(el('small',null,c.err));d.append(b);l.append(d)}
 }
 /* готовые дубли: файл собирает страница хозяина, забираем его кусками и сохраняем на устройство */
-const dubs={},dk=(a,i)=>a+':'+i;let album=null,dubsOpen=false,rights=false;
+const dubs={},dk=(a,i)=>a+':'+i;let album=null,dubsOpen=false;
 // На iPhone и iPad файл уходит через «Поделиться»: оттуда видео можно сохранить в Фото. Для этого нужно отдельное нажатие.
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 async function saveDub(d){
@@ -263,11 +262,10 @@ function dlFace(b,state,p,what){
 function paintDubs(){
   const box=$('dubs');if(!box||!album)return;const gone=!joined,items=album.items.map((x,i)=>[x,i,dubs[dk(album.id,i)]]).filter(([,,d])=>!gone||(d&&d.state==='ok'));
   const f=document.activeElement,keep=f&&box.contains(f)?f.id:'';box.textContent='';if(!items.length)return;
-  let to=box;const now=album.now||gone,why=el('button',null,'!');why.type='button';why.id='why';why.className='why';why.title='Права на отрывки принадлежат их авторам и правообладателям.';why.setAttribute('aria-label','О правах на отрывки');why.setAttribute('aria-expanded',String(rights));why.addEventListener('click',()=>{rights=!rights;paintDubs()});
-  if(now){const h=el('h2',null,gone?'Скачанные дубли':'Все дубли');h.append(why);box.append(h)}
+  let to=box;const now=album.now||gone;
+  if(now)box.append(el('h2',null,gone?'Скачанные дубли':'Все дубли'));
   else{to=el('details','dubs');to.open=dubsOpen;const s=el('summary',null,'Дубли прошлой партии');s.id='dubsSum';to.append(s);to.addEventListener('toggle',()=>{dubsOpen=to.open});box.append(to)}
-  if(rights)to.append(el('p','mut',why.title));
-  if(!gone){const n=el('p','mut','Видео приходят с компьютера хозяина: скачайте их, пока он не закрыл комнату. ');if(!now)n.append(why);to.append(n)}
+  if(!gone)to.append(el('p','mut','Видео приходят с компьютера хозяина: скачайте их, пока он не закрыл комнату.'));
   for(const [x,i,d] of items){
     const c=el('div','dub'+(x.best?' best':'')),n=el('b',null,x.w),b=el('button'),h=el('div','top'),tx=el('div'),st=d&&d.state;if(x.best)n.append(el('i',null,'Лучший дубль'));
     tx.append(n,el('small',null,['«'+x.t+'»',x.v].filter(Boolean).join(' · ')));b.type='button';b.id='get'+i;
