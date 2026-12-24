@@ -1129,7 +1129,7 @@ function dropTakes(){segs.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);s.url=
 /* ---------- загрузка ---------- */
 function setBg(src,name,blob){
   if(bgURL&&bgBlob&&bgURL!==src)URL.revokeObjectURL(bgURL);
-  bgURL=src||null;bgBlob=!!blob;
+  bgURL=src||null;bgBlob=!!blob;bgStop();bgPcm=null;
   if(src){$('bg').src=src;$('bgNote').textContent='Фон подключён'+(name?': '+name:'')+'. Во время записи и в готовом дубляже под вашим голосом будут звучать музыка и шумы.'}
   else{$('bg').removeAttribute('src');$('bgNote').textContent='Фон не подключён: на месте реплик будет тишина. Чтобы подключить фон, выберите ролик и файл фона одновременно.'}
 }
@@ -1336,11 +1336,30 @@ $('toDub').addEventListener('click',()=>{v.pause();cur=0;panel('dub');renderDub(
 $('backMark').addEventListener('click',()=>{if(busy)return;panel('mark');renderSegs()});
 
 /* ---------- проигрывание куска ---------- */
-// warm: фон уже идёт, но беззвучно, и подстраивается под картинку. Так на первом слоге реплики он вступает без задержки и ритм не сбивается.
+// Фон звучит через Web Audio, как и дубли: оттуда он начинается ровно с нужной секунды. Элемент <audio> на iPhone перемотку терял и каждый раз играл с начала ролика.
+// Элемент остаётся запасным: игра, открытая файлом с диска, прочитать background.mp3 сама не может.
+let bgPcm=null,bgSrc=null;
+function bgLoad(){
+  if(!bgURL)return null;if(bgPcm&&bgPcm.url===bgURL)return bgPcm.job;
+  const p=bgPcm={url:bgURL,buf:null,bad:false};
+  return p.job=(async()=>{try{const q=await fetch(p.url);if(!q.ok)throw new Error('http '+q.status);p.buf=await ac().decodeAudioData(await q.arrayBuffer())}catch(e){p.bad=true}})();
+}
+const bgReady=()=>Promise.race([bgLoad(),wait(10000)]);
+function bgStop(){if(!bgSrc)return;const n=bgSrc.n;bgSrc=null;try{n.stop()}catch(e){}n.disconnect()}
+const bgPlaying=()=>!!bgSrc||!$('bg').paused;
+// warm нужен только запасному элементу: он уже идёт, но беззвучно, и подстраивается под картинку, чтобы вступить без задержки.
 function bgTick(t,on,warm){
-  if(!bgURL)return;const g=$('bg');if(!on&&!warm){if(!g.paused)g.pause();g.muted=false;return}
+  if(!bgURL)return;const p=bgPcm;
+  if(!p||!p.bad){
+    if(!on||!p||!p.buf||t>=p.buf.duration){bgStop();return}
+    const c=ac();if(c.state!=='running'){bgStop();return}
+    if(bgSrc&&bgSrc.c===c&&bgSrc.buf===p.buf&&Math.abs(bgSrc.at+c.currentTime-bgSrc.t0-t)<.2)return;
+    bgStop();const n=c.createBufferSource();n.buffer=p.buf;n.connect(c.destination);n.start(0,t);bgSrc={n,c,buf:p.buf,at:t,t0:c.currentTime};return;
+  }
+  const g=$('bg');if(!on&&!warm){if(!g.paused)g.pause();g.muted=false;return}
   g.muted=!on;
   if(g.paused){g.playbackRate=1;g.currentTime=t;g.play().catch(e=>{if(sndTest)sndTest.bg(e)});return}
+  if(g.seeking)return;
   const off=g.currentTime-t;if(Math.abs(off)>.25)g.currentTime=t;
   const k=on||Math.abs(off)<.015||Math.abs(off)>.25?1:off>0?.94:1.06;if(g.playbackRate!==k)g.playbackRate=k;
 }
@@ -1349,8 +1368,10 @@ function seek(t){return new Promise(res=>{
   v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,1500)})}
 async function playRange(a,b,muted,onStart,onTick){
   v.pause();await seek(a);v.muted=muted;
-  try{await v.play()}catch(e){return false}
-  if(onStart)onStart();
+  // Движок Safari иногда не отвечает на play(), хотя ролик уже идёт: тогда считаем начало по движению времени.
+  let off=false;const moving=(async()=>{while(!off&&(v.paused||v.currentTime<=a+.02))await wait(15)})();
+  try{await Promise.race([v.play(),moving])}catch(e){off=true;return false}
+  off=true;if(onStart)onStart();
   return new Promise(res=>{(function f(){
     const t=v.currentTime;$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
     if(onTick)onTick(t);
@@ -1358,7 +1379,7 @@ async function playRange(a,b,muted,onStart,onTick){
     if(end){v.pause();res(true);return}
     requestAnimationFrame(f)})()});
 }
-async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);bgLoad();try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
 function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
@@ -1776,10 +1797,10 @@ const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
   let an=null,max=0,bgErr='',last=0;const f=new Float32Array(2048);
   setInterval(()=>{
     if(an&&an.context.state==='running'){an.getFloatTimeDomainData(f);for(const x of f)max=Math.max(max,Math.abs(x))}
-    const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),g=$('bg');
+    const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),p=bgPcm;
     o.textContent='Звук: '+(actx?actx.state:'нет')+', часы '+(moving?'идут':'стоят')+', вид '+(navigator.audioSession?navigator.audioSession.type:'нет')+', микрофон '+(stream?'открыт':'закрыт')
       +'\nГолос: записано '+segs.filter(q=>q.url).length+(segs.some(q=>q.au&&q.au.bad)?', не читается':'')+', '+(s?'играет':'молчит')+', громкость до '+max.toFixed(2)
-      +'\nФон: '+(!bgURL?'нет':g.paused?'молчит':'играет')+(bgErr?', отказ '+bgErr:'');
+      +'\nФон: '+(!bgURL?'нет':(!p?'не читался':p.bad?'запасной':p.buf?'прочитан':'читается')+', '+(bgPlaying()?'играет'+(bgSrc?' с '+bgSrc.at.toFixed(1)+' с':''):'молчит'))+(bgErr?', отказ '+bgErr:'');
   },200);
   return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name}};
 })():null;
@@ -1841,6 +1862,7 @@ function recordLine(){return guard(async()=>{
   }catch(e){vrec=null}
   // Запись включаем с запасом до начала реплики, иначе первые звуки съедаются. Запас запоминаем (pre), чтобы дубль встал точно на место.
   const PRE=.8;let recWall=0,pre=0;const startRec=()=>{if(!recWall){try{rec.start()}catch(e){}if(vrec)try{vrec.start();camRec=true}catch(e){vrec=null}recWall=performance.now()}};
+  await bgReady();
   await seek(from2);
   for(const t0=performance.now();;){const dt=(performance.now()-t0)/1000;if(dt>=hold||stopFlag)break;const left=lead2+hold-dt;cueFor(left);if(left<=PRE)startRec();await wait(40)}
   if(stopFlag)return drop();
@@ -1897,7 +1919,7 @@ $('dubGo').addEventListener('pointerdown',()=>{$('dubGo').classList.add('press')
 for(const n of['pointerup','pointercancel','pointerleave'])$('dubGo').addEventListener(n,()=>$('dubGo').classList.remove('press'));
 $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
-  s.au=null;const au=takeAudio(s);await au.ready;if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
+  s.au=null;const au=takeAudio(s);await au.ready;await bgReady();if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
   bgOn=()=>true;camMine=s;
   await playRange(Math.max(0,s.a-headOf(s)),s.b+(s.post||.2),true,()=>au.play(Math.max(0,v.currentTime-(s.a-(s.pre||0)))),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
 }));
@@ -1967,7 +1989,7 @@ function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(
 // На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
 // Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
 function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
-function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');bgLoad();segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
   const t=v.currentTime,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended;
