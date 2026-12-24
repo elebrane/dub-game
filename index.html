@@ -2501,11 +2501,14 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%10
 /* связь с телефонами */
 function loadScript(src){return loadScript[src]=loadScript[src]||new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loadScript[src];rej(new Error(src))};document.head.append(s)})}
 const send=(p,m)=>{if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}};
+// Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html (набор там тот же).
+const CODE_ABC='ABEKMHOPCTYX',CODE_BAD=/XY|CYK|CPA|CPY|CPE|HAX|XEP|XPE|CEK|COC|KAK|CACA|TPAX|XOX|CKOT|EB[AYOEH]|YEB|CEP[AYE]|HACP|KKK|POOP|HOMO|BOOB|HOE|YMEP|KOKC|XAM|TBAP|CMEP/; // неприличное и обидное на обоих языках
+function newCode(){let c;do c=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>CODE_ABC[x%CODE_ABC.length]).join('');while(CODE_BAD.test(c));return c}
 async function netStart(again=0){
   party.net='wait';
   try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';partyDraw();return}
   if(!party.on)return;
-  party.code=String(10000+Math.floor(Math.random()*90000));
+  party.code=newCode();
   const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({debug:0},window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
   let tries=0;
   peer.on('open',()=>{if(!mine())return;tries=0;party.net='ok';partyDraw()});

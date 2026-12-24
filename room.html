@@ -24,7 +24,7 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px calc(2
 h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8.4vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}
 p{margin:0}.mut{color:var(--muted)}
 input{width:100%;font:inherit;font-size:20px;color:var(--cream);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-#code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center}
+#code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center;text-transform:uppercase}#code::placeholder{font-family:"Golos Text",system-ui,sans-serif;font-size:20px;letter-spacing:0;text-transform:none;color:var(--muted)}
 label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .big{background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-family:var(--display);font-size:20px}
@@ -62,13 +62,18 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
 let id=mem.get('dub:room:id');if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');mem.set('dub:room:id',id)}
 let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='';
+// Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Набор тот же, что CODE_ABC в index.html.
+const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
+const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
+const codeOk=c=>c.length===4&&[...c].every(x=>CODE_ABC.includes(x));
+function hashCode(){let c='';try{c=readCode(decodeURIComponent(location.hash.slice(1)))}catch(e){}return codeOk(c)?c:''}
 function form(err){
   joined=false;document.body.className='';$('top').textContent='';main.textContent='';
   const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
-  c.id='code';c.inputMode='numeric';c.maxLength=5;c.autocomplete='off';c.required=true;c.pattern='[0-9]{5}';c.title='Пять цифр';c.value=code||(/^#(\d{5})$/.exec(location.hash)||[])[1]||'';
+  c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||hashCode();
   n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
   const e=el('p',null,err||'');e.id='err';e.hidden=!err;const back=el('a','mut','Назад к игре');back.href='index.html';back.style.textAlign='center';f.append(el('h1',null,'Присоединиться к\u00a0комнате'),lc,ln,e,b,back);
-  f.addEventListener('submit',ev=>{ev.preventDefault();code=c.value.trim();name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);joined=true;view=null;tries=0;wait('Подключаюсь…');connect()});
+  f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
 }
 function wait(text,sub){document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
@@ -82,7 +87,7 @@ function connect(){
     c.on('open',()=>{if(mine()){last=Date.now();c.send({t:'join',id,name})}});
     c.on('data',m=>{if(!mine()||!m)return;last=Date.now();tries=0;if(m.t==='view'){view=m;draw()}else onData(m)});
     c.on('close',()=>{if(mine())last=1})});
-  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте цифры.')}});
+  p.on('error',e=>{if(!mine())return;if(e.type==='peer-unavailable'&&!view){drop();form('Комнаты с таким кодом нет. Проверьте буквы.')}});
 }
 setInterval(()=>{
   if(!joined)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
