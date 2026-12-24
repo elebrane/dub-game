@@ -276,13 +276,14 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 }
 // Значок игрока в комнате: его животное, а над ним облачко, пока человек выбирает видео, или «!» из логотипа, когда выбрал.
 // a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
-// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. Код одинаковый в index.html и room.html.
+// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. pin: {list кадры, step мс на кадр}, выбранный отрывок:
+// он без звука крутится над головой в рамке, а «!» тогда стоит под рамкой. Код одинаковый в index.html и room.html.
 const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
-function zooEl(a,m,label,reel){
+function zooEl(a,m,label,reel,pin){
   let z=zooAll.get(a);const now=performance.now()/1000;
   if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={c,m,at:m===2?-9:now};zooAll.set(a,z)}
   if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
-  z.reel=reel||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
+  z.reel=reel||null;z.pin=pin||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
 function zooLoop(ms){
   zooRaf=0;let on=false;const go=ms-zooTick>30;if(go)zooTick=ms;
@@ -300,15 +301,19 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
     const puffs=big?[[-34,6,18],[-18,-10,21],[8,-14,23],[32,-3,19],[26,12,17],[-4,14,21],[-22,14,16],[12,4,12]]:[[-14,2,10],[-4,-5,11],[9,-3,10.5],[16,4,9],[3,5,10.5],[-7,5,9]],cloud=d=>{x.beginPath();for(const [cx,cy,r] of puffs){x.moveTo(cx+r-d,cy);x.arc(cx,cy,r-d,0,7)}};
     x.save();x.fillStyle='#f4eadb';x.shadowColor='rgba(14,12,11,.55)';x.shadowBlur=w/40;if(big){dot(83,79,3.6);dot(90,70,5)}else{dot(77,40,3.2);dot(82,32.5,4.6)}
     x.translate(big?115:92,(big?40:17)+b);x.scale(k,k);cloud(0);x.fill();x.shadowColor='transparent';
-    if(big){ // кадры листаются, как барабан; у каждого животного свой порядок
+    if(big&&big.length){ // кадры листаются, как барабан; у каждого животного свой порядок
       cloud(3.5);x.clip();const n=big.length,q=t/1.15+a*.37,i=Math.floor(q),f=clamp((q-i-.72)/.28),s=f*f*(3-2*f);
       for(const [o,u] of[[0,-s],[1,1-s]]){const g=big[(i+o+a*5)%n],z=Math.max(104/g.width,74/g.height),gw=g.width*z,gh=g.height*z;x.save();x.beginPath();x.rect(u*104-52,-38,104,76);x.clip();x.drawImage(g,u*104-gw/2,-1-gh/2,gw,gh);x.restore()}
-    }else for(let i=0;i<3;i++){const u=calm?1:clamp(Math.sin(t*3.6-i*.9)*.6+.6);x.globalAlpha=.3+.7*u;x.fillStyle='#0e0c0b';x.beginPath();x.arc(-9+i*10,1-u*2,2.9,0,7);x.fill()}
+    }else for(let i=(big&&x.scale(1.6,1.6),0);i<3;i++){const u=calm?1:clamp(Math.sin(t*3.6-i*.9)*.6+.6);x.globalAlpha=.3+.7*u;x.fillStyle='#0e0c0b';x.beginPath();x.arc(-9+i*10,1-u*2,2.9,0,7);x.fill()}
     x.restore();
+  }
+  if(m===2&&big&&z.pin&&z.pin.list.length){ // отрывок в рамке, хвостик к голове
+    const l=z.pin.list,g=l[calm?l.length>>1:Math.floor(now*1000/(z.pin.step||80))%l.length],gw=g.naturalWidth||g.width,gh=g.naturalHeight||g.height,k=v<.1?0:clamp((v-.1)/.2)*(1+.2*spring(v-.2,3,8)),q=Math.max(114/gw,64/gh);
+    if(k>0&&gw){x.save();x.translate(76,70);x.scale(k,k);x.translate(-76,-70);x.shadowColor='rgba(14,12,11,.6)';x.shadowBlur=w/40;x.fillStyle='#f4eadb';x.beginPath();x.roundRect(49,1,120,70,9);x.moveTo(66,70);x.lineTo(84,70);x.lineTo(70,80);x.fill();x.shadowColor='transparent';x.beginPath();x.roundRect(52,4,114,64,6);x.clip();x.drawImage(g,109-gw*q/2,36-gh*q/2,gw*q,gh*q);x.restore()}
   }
   if(m===2){ // «!»: сначала точка, палка прибивает её сверху
     const u=v-.12,s=u<0?1:1-.35*Math.exp(-10*u)*Math.cos(2*Math.PI*5*u),d=clamp(v/.08),y=u<0?-70+70*clamp(v/.12)**2:-5*Math.max(0,spring(u,4,8)),STICK=zooDraw.p||(zooDraw.p=new Path2D('M-12.5 -87.5Q-19.9 -87.5 -19.9 -80.4Q-19.7 -50 -16.9 -24.9L-15 -5.6Q-14 0 -7.9 0L7.9 0Q14 0 15.2 -6.4L16.9 -24.9Q19.7 -50 19.9 -80.2Q19.6 -87.5 12.5 -87.5Z'));
-    x.save();x.translate(big?122:97,big?92:51);if(big)x.scale(1.45,1.45);x.lineJoin='round';x.strokeStyle='#0e0c0b';
+    x.save();x.translate(big?128:97,big?146:51);if(big)x.scale(1.45,1.45);x.lineJoin='round';x.strokeStyle='#0e0c0b';
     if(u>0&&u<.4){const q=u/.4,r0=12+13*(1-(1-q)**3),r1=12+19*Math.min(1,q*2)**.6;x.save();x.translate(0,-9);x.strokeStyle='#e5351f';x.lineWidth=2.6;x.lineCap='round';x.beginPath();if(r1>r0)for(let i=0;i<9;i++){const g=i*Math.PI/4.5;x.moveTo(Math.cos(g)*r0,Math.sin(g)*r0);x.lineTo(Math.cos(g)*r1,Math.sin(g)*r1)}x.stroke();x.restore()}
     x.beginPath();x.ellipse(0,-7.6*s,7.6*d/Math.sqrt(s),7.6*s*d,0,0,7);x.lineWidth=5;x.stroke();x.fillStyle='#e5351f';x.fill();
     x.translate(0,-17.5+y);x.rotate(u<0?0:.16*spring(u,3.2,5));x.scale(.34,.34);x.lineWidth=15;x.stroke(STICK);x.fillStyle='#f4eadb';x.fill(STICK);x.restore();
