@@ -2524,7 +2524,7 @@ function onPhone(conn,m){
       if(party.players.length>=40||(party.phase==='lobby'&&actors().length>=MAXP)){try{conn.send({t:'view',kind:'full',head:'Комната заполнена',text:'Играть могут до '+MAXP+' человек.'})}catch(e){}return}
       p={id:'p-'+id,name:uniqueName(name),phone:true,aud:party.phase!=='lobby',pts:0,clip:null};party.players.push(p);
     }
-    p.conn=conn;p.seen=Date.now();partyDraw();return;
+    p.conn=conn;p.seen=Date.now();partyDraw();faceSend(p);return;
   }
   const p=party.players.find(q=>q.conn===conn);if(!p)return;p.seen=Date.now();
   if(m.t==='ping'){send(p,{t:'pong'});return}
@@ -2557,7 +2557,7 @@ function viewFor(p){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
     else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
-  else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}))}
+  else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}));if(party.win)o.win=winFor(party.win,p)}
   if(party.album&&ph!=='vote')o.album=albumView(party.album);
   return o;
 }
@@ -2613,12 +2613,12 @@ function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vo
 function nextRound(){
   if(party.r<party.rounds.length-1){party.r++;party.t=0;beginShow();return}
   // Лучший дубль: наибольшая доля голосов, при равенстве — больше голосов.
-  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;albumMake();go('final');albumRun();
+  let b=null;party.rounds.forEach((R,r)=>{const c=tally(R),n=c[0]+c[1];if(n)c.forEach((x,t)=>{const s=x/n+x/1000;if(R.takes[t]&&(!b||s>b.s))b={r,t,s}})});party.best=b;albumMake();party.win=winMake();go('final');winShow();
 }
 function partyFree(){
   for(const [k,x] of [...kept])if(k.startsWith('party:')){x.segs.forEach(s=>{if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);dropTake(s)});kept.delete(k)}
   if(lastOpen&&String(lastOpen.key).startsWith('party:')){lastOpen=null;curClip=null;clipKey='';v.removeAttribute('src');v.load();segs=[]}
-  party.openedAt++;party.best=null;party.up={};partyCam=false;$('partyFin').hidden=true;
+  party.openedAt++;party.best=party.win=null;party.players.forEach(p=>{p.face=null});if(winNow)winNow.stop();party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
   if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now()});
@@ -2682,7 +2682,7 @@ function partyDraw(){
       w.append(el('span',null,p.name),el('span','note',d===mine.length?'готово':(p.phone&&!p.conn?'нет связи · ':'')+(party.up[p.id]?'отправляет запись':'записано '+d+' из '+mine.length)));B.append(w);
       if(!p.phone)for(const a of mine){const q=el('div','ptask');q.append(el('span','note','«'+a.x.clip.title+'»'+(a.x.clip.role?' · '+a.x.clip.role:'')),btn(a.done?'Переписать':'Записать',()=>openTake(a.r,a.t,'dub'),'sm'));B.append(q)}
     }
-    const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
+    const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow();faceRun()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
     const w=row(b,el('span','note','Если играете не рядом, перед показом включите трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='show'){
     B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+titleOf(R.clip)+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
@@ -2704,6 +2704,176 @@ function partyDraw(){
   }
   if(party.album&&!['show','vote','result'].includes(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
+}
+
+// Объявление победителя перед итогами: игроки падают на свои места, у каждого без звука крутится его лицо с записи. Последним мячик
+// встаёт на первое место, палка прибивает его, и точкой «!» оказывается лицо победителя. Код одинаковый в index.html и room.html.
+// w: h и b — строка и крупное слово, id, t — сколько секунд уже прошло у хозяина, ps — игроки по местам {n имя, p место, s голоса, f ключ лица, me}.
+// pic(ключ) даёт картинку с кадрами 5×4 или null, тогда в кружке буква. Всё считается от времени, поэтому на всех экранах идёт одинаково.
+function winAnim(w,pic,done){
+  const RED='#e5351f',DARK='#0e0c0b',CREAM='#f4eadb',BLOCK='#241e1b',BIG='"Dela Gothic One","Golos Text",Arial,sans-serif',TXT='"Golos Text",system-ui,Arial,sans-serif';
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,box=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d');
+  box.setAttribute('role','status');box.style.cssText='position:fixed;inset:0;z-index:90;background:'+DARK+';touch-action:none;cursor:pointer';
+  cv.setAttribute('aria-hidden','true');cv.style.cssText='display:block;width:100%;height:100%';
+  const say=document.createElement('span');say.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';box.append(cv,say);
+  const win=w.ps.filter(p=>p.p===1),K=win.length,lose=w.ps.filter(p=>p.p!==1),side=K===1?lose.slice(0,2):[],rest=lose.slice(side.length);
+  const clamp=v=>Math.min(1,Math.max(0,v)),out=v=>1-(1-clamp(v))**3,spring=(t,f,d)=>t<0?0:Math.exp(-d*t)*Math.sin(2*Math.PI*f*t),wide=s=>s<1?s**-.72:1/s;
+  // когда кто появляется: сначала дальние места, потом третье, второе и мячик победителя
+  let T=.75;const step=Math.min(.3,1.3/Math.max(1,rest.length)),at=new Map();
+  rest.slice().reverse().forEach(p=>{at.set(p,T);T+=step});if(rest.length)T+=.45;
+  side.slice().reverse().forEach(p=>{at.set(p,T);T+=.95});
+  T+=.15;const WHOP=[.5,.46,.22],LOSE=[.4,.26,.12],CT=.05;win.forEach((p,i)=>at.set(p,T+i*.07));
+  const SLAM=T+(K-1)*.07+WHOP.reduce((a,b)=>a+b+CT,0)+.16,END=SLAM+4.6,OUT=.5,FADE=.35;
+  // падение с высоты y0 на y1 и отскоки заданной длины; g выходит из первого падения
+  function drop(t,y0,y1,d,k){
+    const g=2*(y1-y0)/d[0]**2;if(t<d[0])return{y:y0+g*t*t/2,s:1+.16*clamp(t/d[0])};
+    t-=d[0];for(let i=1;i<=d.length;i++){
+      if(t<CT)return{y:y1,s:1-k/i*Math.sin(Math.PI*t/CT)};
+      t-=CT;if(i===d.length)break;if(t<d[i])return{y:y1-g*t*(d[i]-t)/2,s:1};t-=d[i]}
+    return{y:y1,s:1};
+  }
+  // раскладка: пьедестал из трёх мест, остальные рядом ниже; несколько победителей стоят на одной высоте, а если их много, то сеткой
+  let L=null;const font=(s,f,b)=>{x.font=(b||400)+' '+s+'px '+f};
+  function layout(W,H){
+    const phone=W<620,l=L={W,H,at:new Map(),blocks:[]},m=Math.min(W*.04,40),cap=phone?5:10,rows=Math.ceil(rest.length/cap),rd=Math.min(phone?54:78,H*.085),rh=rd+Math.max(34,rd*.5),floor=H-(rows?rows*rh+H*.025:0);
+    l.t1=Math.max(15,Math.min(H*.028,26));l.y1=H*.045+l.t1;l.big=Math.min(H*.105,W*.17);font(100,BIG);
+    l.big=Math.min(l.big,(W-m*2)/x.measureText(w.b).width*100);l.y2=l.y1+l.t1*.5+Math.min(H*.105,W*.17)*.95;
+    const top=l.y2+H*.03,put=(p,cx,y,d,b)=>l.at.set(p,{x:cx,y,d,b});
+    const col=(p,cx,cw,bh,d)=>{const b={p,x:cx-cw/2,y:floor-bh,w:cw,h:bh+(rows?0:4),r:Math.min(18,cw*.12)};l.blocks.push(b);put(p,cx,b.y-d/2,d,b)};
+    const h1=Math.max(92,Math.min(floor*.25,230)),fit=(cw,free)=>Math.min(cw*.96,free/2.5);
+    if(K===1){
+      const S=Math.min(W-m*2,H*1.05),cw=S*.37,sw=S*.305,d=fit(cw,floor-h1-top);
+      col(win[0],W/2,cw,h1,d);side.forEach((p,i)=>col(p,W/2+(i?1:-1)*(cw+sw+8)/2,sw,h1*(p.p===2?.76:.58),Math.min(sw*.82,d*.8)));
+    }else if(K<=(phone?3:5)){
+      const cw=Math.min((W-m*2)/K-8,H*.36),d=fit(cw,floor-h1*.8-top);win.forEach((p,i)=>col(p,W/2+(i-(K-1)/2)*(cw+8),cw,h1*.8,d));
+    }else{
+      let c=1,d=0;const nm=30;for(let n=1;n<=K;n++){const q=Math.min((W-m*2)/n*.8,((floor-top)/Math.ceil(K/n)-nm)/2.45);if(q>d){d=q;c=n}}
+      const r=Math.ceil(K/c),ch=(floor-top)/r,cw=Math.min((W-m*2)/c,d*1.9);
+      win.forEach((p,i)=>{const n=Math.floor(i/c),k=Math.min(c,K-n*c);put(p,W/2+(i%c-(k-1)/2)*cw,top+ch*(n+1)-nm-d/2,d,null)});
+    }
+    rest.forEach((p,i)=>{const n=Math.floor(i/cap),k=Math.min(cap,rest.length-n*cap);put(p,W/2+(i%cap-(k-1)/2)*Math.min((W-m*2)/k,rd*2.1),floor+H*.02+n*rh+rd/2,rd,null)});
+    const a=l.at.get(win[0]);l.cx=K===1?a.x:W/2;l.cy=a.y;
+  }
+  const cut=(s,mw)=>{if(x.measureText(s).width<=mw)return s;const a=Array.from(s);while(a.length>1&&x.measureText(a.join('')+'…').width>mw)a.pop();return a.join('').trimEnd()+'…'};
+  const text=(s,cx,y,mw)=>{x.textAlign='center';x.fillText(mw?cut(s,mw):s,cx,y)};
+  // лицо: кадры туда и обратно, чтобы не было рывка на стыке
+  function face(p,cx,cy,d,t,s,ring){
+    const q=p.f?pic(p.f):null,r=d/2;x.save();x.translate(cx,cy+r*(1-s));x.scale(wide(s),s);
+    x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=ring;x.fill();const lw=Math.max(2,d*.035);x.beginPath();x.arc(0,0,r-lw,0,7);
+    if(q){x.save();x.clip();const n=calm?0:Math.floor(t*10)%38,f=n<20?n:38-n,z=q.naturalWidth/5;x.drawImage(q,f%5*z,Math.floor(f/5)*z,z,z,lw-r,lw-r,d-lw*2,d-lw*2);x.restore()}
+    else{x.fillStyle=BLOCK;x.fill();font(d*.46,BIG);x.textBaseline='middle';x.fillStyle=CREAM;text((Array.from(p.n)[0]||'?').toLocaleUpperCase('ru'),0,d*.02);x.textBaseline='alphabetic'}
+    x.restore();
+  }
+  const STICK=new Path2D('M-12.5 -87.5Q-19.9 -87.5 -19.9 -80.4Q-19.7 -50 -16.9 -24.9L-15 -5.6Q-14 0 -7.9 0L7.9 0Q14 0 15.2 -6.4L16.9 -24.9Q19.7 -50 19.9 -80.2Q19.6 -87.5 12.5 -87.5Z');
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,bits=Array.from({length:84},()=>({a:-Math.PI*(.04+.92*rnd()),v:.55+rnd()*.95,r:rnd()*6,q:rnd()*12-6,z:.6+rnd()*.8,dot:rnd()<.4,c:rnd()<.62?CREAM:DARK,k:Math.floor(rnd()*K)}));
+  const letters=Array.from(w.b);
+  function draw(t,q){
+    const{W,H}=L,u=t-SLAM;x.globalAlpha=1;x.fillStyle=DARK;x.fillRect(0,0,W,H);
+    x.save();x.translate(0,calm?0:H*.012*spring(u,7,12));
+    if(u>0){ // красный заливает экран из-под победителя, по нему медленно идут лучи
+      const R=Math.hypot(W,H)*1.05*(calm?1:out(u/.55));x.save();x.beginPath();x.arc(L.cx,L.cy,R,0,7);x.clip();x.fillStyle=RED;x.fillRect(-20,-40,W+40,H+80);
+      x.fillStyle='rgba(14,12,11,.09)';for(let i=0;i<14;i++){const a=i*Math.PI/7+(calm?0:u*.12);x.beginPath();x.moveTo(L.cx,L.cy);x.arc(L.cx,L.cy,R,a,a+Math.PI/14);x.fill()}
+      x.restore();
+    }
+    if(u>0&&!calm){const g=H*1.15;for(const b of bits){const c=L.at.get(win[b.k]),k=(1-Math.exp(-1.5*u))/1.5,px=c.x+Math.cos(b.a)*b.v*H*.75*k,py=c.y+Math.sin(b.a)*b.v*H*1.35*k+g*.5*u*u*.55;if(py>H+30)continue;
+      const z=Math.max(7,H*.012)*b.z;x.save();x.translate(px,py);x.rotate(b.r+b.q*u);x.fillStyle=b.c;x.beginPath();if(b.dot)x.arc(0,0,z*.6,0,7);else x.rect(-z*.35,-z,z*.7,z*2);x.fill();x.restore()}}
+    // строка и имя
+    font(L.t1,TXT,600);x.fillStyle=CREAM;x.globalAlpha=clamp(t/.3);
+    if(u<=0)text('Итоги вечера',W/2,L.y1);else{x.globalAlpha=1;text(w.h,W/2,L.y1);font(L.big,BIG);const full=x.measureText(w.b).width;x.textAlign='left';
+      letters.forEach((c,i)=>{const v=u-.06-i*Math.min(.035,.4/letters.length);if(v<=0&&!calm)return;const lx=W/2-full/2+x.measureText(letters.slice(0,i).join('')).width,cw=x.measureText(c).width,s=calm?1:out(v/.16)*(1+.35*spring(v,3.2,6));
+        x.save();x.translate(lx+cw/2,L.y2);x.scale(s<1?s:1/Math.sqrt(s),s);x.fillText(c,-cw/2,0);x.restore()})}
+    x.globalAlpha=1;
+    if(!calm)win.forEach((p,i)=>{const c=L.at.get(p),n=u-i*.07,f=clamp(n/.36);if(n>0&&f<1&&!calm){x.strokeStyle=CREAM;x.lineCap='round';x.lineWidth=c.d*.09;x.beginPath();const r0=c.d*(.66+.75*(1-(1-f)**3)),r1=c.d*(.66+1*Math.min(1,f*2.4)**.6);
+        if(r1>r0)for(let a=0;a<12;a++){const g=a*Math.PI/6+.26;x.moveTo(c.x+Math.cos(g)*r0,c.y+Math.sin(g)*r0);x.lineTo(c.x+Math.cos(g)*r1,c.y+Math.sin(g)*r1)}x.stroke()}});
+    // дальние места падают позади пьедестала
+    const land=p=>{const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)return;const o=calm?{y:c.y,s:1}:drop(v,-c.d,c.y,LOSE,.24);face(p,c.x,o.y,c.d,v+3,o.s,CREAM)};
+    rest.forEach(land);
+    for(const p of rest){const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)continue;if(v>LOSE[0]||calm){const ts=Math.max(11,Math.min(14,c.d*.24));font(ts,TXT,600);x.fillStyle=CREAM;text(p.p+'. '+p.n,c.x,c.y+c.d/2+ts*1.35,c.d*1.95)}}
+    for(const b of L.blocks){ // ступени выезжают снизу
+      const p=b.p,k=calm?1:out((t-.15-(p.p-1)*.08)/.5),y=b.y+(H-b.y+10)*(1-k),here=calm||(p.p===1?u>0:t>at.get(p)+LOSE[0]),c=b.x+b.w/2,press=here&&!calm?b.h*.05*Math.max(0,spring(p.p===1?u:t-at.get(p)-LOSE[0],4,9)):0;
+      x.fillStyle=u>0?DARK:BLOCK;x.beginPath();x.moveTo(b.x,H+20);x.lineTo(b.x,y+press+b.r);x.arcTo(b.x,y+press,b.x+b.r,y+press,b.r);x.arcTo(b.x+b.w,y+press,b.x+b.w,y+press+b.r,b.r);x.lineTo(b.x+b.w,rest.length?L.y0:H+20);x.lineTo(b.x,rest.length?L.y0:H+20);x.fill();
+      const ns=Math.min(b.w*.4,b.h*.36,64),ts=Math.max(12,Math.min(17,b.w*.115)),two=K>1||p.p>1;font(ns,BIG);x.fillStyle=p.p===1?RED:CREAM;text(String(p.p),c,y+press+ns*1.12);
+      if(here){let ty=y+press+ns*1.12+ts*1.5;font(ts,TXT,600);x.fillStyle=CREAM;if(two){text(p.n,c,ty,b.w-12);ty+=ts*1.3}if(ty<b.y+b.h-ts*.4){font(ts*(two?.9:1.05),TXT,400);x.globalAlpha=.75;text(p.s,c,ty,b.w-8);x.globalAlpha=1}if(p.me&&p.p===1&&!two){font(ts*1.05,TXT,600);text('Это вы!',c,ty+ts*1.4,b.w-8)}}
+    }
+    side.forEach(land);
+    win.forEach((p,i)=>{
+      const c=L.at.get(p),v=t-at.get(p),n=u-i*.07,r=c.d/2;if(v<0&&!calm)return;
+      if(n<=0&&!calm){const o=drop(v,-c.d,c.y,WHOP,.34);x.save();x.translate(c.x,o.y+r*(1-o.s));x.scale(wide(o.s),o.s);x.fillStyle=RED;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore()}
+      const s=calm?1:n<.06?.7:1-.3*Math.exp(-10*(n-.06))*Math.cos(2*Math.PI*5*(n-.06)),k=c.d/46,sy=.7; // палка меньше, чем в логотипе, чтобы лицо было крупнее
+      if(n>0||calm)face(p,c.x,c.y,c.d,n,s,CREAM);
+      if(!L.at.get(p).b&&(n>0||calm)){const ts=Math.max(12,Math.min(17,c.d*.2));font(ts,TXT,600);x.fillStyle=CREAM;text(p.n,c.x,c.y+r+ts*1.4,c.d*1.8)}
+      const STAND=c.y-r-k*7,hit=c.y+r-c.d*s,e=n<0?STAND-H*.9*n/-.13:n<.06?hit:Math.min(hit*(1-clamp((n-.06)/.16))+STAND*clamp((n-.06)/.16),hit-2)-c.d*.14*Math.max(0,spring(n-.06,4,8));
+      if(n>-.13||calm){x.save();x.translate(c.x,calm?STAND:e);x.rotate(calm||n<.06?0:.08*spring(n-.06,3.2,5));x.scale(k*.74,k*sy*(calm?1:n<.06?.9:1+.09*spring(n-.06,5,9)));x.fillStyle=CREAM;x.fill(STICK);x.restore()}
+    });
+    x.restore();
+    if(q>0){const k=clamp(q/OUT);x.fillStyle=DARK;x.beginPath();x.arc(L.cx,L.cy,Math.hypot(W,H)*k*k*k,0,7);x.fill()} // точка растёт и закрывает экран
+  }
+  const t0=performance.now()-(w.t||0)*1000;let exit=0,over=false,raf=0,timer=0;
+  const now=()=>(performance.now()-t0)/1000,told=()=>{if(!say.textContent)say.textContent=w.h+': '+win.map(p=>p.n).join(', ')};
+  function stop(){if(over)return;over=true;cancelAnimationFrame(raf);clearTimeout(timer);removeEventListener('keydown',key,true);box.remove();done&&done()}
+  function leave(){if(exit||over)return;exit=now();clearTimeout(timer);timer=setTimeout(stop,(calm?0:OUT+FADE)*1000+400);if(calm)stop()}
+  function key(e){if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Shift')return;e.preventDefault();e.stopPropagation();if(now()>.5)leave()}
+  function tick(){
+    if(over)return;const t=now(),W=box.clientWidth,H=box.clientHeight;if(!W||!H){raf=requestAnimationFrame(tick);return}
+    if(!L||L.W!==W||L.H!==H){const r=Math.min(devicePixelRatio||1,2,Math.sqrt(5e6/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
+    if(t>SLAM)told();if(!exit&&t>=(calm?5:END))leave();if(over)return;
+    const q=exit?t-exit:0;draw(calm?SLAM+3:t,q);
+    if(q>OUT){box.style.opacity=Math.max(0,1-(q-OUT)/FADE);if(q>OUT+FADE)return stop()}
+    raf=requestAnimationFrame(tick);
+  }
+  box.addEventListener('click',()=>{if(now()>.5)leave()});addEventListener('keydown',key,true);
+  timer=setTimeout(leave,Math.max(0,(END-(w.t||0))*1000+1500)); // вкладка скрыта и кадры не идут: итоги всё равно откроются
+  document.body.append(box);
+  for(const f of['400 40px "Dela Gothic One"','600 16px "Golos Text"'])try{document.fonts.load(f,w.b+w.h+'Итоги1234567890').catch(()=>{})}catch(e){}
+  tick();return{stop,SLAM,END};
+}
+// Итог для анимации. Без голосов победителя нет, тогда сразу список.
+function winMake(){
+  const l=ranking();if(!l.length||!l[0].pts)return null;const k=l.filter(p=>p.pts===l[0].pts).length;
+  return{id:party.openedAt,at:performance.now(),h:k>1?'Победила':'Победитель вечера',b:(k>1?'Дружба':l[0].name).toLocaleUpperCase('ru'),
+    ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:''}))};
+}
+// Игроку уходит то же самое, но без чужих id: по ним страница узнаёт вернувшегося игрока.
+const winFor=(w,p)=>({id:w.id,t:(performance.now()-w.at)/1000,h:w.h,b:w.b,ps:w.ps.map(({id,...q})=>id===p.id?{...q,me:1}:q)});
+let winNow=null;
+function winShow(){
+  if(!party.win){albumRun();return}
+  // Сборка видео грузит компьютер, поэтому начинается после анимации.
+  winNow=winAnim(party.win,k=>{const p=party.players.find(q=>q.face&&q.face.k===k);return p?p.face.img:null},()=>{winNow=null;albumRun()});
+}
+/* лица для анимации: 2 секунды с камеры каждого, 20 кадров одной картинкой. Звука в ней нет, весит около 100 КБ и открывается на любом телефоне.
+   Готовим, пока идёт показ, и сразу раздаём игрокам, чтобы к итогам всё было на месте. */
+const FACE=200;let faceBusy=false;
+async function facePic(blob,from){
+  const MB=await loadMB(),inp=new MB.Input({source:new MB.BlobSource(blob),formats:MB.ALL_FORMATS}),tr=await inp.getPrimaryVideoTrack();if(!tr)return null;
+  const cv=new OffscreenCanvas(FACE*5,FACE*4),cx=cv.getContext('2d');let t0=null,n=0;
+  const put=(s,k)=>{const w=s.displayWidth,h=s.displayHeight,m=Math.min(w,h);s.draw(cx,(w-m)/2,(h-m)/2,m,m,k%5*FACE,Math.floor(k/5)*FACE,FACE,FACE)};
+  let last=null;
+  for await(const s of new MB.VideoSampleSink(tr).samples()){
+    if(t0===null)t0=s.timestamp;while(n<20&&s.timestamp-t0>=from+n*.1)put(s,n++);
+    if(last)last.close();last=s;if(n>=20)break;
+  }
+  if(!last)return null;while(n<20)put(last,n++);last.close(); // запись короче: дальше стоит последний кадр
+  return cv.convertToBlob({type:'image/jpeg',quality:.72});
+}
+async function faceRun(){
+  if(faceBusy)return;faceBusy=true;const game=party.openedAt;
+  try{for(const p of actors()){
+    if(p.face)continue;let s=null; // самая длинная реплика с камерой из двух дублей
+    party.rounds.forEach(R=>R.who.forEach((id,t)=>{const k=id===p.id&&R.takes[t]&&kept.get(R.takes[t]);if(k)for(const q of k.segs)if(q.url&&q.cam&&q.cam.url===q.url&&(!s||q.b-q.a>s.b-s.a))s=q}));
+    if(!s)continue;
+    try{
+      const b=await facePic(s.cam.blob,(s.pre||0)+Math.max(0,(s.b-s.a-2)/2));if(!b)continue;const img=new Image();img.src=URL.createObjectURL(b);await img.decode();URL.revokeObjectURL(img.src);
+      const data=await b.arrayBuffer();if(!party.on||party.openedAt!==game)return;
+      p.face={k:game+':'+party.players.indexOf(p),img,data};if(party.win)for(const q of party.win.ps)if(q.id===p.id)q.f=p.face.k;
+      for(const q of party.players)faceSend(q);
+    }catch(e){console.warn('Лицо не собралось:',e)}
+  }}finally{faceBusy=false}
+}
+// Каждому игроку каждое лицо один раз на соединение.
+function faceSend(p){
+  if(!p.conn||!p.conn.open)return;if(p.faceTo!==p.conn){p.faceTo=p.conn;p.faceGot=new Set()}
+  for(const q of party.players)if(q.face&&!p.faceGot.has(q.face.k)){p.faceGot.add(q.face.k);send(p,{t:'face',k:q.face.k,data:q.face.data})}
 }
 
 /* готовые дубли: список с файлами для скачивания. Собирает их страница хозяина, у неё же их забирают игроки.
