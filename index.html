@@ -228,6 +228,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--lacquer)}
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
 .plist small{color:var(--muted)}
+.plist li.zoo{position:relative;align-self:flex-start;flex-direction:column;gap:2px;width:132px;border:0;border-radius:0;background:none;padding:0;text-align:center;justify-content:flex-start}.zc{display:block;width:120px;height:112px}.zc.big{width:204px;height:182px}.plist.pick{gap:14px 22px;margin:18px 0 26px}.plist.pick li.zoo{width:204px}.plist li.zoo>:not(canvas):not(.kick){margin-right:16.6%}.plist.pick li.zoo>:not(canvas){margin-right:32%}.plist.pick li.zoo span{font-size:20px;max-width:68%}@media (min-width:621px){.plist.many li.zoo,.plist.many .zc.big{width:186px}.plist.many .zc.big{height:166px}}@media (min-width:1100px){.plist.pick:not(.many) .zc.big{width:272px;height:243px}.plist.pick:not(.many) li.zoo{width:272px}}@media (max-width:620px){.plist.pick{gap:12px 8px}.plist.pick li.zoo{width:150px}.zc.big{width:150px;height:134px}}.plist li.zoo span{max-width:100%;overflow-wrap:anywhere;line-height:1.2;font-weight:600}.plist li.zoo .kick{position:absolute;top:0;right:0;width:40px;height:40px;font-size:22px}
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
@@ -2525,7 +2526,7 @@ function onPhone(conn,m){
     let p=party.players.find(q=>q.id==='p-'+id);
     if(!p){
       if(party.players.length>=40||(party.phase==='lobby'&&actors().length>=MAXP)){try{conn.send({t:'view',kind:'full',head:'Комната заполнена',text:'Играть могут до '+MAXP+' человек.'})}catch(e){}return}
-      p={id:'p-'+id,name:uniqueName(name),phone:true,aud:party.phase!=='lobby',pts:0,clip:null};party.players.push(p);
+      p={id:'p-'+id,name:uniqueName(name),phone:true,aud:party.phase!=='lobby',pts:0,clip:null};party.players.push(p);zooDeal();
     }
     p.conn=conn;p.seen=Date.now();partyDraw();faceSend(p);return;
   }
@@ -2541,11 +2542,46 @@ function onPhone(conn,m){
 const uniqueName=n=>{let k=n,i=2;while(party.players.some(p=>p.name.toLowerCase()===k.toLowerCase()))k=n+' '+i++;return k};
 setInterval(()=>{if(!party.on)return;let ch=false;for(const p of party.players)if(p.conn&&Date.now()-p.seen>16000){try{p.conn.close()}catch(e){}p.conn=null;ch=true}if(ch)partyDraw()},4000);
 
+/* животные: каждый игрок получает своё при входе и остаётся с ним, пока открыта комната. Зрителям животное достаётся, когда они садятся играть. */
+function zooDeal(){
+  for(const p of party.players)if(p.aud)p.zoo=null;
+const used=new Set();for(const p of actors())if(used.has(p.zoo))p.zoo=null;else if(p.zoo!=null)used.add(p.zoo); // вернулся игрок, чьё животное уже занято
+  for(const p of actors())if(p.zoo==null){const free=[...Array(10).keys()].filter(k=>!used.has(k));used.add(p.zoo=free[Math.floor(Math.random()*free.length)])}
+}
+// Кадры для облачков на экране выбора: случайные из всей картотеки, поэтому чужой выбор по ним не угадать.
+let reel=[],reelFor=0;
+function pickReel(){
+  if(reelFor!==party.openedAt){
+    const list=reel=[];reelFor=party.openedAt;
+    for(const c of shuffle(partyClips().filter(c=>c.thumb)).slice(0,14)){const i=new Image();i.src=encodeURI(BASE+c.id+'/'+c.thumb);i.decode().then(()=>{list.push(i);if(list.length===3&&party.on&&party.phase==='pick'&&reel===list)partyDraw()}).catch(()=>{})}
+  }
+  return reel.length>2?reel:null;
+}
+const zooMood=p=>party.phase!=='pick'?0:p.clip?2:1;
+// Какое видео выбрано, не передаём: видно только, что человек решил.
+const zooView=me=>actors().map(p=>({n:p.name,a:p.zoo,m:zooMood(p),off:p.phone&&!p.conn?1:0,me:p===me?1:0}));
+// «Ага!» голосом животного и короткий звоночек. Звук считается на месте, файла нет: гудок проходит через резонансы гласной «а», на месте «г» смычка и щелчок.
+const AHA=[[215,1.08],[150,.92],[135,.9],[290,1.15],[92,.8],[105,.84],[185,1.02],[265,1.15],[320,1.24],[165,.96]]; // высота голоса и размер головы, порядок как в zooHead
+function ahaPlay(c,to,k,t){
+  const [f0,sz]=AHA[k],out=c.createGain(),o=c.createOscillator(),amp=c.createGain(),n=c.createBufferSource(),nb=c.createBuffer(1,Math.ceil(c.sampleRate*.05),c.sampleRate),d=nb.getChannelData(0),ng=c.createGain(),nf=c.createBiquadFilter();
+  const A=t+.13,B=t+.2,E=B+.36;out.gain.value=.5;out.connect(to);
+  o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.96,A);o.frequency.setValueAtTime(f0*1.25,B);o.frequency.linearRampToValueAtTime(f0*1.75,B+.12);o.frequency.linearRampToValueAtTime(f0*1.1,E);
+  const g=amp.gain;g.setValueAtTime(0,t);g.linearRampToValueAtTime(.7,t+.025);g.setValueAtTime(.7,A-.02);g.linearRampToValueAtTime(.05,A+.01);g.setValueAtTime(.05,B);g.linearRampToValueAtTime(1,B+.03);g.setValueAtTime(1,E-.16);g.linearRampToValueAtTime(0,E);
+  o.connect(amp);
+  for(const [at,near,q,v] of[[760,300,7,1],[1250,1750,9,.6],[2550,2150,12,.28],[3500,3400,14,.12]]){ // к «г» и обратно резонансы сдвигаются
+    const b=c.createBiquadFilter(),x=c.createGain(),f=b.frequency;b.type='bandpass';b.Q.value=q;x.gain.value=v*2.2;f.setValueAtTime(at*sz*.93,t);f.setValueAtTime(at*sz*.93,A-.04);f.linearRampToValueAtTime(near*sz,A+.01);f.setValueAtTime(near*sz,B);f.linearRampToValueAtTime(at*sz,B+.05);amp.connect(b);b.connect(x);x.connect(out)}
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(c.sampleRate*.008));n.buffer=nb;nf.type='bandpass';nf.frequency.value=1700*sz;nf.Q.value=2;ng.gain.value=.5;n.connect(nf);nf.connect(ng);ng.connect(out);n.start(B-.008);
+  for(const [f,at,v] of[[1568,.1,.16],[2093,.19,.16]]){const s=c.createOscillator(),e=c.createGain();s.frequency.value=f;e.gain.setValueAtTime(0,B+at);e.gain.linearRampToValueAtTime(v,B+at+.006);e.gain.exponentialRampToValueAtTime(.0005,B+at+.55);s.connect(e);e.connect(out);s.start(B+at);s.stop(B+at+.6)}
+  o.start(t);o.stop(E+.02);
+}
+// Играет только у хозяина: хором со всех телефонов был бы шум. Звук разрешён, потому что хозяин уже нажал «Начать игру».
+const aha=(k,wait)=>{const c=ac();if(c.state==='running')ahaPlay(c,c.destination,k,c.currentTime+Math.max(0,wait-.06))};
+
 /* что видит каждый телефон */
 function viewFor(p){
   const R=party.rounds[party.r],o={t:'view',code:party.code,name:p.name,kind:'wait',head:'',text:''};
   const ph=party.phase;
-  if(ph==='lobby'){o.head='Вы в комнате!';o.lobby=1;o.text='Откиньтесь на спинку кресла и ожидайте старта игры.';o.note='Озвучивать будете здесь же, приготовьте микрофон и наушники. Лучше всего с компьютера, в Chrome.'}
+  if(ph==='lobby'){o.head='Вы в комнате!';o.lobby=1;o.text='Откиньтесь на спинку кресла. Если вы на табуретке, просто ждите.'}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
     o.kind='pick';o.head='Выберите видео';o.text='Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
@@ -2561,6 +2597,7 @@ function viewFor(p){
     else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}));if(party.win)o.win=winFor(party.win,p)}
+  if(ph==='lobby'||ph==='pick')o.zoo=zooView(p);
   if(party.album&&ph!=='vote')o.album=albumView(party.album);
   return o;
 }
@@ -2578,7 +2615,7 @@ function setVote(p,r,i){
   R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes))endVote();else partyDraw();
 }
 function go(phase){party.phase=phase;partyDraw();window.scrollTo(0,0)}
-function startPick(){partyFree();party.players.forEach(p=>{p.clip=null;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];go('pick')}
+function startPick(){partyFree();party.players.forEach(p=>{p.clip=null;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();go('pick')}
 // Игроки встают в случайный круг, и каждый берёт вторым ролик соседа: у всех ровно две озвучки, а свой ролик дважды не достанется никому.
 function makePairs(){
   const c=shuffle(actors()),clips=partyClips();
@@ -2657,12 +2694,12 @@ function partyDraw(){
     B.append(j,people(true));
     const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=el('button','btn','Добавить');ab.type='submit';add.append(inp,ab);
-    add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});inp.value='';partyDraw();$('partyName').focus()});
+    add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
     const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;B.append(add);
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
-    B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Ролик озвучат двое: тот, кто его выбрал, и ещё один случайный игрок. Чем короче ролик, тем быстрее идёт игра. Можно взять и своё видео.'),people(false));
+    B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
     if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c)p.clip=c.id});party.pickFor=null;partyDraw()}));
     B.append(r);const p=pById(party.pickFor);
@@ -2710,24 +2747,65 @@ function partyDraw(){
 }
 
 // Говорящие животные для тех, у кого нет записи с камеры: лиса, лягушка, панда, петух, слон, лев, свинья, кот, заяц, сова. Рисунок в квадрате 200×200 с центром в нуле, рот и глаза считаются от времени.
-function zooHead(x,k,t){
-  k=(k%10+10)%10;const K='#17110f',W='#fffaf0',mo=Math.abs(Math.sin(t*7.3+k*1.7))*(.55+.45*Math.sin(t*2.1+k)),bl=(t+k*.7)%2.9<.13?.1:1;
+function zooHead(x,k,t,m){ // m: 1 задумался и смотрит вверх, 2 обрадовался
+  k=(k%10+10)%10;const K='#17110f',W='#fffaf0',th=m===1,side=th?Math.tanh(5*Math.sin(t*1.1+k*2)):0,gx=side*.55,gy=th?-.75:0,mo=th?0:m===2?.95:Math.abs(Math.sin(t*7.3+k*1.7))*(.55+.45*Math.sin(t*2.1+k)),bl=(t+k*.7)%2.9<.13?.1:1;
   const e=(cx,cy,rx,ry,c,r)=>{x.fillStyle=c;x.beginPath();x.ellipse(cx,cy,rx,ry,r||0,0,7);x.fill()},two=(cx,cy,rx,ry,c,r)=>{e(-cx,cy,rx,ry,c,-(r||0));e(cx,cy,rx,ry,c,r)},
     p=(d,c)=>{x.fillStyle=c;x.fill(zooHead[d]||(zooHead[d]=new Path2D(d)))},pp=(d,c)=>{p(d,c);x.save();x.scale(-1,1);p(d,c);x.restore()},
-    eyes=(cx,cy,r,w)=>{if(w)two(cx,cy,w,w*bl,W);two(cx,cy,r,r*bl,K);if(bl===1)two(cx,cy-r*.35,r*.32,r*.32,W)},mouth=(cy,w,h,c)=>{const a=h*(.12+mo);e(0,cy+a,w,a,c||'#6d1b1b');if(mo>.35){x.save();x.beginPath();x.ellipse(0,cy+a,w,a,0,0,7);x.clip();e(0,cy+a*2,w*.7,a*.75,'#f07a78');x.restore()}};
+    duo=(cx,cy,rx,ry,c,dx,dy)=>{e(-cx+dx,cy+dy,rx,ry,c);e(cx+dx,cy+dy,rx,ry,c)},
+    eyes=(cx,cy,r,w)=>{if(th){w=w||r*1.95;const q=w-r;two(cx,cy,w+2.5,w*bl+2.5,K);two(cx,cy,w,w*bl,W);if(bl===1){duo(cx,cy,r,r,K,gx*q,gy*q);duo(cx,cy,r*.32,r*.32,W,gx*q+r*.3,gy*q-r*.35)}return}if(w)two(cx,cy,w,w*bl,W);two(cx,cy,r,r*bl,K);if(bl===1)two(cx,cy-r*.35,r*.32,r*.32,W)},mouth=(cy,w,h,c)=>{const a=h*(.12+mo);e(0,cy+a,w,a,c||'#6d1b1b');if(mo>.35){x.save();x.beginPath();x.ellipse(0,cy+a,w,a,0,0,7);x.clip();e(0,cy+a*2,w*.7,a*.75,'#f07a78');x.restore()}};
   x.fillStyle=['#2f7f86','#f2b632','#6fae5c','#3f6fb0','#f29a4a','#5b4a9c','#58a7a0','#f2c94c','#c25b8a','#87b9d6'][k];x.fillRect(-100,-100,200,200);
-  x.save();x.translate(Math.sin(t*2.4+k)*4,6+Math.sin(t*4.8+k)*2.5-mo*3);x.rotate(Math.sin(t*2.4+k)*.06);
+  x.save();if(th){x.translate(side*3,7+Math.sin(t*1.7+k)*1.5);x.rotate(side*.1)}else{x.translate(Math.sin(t*2.4+k)*4,6+Math.sin(t*4.8+k)*2.5-mo*3);x.rotate(Math.sin(t*2.4+k)*.06)}
   if(k===0){pp('M18 -44L70 -92Q78 -60 66 -14Z','#e8702a');pp('M34 -46L64 -76Q68 -54 60 -30Z',K);p('M0 -58Q54 -58 76 -6Q52 24 24 52Q0 74 -24 52Q-52 24 -76 -6Q-54 -58 0 -58Z','#e8702a');pp('M76 -6Q46 -2 22 16Q8 28 0 34L0 66Q14 64 24 52Q52 24 76 -6Z',W);eyes(29,-12,8);mouth(44,11,10);e(0,34,11,8,K)}
   if(k===1){two(38,-50,27,27,'#4ea24a');e(0,10,80,58,'#4ea24a');e(0,34,60,30,'#a9d86e');eyes(38,-52,11,19);two(9,-6,3,4,'#2c6a2e');mouth(16,46,18)}
-  if(k===2){two(56,-52,25,25,K);e(0,4,74,66,W);two(31,-4,19,25,K,.5);two(29,-6,8,8*bl,W);if(bl===1)two(29,-5,4.5,4.5,K);mouth(40,13,11);e(0,26,13,9,K)}
+  if(k===2){two(56,-52,25,25,K);e(0,4,74,66,W);two(31,-4,19,25,K,.5);if(th){two(29,-6,13,13*bl,W);if(bl===1)duo(29,-6,6.5,6.5,K,gx*6.5,gy*6.5)}else{two(29,-6,8,8*bl,W);if(bl===1)two(29,-5,4.5,4.5,K)}mouth(40,13,11);e(0,26,13,9,K)}
   if(k===3){for(const a of[-26,0,26])e(a,-66+Math.abs(a)*.3,18,23,'#d92f22');e(0,8,58,66,W);p('M-58 40Q0 100 58 40L70 110L-70 110Z',W);two(12,58,11,21,'#d92f22');eyes(27,-14,9);p('M-23 14Q0 -8 23 14Q12 26 0 30Q-12 26 -23 14Z','#f2a11f');x.save();x.translate(0,mo*13);p('M-17 20Q0 28 17 20Q8 40 0 42Q-8 40 -17 20Z','#cf7f10');x.restore()}
   if(k===4){two(70,-10,34,46,'#7f93a8');two(70,-8,21,32,'#e6a9b0');e(0,-12,54,58,'#94a8bc');eyes(27,-18,8);mouth(38,20,13);x.strokeStyle='#94a8bc';x.lineCap='round';x.lineWidth=27;x.beginPath();x.moveTo(0,4);x.quadraticCurveTo(-4,52,12-mo*8,68-mo*4);x.quadraticCurveTo(26,80-mo*14,42,64-mo*24);x.stroke();x.strokeStyle='#7f93a8';x.lineWidth=3;for(const y of[18,31,44]){x.beginPath();x.moveTo(-11,y);x.lineTo(10,y);x.stroke()}pp('M17 22Q32 24 30 46Q20 42 15 32Z',W)}
   if(k===5){for(let i=0;i<12;i++){const a=i*Math.PI/6;e(Math.cos(a)*62,2+Math.sin(a)*60,27,27,'#a4521b')}two(42,-46,17,17,'#f0b23c');e(0,4,56,56,'#f0b23c');eyes(23,-10,8);two(14,28,19,16,'#fbe3ae');mouth(36,13,12);p('M-14 10Q0 5 14 10Q8 24 0 26Q-8 24 -14 10Z',K)}
   if(k===6){pp('M20 -52Q44 -86 74 -74Q76 -44 58 -22Z','#e77f95');e(0,6,72,64,'#f6a5b4');eyes(34,-14,8);mouth(48,17,10);e(0,22,31,22,'#e77f95');two(11,22,6,9,'#8f3a50')}
-  if(k===7){pp('M12 -48L58 -90Q72 -50 66 -10Z','#2a2530');pp('M32 -50L55 -73Q60 -52 56 -36Z','#e88ca0');e(0,6,70,60,'#2a2530');two(29,-6,17,17*bl,'#b8e04a');if(bl===1)two(29,-6,5,14,K);mouth(33,12,12,'#a32c35');p('M-9 20L9 20L0 31Z','#e88ca0');x.strokeStyle=W;x.lineWidth=2.5;x.lineCap='round';x.beginPath();for(const s of[-1,1])for(const a of[-9,0,9]){x.moveTo(s*30,30+a*.5);x.lineTo(s*82,28+a*2)}x.stroke()}
+  if(k===7){pp('M12 -48L58 -90Q72 -50 66 -10Z','#2a2530');pp('M32 -50L55 -73Q60 -52 56 -36Z','#e88ca0');e(0,6,70,60,'#2a2530');two(29,-6,17,17*bl,'#b8e04a');if(bl===1)duo(29,-6,th?6:5,th?9:14,K,gx*10,gy*8);mouth(33,12,12,'#a32c35');p('M-9 20L9 20L0 31Z','#e88ca0');x.strokeStyle=W;x.lineWidth=2.5;x.lineCap='round';x.beginPath();for(const s of[-1,1])for(const a of[-9,0,9]){x.moveTo(s*30,30+a*.5);x.lineTo(s*82,28+a*2)}x.stroke()}
   if(k===8){two(27,-62,16,44,'#e9e2da',.16);two(27,-60,8,32,'#f3a6b2',.16);e(0,22,60,54,'#f7f2ea');two(40,38,13,9,'#f7c3ca');eyes(25,10,9);mouth(42,13,13);p('M-10 28Q0 24 10 28Q6 38 0 39Q-6 38 -10 28Z','#e8788c');p('M-9 41L-1 41L-1 56L-9 56ZM1 41L9 41L9 56L1 56Z',W)}
-  if(k===9){pp('M8 -46Q40 -50 66 -88Q80 -40 66 0Z','#70482c');e(0,10,72,70,'#8a5a36');e(0,52,46,40,'#e2bf8c');two(29,-12,31,31,'#f0d9ae');two(29,-12,20,20*bl,'#f29a1f');if(bl===1){two(29,-12,11,11,K);two(33,-17,4,4,W)}p('M-13 10Q0 2 13 10L0 28Z','#e2b02a');x.save();x.translate(0,mo*12);p('M-9 20L9 20L0 34Z','#b9860f');x.restore()}
+  if(k===9){pp('M8 -46Q40 -50 66 -88Q80 -40 66 0Z','#70482c');e(0,10,72,70,'#8a5a36');e(0,52,46,40,'#e2bf8c');two(29,-12,31,31,'#f0d9ae');two(29,-12,20,20*bl,'#f29a1f');if(bl===1){duo(29,-12,11,11,K,gx*9,gy*9);if(th)duo(29,-12,4,4,W,gx*9+4,gy*9-5);else two(33,-17,4,4,W)}p('M-13 10Q0 2 13 10L0 28Z','#e2b02a');x.save();x.translate(0,mo*12);p('M-9 20L9 20L0 34Z','#b9860f');x.restore()}
   x.restore();
+}
+// Значок игрока в комнате: его животное, а над ним облачко, пока человек выбирает видео, или «!» из логотипа, когда выбрал.
+// a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
+// reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. aha(a, через сколько секунд) вызывается, когда думавший выбрал. Код одинаковый в index.html и room.html.
+const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
+function zooEl(a,m,label,aha,reel){
+  let z=zooAll.get(a);const now=performance.now()/1000;
+  if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={c,m,at:m===2?-9:now};zooAll.set(a,z)}
+  if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28;if(aha)aha(a,z.at-now+.12)}z.m=m} // выбрали разом: по очереди
+  z.reel=reel||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
+}
+function zooLoop(ms){
+  zooRaf=0;let on=false;const go=ms-zooTick>30;if(go)zooTick=ms;
+  for(const [a,z] of zooAll){if(!z.c.isConnected)continue;on=true;if(go&&z.c.clientWidth)zooDraw(z,a,ms/1000)}
+  if(on)zooRaf=requestAnimationFrame(zooLoop);
+}
+function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
+  const big=z.reel,W=big?170:120,H=big?152:112,hx=big?58:50,hy=big?106:66,c=z.c,w=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2)),h=Math.round(w*H/W);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const x=c.getContext('2d'),calm=zooCalm.matches,t=calm?1.2:now,v=calm?9:now-z.at,m=z.m===2&&v<0?1:z.m,clamp=q=>Math.min(1,Math.max(0,q)),spring=(q,f,d)=>q<0?0:Math.exp(-d*q)*Math.sin(2*Math.PI*f*q);
+  x.setTransform(w/W,0,0,w/W,0,0);x.clearRect(0,0,W,H);
+  const hop=m===2?Math.max(0,spring(v-.12,2.2,5))*13:0;
+  x.save();x.translate(hx,hy-hop);x.beginPath();x.arc(0,0,43,0,7);x.fillStyle=m===2?'#f4eadb':'rgba(244,234,219,.3)';x.fill();x.beginPath();x.arc(0,0,40,0,7);x.clip();x.scale(.4,.4);zooHead(x,a,t,m===2&&v>1.1?0:m);x.restore();
+  if(m===1){ // облачко с точками
+    const k=v<0?1:clamp(v/.25)*(1+.25*spring(v-.1,3,8)),b=Math.sin(t*1.7+a)*1.6,dot=(cx,cy,r)=>{x.beginPath();x.arc(cx,cy,r*k,0,7);x.fill()};
+    const puffs=big?[[-34,6,18],[-18,-10,21],[8,-14,23],[32,-3,19],[26,12,17],[-4,14,21],[-22,14,16],[12,4,12]]:[[-14,2,10],[-4,-5,11],[9,-3,10.5],[16,4,9],[3,5,10.5],[-7,5,9]],cloud=d=>{x.beginPath();for(const [cx,cy,r] of puffs){x.moveTo(cx+r-d,cy);x.arc(cx,cy,r-d,0,7)}};
+    x.save();x.fillStyle='#f4eadb';x.shadowColor='rgba(14,12,11,.55)';x.shadowBlur=w/40;if(big){dot(83,79,3.6);dot(90,70,5)}else{dot(77,40,3.2);dot(82,32.5,4.6)}
+    x.translate(big?115:92,(big?40:17)+b);x.scale(k,k);cloud(0);x.fill();x.shadowColor='transparent';
+    if(big){ // кадры листаются, как барабан; у каждого животного свой порядок
+      cloud(3.5);x.clip();const n=big.length,q=t/1.15+a*.37,i=Math.floor(q),f=clamp((q-i-.72)/.28),s=f*f*(3-2*f);
+      for(const [o,u] of[[0,-s],[1,1-s]]){const g=big[(i+o+a*5)%n],z=Math.max(104/g.width,74/g.height),gw=g.width*z,gh=g.height*z;x.save();x.beginPath();x.rect(u*104-52,-38,104,76);x.clip();x.drawImage(g,u*104-gw/2,-1-gh/2,gw,gh);x.restore()}
+    }else for(let i=0;i<3;i++){const u=calm?1:clamp(Math.sin(t*3.6-i*.9)*.6+.6);x.globalAlpha=.3+.7*u;x.fillStyle='#0e0c0b';x.beginPath();x.arc(-9+i*10,1-u*2,2.9,0,7);x.fill()}
+    x.restore();
+  }
+  if(m===2){ // «!»: сначала точка, палка прибивает её сверху
+    const u=v-.12,s=u<0?1:1-.35*Math.exp(-10*u)*Math.cos(2*Math.PI*5*u),d=clamp(v/.08),y=u<0?-70+70*clamp(v/.12)**2:-5*Math.max(0,spring(u,4,8)),STICK=zooDraw.p||(zooDraw.p=new Path2D('M-12.5 -87.5Q-19.9 -87.5 -19.9 -80.4Q-19.7 -50 -16.9 -24.9L-15 -5.6Q-14 0 -7.9 0L7.9 0Q14 0 15.2 -6.4L16.9 -24.9Q19.7 -50 19.9 -80.2Q19.6 -87.5 12.5 -87.5Z'));
+    x.save();x.translate(big?122:97,big?92:51);if(big)x.scale(1.45,1.45);x.lineJoin='round';x.strokeStyle='#0e0c0b';
+    if(u>0&&u<.4){const q=u/.4,r0=12+13*(1-(1-q)**3),r1=12+19*Math.min(1,q*2)**.6;x.save();x.translate(0,-9);x.strokeStyle='#e5351f';x.lineWidth=2.6;x.lineCap='round';x.beginPath();if(r1>r0)for(let i=0;i<9;i++){const g=i*Math.PI/4.5;x.moveTo(Math.cos(g)*r0,Math.sin(g)*r0);x.lineTo(Math.cos(g)*r1,Math.sin(g)*r1)}x.stroke();x.restore()}
+    x.beginPath();x.ellipse(0,-7.6*s,7.6*d/Math.sqrt(s),7.6*s*d,0,0,7);x.lineWidth=5;x.stroke();x.fillStyle='#e5351f';x.fill();
+    x.translate(0,-17.5+y);x.rotate(u<0?0:.16*spring(u,3.2,5));x.scale(.34,.34);x.lineWidth=15;x.stroke(STICK);x.fillStyle='#f4eadb';x.fill(STICK);x.restore();
+  }
 }
 // Объявление победителя перед итогами: игроки падают на свои места, у каждого без звука крутится его лицо с записи. Последним мячик
 // встаёт на первое место, палка прибивает его, и точкой «!» оказывается лицо победителя. Код одинаковый в index.html и room.html.
@@ -2854,7 +2932,7 @@ function winAnim(w,pic,done){
 function winMake(){
   const l=ranking();if(!l.length||!l[0].pts)return null;const k=l.filter(p=>p.pts===l[0].pts).length;
   return{id:party.openedAt,at:performance.now(),h:k>1?'Победила':'Победитель',b:(k>1?'Дружба':l[0].name).toLocaleUpperCase('ru'),
-    ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:'',a:actors().indexOf(p)}))};
+    ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:'',a:p.zoo}))};
 }
 // Игроку уходит то же самое, но без чужих id: по ним страница узнаёт вернувшегося игрока.
 const winFor=(w,p)=>({id:w.id,t:(performance.now()-w.at)/1000,h:w.h,b:w.b,ps:w.ps.map(({id,...q})=>id===p.id?{...q,me:1}:q)});
@@ -2959,13 +3037,13 @@ async function giveDub(p,m){
   send(p,o);
 }
 function people(lobby){
-  const u=el('ul','plist');if(!party.players.length)u.append(el('li','off','Пока никого'));
+  const rl=lobby?null:pickReel(),u=el('ul','plist'+(rl?' pick'+(actors().length>6?' many':''):''));if(!party.players.length)u.append(el('li','off','Пока никого'));
   for(const p of party.players){
-    const li=el('li',(p.phone&&!p.conn?'off ':'')+(!lobby&&p.clip?'ok':''));li.append(el('span',null,p.name));
+    const li=el('li',(p.phone&&!p.conn?'off ':'')+(p.zoo!=null?'zoo':!lobby&&p.clip?'ok':''));if(p.zoo!=null)li.append(zooEl(p.zoo,zooMood(p),lobby?'в комнате':p.clip?'видео выбрано':'выбирает видео',aha,rl));li.append(el('span',null,p.name));
     if(p.phone&&!p.conn)li.append(el('small',null,'нет связи'));
     if(p.aud)li.append(el('small',null,'зритель'));
-    else if(!lobby){li.append(el('small',null,p.clip?'выбор сделан':party.up[p.id]?'отправляет видео…':'выбирает…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>{party.pickFor=p.id;party.q='';partyDraw()});li.append(b)}}
-    if(lobby){const x=el('button',null,'×');x.type='button';x.setAttribute('aria-label','Убрать игрока '+p.name);x.addEventListener('click',()=>{send(p,{t:'view',kind:'end',head:'Хозяин убрал вас из комнаты',text:''});party.players=party.players.filter(q=>q!==p);partyDraw()});li.append(x)}
+    else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>{party.pickFor=p.id;party.q='';partyDraw()});li.append(b)}}
+    if(lobby){const x=el('button','kick','×');x.type='button';x.setAttribute('aria-label','Убрать игрока '+p.name);x.addEventListener('click',()=>{send(p,{t:'view',kind:'end',head:'Хозяин убрал вас из комнаты',text:''});party.players=party.players.filter(q=>q!==p);partyDraw()});li.append(x)}
     u.append(li)}
   return u;
 }
