@@ -460,7 +460,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="btn red" id="dubGo" type="button" aria-label="Записать"></button>
-    <button class="btn" id="dubMine" type="button" aria-label="Моя запись"><span class="tx">▶ Моя запись</span></button>
+    <button class="icon" id="dubMine" type="button" aria-label="Послушать мою запись" title="Послушать мою запись"><svg viewBox="0 0 48 48" width="28" height="28" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round" aria-hidden="true"><path d="M17 13v22l18-11z"/></svg></button>
     <button class="icon go" id="dubNext" type="button" aria-label="Следующая реплика" title="Дальше"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="ctl" id="guessRow" hidden style="margin-top:14px">
@@ -858,7 +858,7 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dub .ctl:not(#guessRow) button{width:var(--rb);height:var(--rb);flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #dub .ctl:not(#guessRow) svg{width:34px;height:34px}
   #dub .ctl #dubPrev{background:var(--lacquer-3)}
-  #dub .tx,#dub .gapw{display:none}
+  #dub .gapw{display:none}
   #dub>*{flex:none}#dub>.kara{flex:0 1 auto;min-height:36px}
   /* Финал: «Домой», «Переозвучить заново» и с краю «Скачать», единственная залитая, того же размера, что кнопки озвучки. */
   .finacts{justify-content:space-evenly;padding:10px 0 4px}
@@ -866,13 +866,12 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   .finacts .icon svg:not(.ring){width:34px;height:34px}
   .finacts .icon:active{transform:scale(.88)}
   #dubMine{flex:none;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;touch-action:manipulation}
-  #dubMine::before{content:"";width:16px;height:18px;margin-left:4px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 }
 /* Кружок с лицом: на компьютере видео в кнопке не видно (кружок рисуется на ролике), на телефоне оно заполняет выросшую кнопку. */
 #dubGo{position:relative}
 /* Как кнопка записи в камере iPhone: красный круг (::after) в светлом кольце (рамка), без слов. Идёт запись: круг превращается в квадрат «Стоп». */
 #dub .ctl #dubGo{width:64px;height:64px;flex:none}
-@media not all and (pointer:coarse){#dub .ctl:not(#guessRow){gap:26px;padding:12px 0 8px}#dub .ctl #dubNext,#dub .ctl #dubPrev{width:52px;height:52px}}
+@media not all and (pointer:coarse){#dub .ctl:not(#guessRow){gap:26px;padding:12px 0 8px}#dub .ctl #dubNext,#dub .ctl #dubPrev,#dub .ctl #dubMine{width:52px;height:52px}}
 #dubGo,#dubGo:hover{border:4px solid var(--cream);border-radius:50%;padding:0;background:none;box-shadow:none;animation:none}
 #dubGo::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--cinnabar);transition:inset .3s var(--ease),border-radius .3s var(--ease),transform .12s,background .12s}
 #dubGo.press::after{transform:scale(.78);background:#ff6a55}
