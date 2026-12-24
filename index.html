@@ -2510,20 +2510,20 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%10
 /* связь с телефонами */
 function loadScript(src){return loadScript[src]=loadScript[src]||new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loadScript[src];rej(new Error(src))};document.head.append(s)})}
 const send=(p,m)=>{if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}};
-// Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html (набор там тот же).
-const CODE_ABC='ABEKMHOPCTYX',CODE_BAD=/XY|CYK|CPA|CPY|CPE|HAX|XEP|XPE|CEK|COC|KAK|CACA|TPAX|XOX|CKOT|EB[AYOEH]|YEB|CEP[AYE]|HACP|KKK|POOP|HOMO|BOOB|HOE|YMEP|KOKC|XAM|TBAP|CMEP/; // неприличное и обидное на обоих языках
-function newCode(){let c;do c=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>CODE_ABC[x%CODE_ABC.length]).join('');while(CODE_BAD.test(c));return c}
+// Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html.
+// Только согласные В, К, М, Н, Т, чтобы не складывались слова, и только коды из этого списка: он просмотрен целиком на неприличные сочетания, в том числе задом наперёд.
+const CODES='BKBH BKBT BKMK BKMH BKMT BKTK BHBK BHBT BHKM BHKH BHKT BHMK BHMH BHMT BHTK BTBK KBKM KBKT KBHB KBHK KBHM KBTB KMKB KMKH KMKT KMHB KMHK KMHM KMTK KMTM KMTH KHBK KHBH KHKM KHMK KHMH KTKB KTKM KTKH KTMK KTMH KTMT KTHB MKBK MKBH MKBT MKMH MKMT MKHB MKHK MKHM MKTK MKTM MKTH MHBK MHBH MHKM MHKH MHMK MTKM MTKH MTKT MTMK MTMH HBKB HBKM HBKT HBHK HBHM HBHT HKMK HKMH HKMT HKHB HKHM HKTK HKTM HKTH HMKB HMKM HMKH HMKT HMHB HMHK HMTK HMTM HMTH HTKM HTKH HTKT HTMK HTMH HTMT TBKB TBKM TBKT TBHB TBHT TKBK TKBH TKBT TKMK TKMH TKMT TKHB TKTM TKTH TMKB TMKM TMKH TMKT TMHB TMTK TMTH THBH THBT'.split(' ');
 async function netStart(again=0){
   party.net='wait';
   try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';setShow(false);return}
   if(!party.on)return;
-  party.code=newCode();
+  if(!again)netStart.codes=shuffle(CODES);party.code=netStart.codes[again];
   const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({debug:0},window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
   let tries=0;
   peer.on('open',()=>{if(!mine())return;tries=0;party.net='ok';partyDraw()});
   peer.on('disconnected',()=>{if(!mine()||peer.destroyed)return;setTimeout(()=>{if(mine()&&!peer.destroyed&&peer.disconnected)peer.reconnect()},Math.min(15000,1000*2**tries++))});
   peer.on('error',e=>{if(!mine())return;
-    if(e.type==='unavailable-id'&&party.net!=='ok'&&again<5){peer.destroy();netStart(again+1);return}
+    if(e.type==='unavailable-id'&&party.net!=='ok'&&again<CODES.length-1){peer.destroy();netStart(again+1);return}
     if(party.net==='wait'&&['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){party.net='fail';setShow(false)}});
   peer.on('connection',c=>{c.on('data',m=>{if(mine())onPhone(c,m)});c.on('close',()=>{const p=party.players.find(q=>q.conn===c);if(p){p.conn=null;partyDraw()}})});
 }

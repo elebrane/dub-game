@@ -66,7 +66,7 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
 let id=mem.get('dub:room:id');if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');mem.set('dub:room:id',id)}
 let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='';
-// Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Набор тот же, что CODE_ABC в index.html.
+// Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Сами коды в списке CODES в index.html, здесь набор букв шире.
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
 const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
 const codeOk=c=>c.length===4&&[...c].every(x=>CODE_ABC.includes(x));
