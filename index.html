@@ -1974,31 +1974,13 @@ addEventListener('resize',()=>{if(!$('dub').hidden&&!busy)drawWaves(0);renderTL(
 /* ---------- премьера ---------- */
 function finLines(on){$('lines').hidden=!on;$('finMore').setAttribute('aria-expanded',String(on))}
 $('finMore').addEventListener('click',()=>finLines($('lines').hidden));
-// Звания в финале: нижняя граница процента и варианты, из них случайный.
-const RANKS=[
-  [90,'Оригинал нервно курит в сторонке','Вас уже ищет Голливуд'],
-  [80,'Народный артист кухни и ванной','Голос, которому верят даже коты'],
-  [70,'Заслуженный артист подъезда','Озвучит даже утюг'],
-  [60,'Почти Володарский, только без прищепки','Звезда утренника'],
-  [50,'Мастер эпизода «Кушать подано»','Дублёр дублёра'],
-  [40,'Перевод с кассеты девяностых','Одноголосый, зато от души'],
-  [30,'Режиссёр сказал: «Ну, допустим»','Озвучка по памяти'],
-  [20,'Авторское прочтение','Это был другой фильм?'],
-  [0,'Мастер немого кино','Микрофон всё простил']
-];
-// Звание хранится вместе с дублями: пока записи те же, повторный вход в финал его не меняет.
-function rankOf(t){
-  const [min,...names]=RANKS.find(r=>t>=r[0])||RANKS[RANKS.length-1],key=min+'|'+segs.map(s=>s.url||'').join('|');
-  if(!segs.rank||segs.rank.key!==key)segs.rank={key,name:names[Math.floor(Math.random()*names.length)]};
-  return segs.rank.name;
-}
 function renderFin(){
   finLines(false);
   const sc=segs.map(s=>s.score).filter(x=>x!=null),box=$('lines');box.textContent='';
   if(sc.length){
     const t=Math.round(sc.reduce((a,b)=>a+b,0)/sc.length);
     $('totalPct').textContent=t+'%';
-    $('rank').textContent=rankOf(t);
+    $('rank').textContent=t>=75?'Народный артист дубляжа':t>=55?'Заслуженный голос':t>=35?'Мастер эпизода':'Голос из массовки';
   }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';}
   segs.forEach((s,i)=>{
     const l=el('div','ln');l.append(el('span',null,'Реплика '+(i+1)));
