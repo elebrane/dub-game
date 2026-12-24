@@ -37,6 +37,9 @@ form{display:flex;flex-direction:column;gap:14px}
 .opt{width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .opt small{display:block;color:var(--muted);font-size:14px}
 .opt[aria-pressed=true]{border-color:var(--red)}.opt:disabled{opacity:.4}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards>p{grid-column:1/-1}
+.card{display:flex;flex-direction:column;padding:0 0 10px;overflow:hidden;font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}.card>span,.card>small{padding:0 10px}.card>span{padding-top:9px}.card>small{font-size:13px;font-weight:400;margin-top:3px}
+.pic{display:block;flex:none;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
 .vote .opt{font-family:var(--display);font-size:26px;padding:30px 18px;text-align:center;overflow-wrap:anywhere}
 .vote,.list{display:flex;flex-direction:column;gap:10px}
 .turn main{justify-content:center;text-align:center}.turn{background:var(--red)}.turn .mut,.turn header span{color:#fff}
@@ -101,6 +104,25 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&(!conn||!conn.open||Date.now()-last>7000))connect()});
 const say=m=>{if(conn&&conn.open)conn.send(m)};
 
+/* картинки роликов присылает хозяин: сначала те, что сейчас на экране, потом остальные. Один и тот же img живёт на все обновления списка, поэтому картинки не мигают. */
+const pics={};
+function picEl(id){
+  const x=pics[id]=pics[id]||{at:0,done:false,img:null};if(x.done&&!x.img.src)return null;
+  if(!x.img){x.img=el('img','pic');x.img.alt='';x.img.style.visibility='hidden'}return x.img;
+}
+function onPic(m){
+  const x=pics[m.id];if(!x||x.done)return;x.done=true;
+  if(m.data){x.img.onload=()=>{x.img.style.visibility=''};x.img.onerror=()=>{x.img.removeAttribute('src');x.img.remove()};x.img.src=URL.createObjectURL(new Blob([m.data],{type:'image/jpeg'}))}else x.img.remove();
+  askPics();
+}
+function askPics(){
+  if(!joined||!view||view.kind!=='pick'||!conn||!conn.open)return;
+  const now=Date.now(),l=Object.keys(pics).filter(k=>!pics[k].done&&pics[k].img&&pics[k].img.isConnected);let busy=l.filter(k=>now-pics[k].at<6000).length;if(busy>=6)return;
+  const far=k=>{const r=pics[k].img.getBoundingClientRect();return r.bottom<-200||r.top>innerHeight+400?1:0};
+  for(const [k] of l.filter(k=>now-pics[k].at>=6000).map(k=>[k,far(k)]).sort((a,b)=>a[1]-b[1])){if(busy++>=6)break;pics[k].at=now;say({t:'pic',id:k})}
+}
+setInterval(askPics,700); // связь пропадала: просим недостающее снова
+
 /* запись у себя: ролики качаем кусками, записи отправляем тоже кусками и ждём подтверждения */
 const CHUNK=256*1024,clips={},jobs={};let frame=null,frameReady=false,waitAck=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -109,6 +131,7 @@ function onData(m){
   if(m.t==='ownfail'){for(const k in jobs)if(jobs[k].own)delete jobs[k];ownErr=String(m.text||'');paint();return}
   if(m.t==='dub'){onDub(m);return}
   if(m.t==='face'){onFace(m);return}
+  if(m.t==='pic'){onPic(m);return}
   const c=clips[m.r];if(!c||c.ready)return;c.last=Date.now();
   if(m.t==='noclip'){c.err='Хозяин не смог отправить ролик. Попросите его подключить папку «контент».';paint();return}
   if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';ask(c)}
@@ -513,8 +536,8 @@ function draw(){
   if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}main.append(u)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
-    const s=el('input'),l=el('div','list'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
-    const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt',c.t);b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'))};
+    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
+    const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
     s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
     const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
     const ow=el('button','opt'),oe=el('p'),of=el('input');ow.id='own';ow.type='button';ow.style.textAlign='center';oe.id='ownErr';oe.style.color='#ff8d7c';of.type='file';of.accept='video/*';of.hidden=true;
