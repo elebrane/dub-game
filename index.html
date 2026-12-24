@@ -1995,7 +1995,7 @@ function renderFin(){
   if(sc.length){
     const t=Math.round(sc.reduce((a,b)=>a+b,0)/sc.length);
     $('totalPct').textContent=t+'%';
-    $('rank').textContent=t>=85?'Народный артист дубляжа':t>=70?'Заслуженный голос':t>=50?'Мастер эпизода':'Голос из массовки';
+    $('rank').textContent=t>=75?'Народный артист дубляжа':t>=55?'Заслуженный голос':t>=35?'Мастер эпизода':'Голос из массовки';
   }else{$('totalPct').textContent='Снято!';$('rank').textContent=segs.some(q=>q.url)?'Процент не посчитан: звук ролика прочитать не удалось':'Реплики ещё не записаны';}
   segs.forEach((s,i)=>{
     const l=el('div','ln');l.append(el('span',null,'Реплика '+(i+1)));
