@@ -230,9 +230,10 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
 .plist small{color:var(--muted)}
 .plist li.zoo{position:relative;align-self:flex-start;flex-direction:column;gap:2px;width:132px;border:0;border-radius:0;background:none;padding:0;text-align:center;justify-content:flex-start}.zc{display:block;width:120px;height:112px}.zc.big{width:204px;height:182px}.plist.pick{gap:14px 22px;margin:18px 0 26px}.plist.pick li.zoo{width:204px}.plist li.zoo>:not(canvas):not(.kick){margin-right:16.6%}.plist.pick li.zoo>:not(canvas){margin-right:32%}.plist.pick li.zoo span{font-size:20px;max-width:68%}@media (min-width:621px){.plist.many li.zoo,.plist.many .zc.big{width:186px}.plist.many .zc.big{height:166px}}@media (min-width:1100px){.plist.pick:not(.many) .zc.big{width:272px;height:243px}.plist.pick:not(.many) li.zoo{width:272px}}@media (max-width:620px){.plist.pick{gap:12px 8px}.plist.pick li.zoo{width:150px}.zc.big{width:150px;height:134px}}.plist li.zoo span{max-width:100%;overflow-wrap:anywhere;line-height:1.2;font-weight:600}.plist li.zoo .kick{position:absolute;top:0;right:0;width:40px;height:40px;font-size:22px}
-.cuebox{position:fixed;z-index:60;left:0;top:0;border:5px solid var(--cream);border-radius:20px;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:scale(.3);transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .15s}.cuebox.on{opacity:1;transform:none}
-.cuebox video{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}.cuebox i{position:absolute;left:var(--tx);top:100%;margin:3px 0 0 -13px;border:13px solid transparent;border-top:18px solid var(--cream);border-bottom:0}.cuebox.under i{top:auto;bottom:100%;margin:0 0 3px -13px;border-top:0;border-bottom:18px solid var(--cream)}
-@media(prefers-reduced-motion:reduce){.cuebox{transform:none;transition:none}}
+.cuebox{position:fixed;z-index:60;left:0;top:0;border:5px solid var(--cream);border-radius:20px;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.6);pointer-events:none;opacity:0}.cuebox.on{opacity:1;transition:left .3s,top .3s,width .3s,height .3s,border-width .3s,border-radius .3s;transition-timing-function:cubic-bezier(.3,1.25,.5,1)}.cuebox.on.back{transition-timing-function:cubic-bezier(.4,0,.2,1)}
+.cuebox video{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}.cuebox i{position:absolute;left:var(--tx);top:100%;margin:3px 0 0 -13px;border:13px solid transparent;border-top:18px solid var(--cream);border-bottom:0;transform:scale(var(--ts,1));transform-origin:50% 0}.cuebox.under i{top:auto;bottom:100%;margin:0 0 3px -13px;border-top:0;border-bottom:18px solid var(--cream)}
+.cuebox.on i{transition:left .3s,transform .3s}.cuebox.on.back i{transition-timing-function:cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){.cuebox.on,.cuebox.on i{transition:none}}
 .plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
@@ -2567,31 +2568,42 @@ function cueWake(){
 }
 // mute: хозяин выбрал за многих сразу, вслух и крупно идут первые три, остальные только снимаются на кадры.
 // После фразы отрывок остаётся у головы животного без звука. Кадры снимаем, пока он играет: десять роликов разом браузер бы не потянул.
-// Пока фраза не прозвучала, на этом месте картинка ролика.
-function pinSet(p,c){
-  const n=p.pin={list:[],step:80};
+// Отрывок на экране всегда один: пока фраза не прозвучала, место у головы пустое, оттуда он вырастает и туда же возвращается.
+// Картинка ролика нужна, только если видео не загрузилось.
+function pinSet(p){p.pin={list:[],step:80}}
+function pinThumb(p,c){
+  const n=p.pin;if(!n||n.list.length||!c)return;
   if(hasPic(c))picOf(c).wait.then(r=>{if(!r||p.pin!==n)return;const i=new Image();i.src=r.url;return i.decode().then(()=>{if(!n.list.length)n.list=[i]})}).catch(()=>{});
 }
 function pinShot(e){const c=document.createElement('canvas');c.width=256;c.height=144;const q=Math.max(256/e.videoWidth,144/e.videoHeight),w=e.videoWidth*q,h=e.videoHeight*q;c.getContext('2d').drawImage(e,128-w/2,72-h/2,w,h);return c}
 // Отрывок лежит поверх страницы, а не в списке игроков: список перерисовывается на каждый выбор, и видео в нём обрывалось бы.
-function cuePlace(p){
-  const e=cues.el,x=cues.box,z=zooAll.get(p.zoo),R=z&&z.c.isConnected?z.c.getBoundingClientRect():null;if(!e.videoWidth||!R){x.classList.remove('on');return}
+// back: отрывок возвращается в рамку у головы. Её место на холсте то же, что в zooDraw: 49,1 и 120×70 на поле 170×152.
+function cuePlace(p,back){
+  const e=cues.el,x=cues.box,z=zooAll.get(p.zoo),R=z&&z.c.isConnected?z.c.getBoundingClientRect():null;if(!e.videoWidth||!R){x.classList.remove('on','back');return}
+  const s=R.width/170,put=(l,t,w,h,b,r,tx,ts)=>{const y=x.style;y.left=l+'px';y.top=t+'px';y.width=w+'px';y.height=h+'px';y.borderWidth=b+'px';y.borderRadius=r+'px';y.setProperty('--tx',tx+'px');y.setProperty('--ts',ts)},home=()=>{x.classList.remove('under');put(R.left+49*s,R.top+s,120*s,70*s,3*s,9*s,23*s,s*.65)};
+  if(back){if(x.classList.contains('on')){x.classList.add('back');home()}return}
+  if(!x.classList.contains('on')){home();void x.offsetWidth}
   const W=innerWidth,H=innerHeight,k=e.videoWidth/e.videoHeight,cx=R.left+R.width*.34,top=R.top+R.height*.36,low=R.bottom+34;
   const over=top-22,under=H-low-30,up=over>=Math.min(200,under),h=Math.max(130,Math.min(up?over-12:under,H*.46,Math.min(W-24,560)/k)),w=h*k;
   const l=Math.max(12,Math.min(W-w-12,cx-w/2)),t=Math.max(12,Math.min(H-h-12,up?top-22-h:low+18));
-  x.style.width=w+'px';x.style.height=h+'px';x.style.left=l+'px';x.style.top=t+'px';x.style.setProperty('--tx',Math.max(26,Math.min(w-36,cx-l-5))+'px');x.style.transformOrigin=cx-l+'px '+(up?'100%':'0');x.classList.toggle('under',!up);x.classList.add('on');
+  put(l,t,w,h,5,20,Math.max(26,Math.min(w-36,cx-l-5)),1);x.classList.toggle('under',!up);x.classList.add('on');
 }
 function cueStop(){cues.list=[];if(cues.stop)cues.stop()}
-function cueSay(p){cues.list=cues.list.filter(x=>x!==p);cues.list.push(p);if(!cues.now)cueNext()}
+function cueSay(p){if(cues.now===p)cues.stop();cues.list=cues.list.filter(x=>x!==p);cues.list.push(p);if(!cues.now)cueNext()}
 function cueNext(){
-  const p=cues.list.shift(),e=cues.el;if(!p||!e)return;const c=party.phase==='pick'&&p.clip&&partyClips().find(q=>q.id===p.clip),r=c&&cueOf(c);if(!r){cueNext();return}
+  const p=cues.list.shift(),e=cues.el;if(!p||!e)return;const c=party.phase==='pick'&&p.clip&&partyClips().find(q=>q.id===p.clip),r=c&&cueOf(c);if(!r){pinThumb(p,c);cueNext();return}
   const f=c.file||libFile(c.id+'/'+c.video),url=f?URL.createObjectURL(f):encodeURI(BASE+c.id+'/'+c.video),a=Math.max(0,r[0]-.06),b=r[1]+.1,g=cueGain(c,r),top=cues.amp?1:Math.min(1,g);n=p.pin,shots=[];let tick=0,late=0;
-  const end=()=>{clearInterval(tick);clearTimeout(late);e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;e.pause();cues.box.classList.remove('on');if(f)URL.revokeObjectURL(url);cues.now=cues.stop=null};
-  const next=()=>{end();cueNext()};
+  const end=()=>{clearInterval(tick);clearTimeout(late);e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;e.pause();cues.box.classList.remove('on','back');if(f)URL.revokeObjectURL(url);cues.now=cues.stop=null};
+  const next=()=>{end();if(p.pin===n)pinThumb(p,c);cueNext()};
+  // Фраза кончилась: видео замирает, рамка уезжает к голове, и на том же месте её сменяет нарисованная, с этого же кадра.
+  const home=()=>{
+    clearInterval(tick);clearTimeout(late);e.onended=null;e.pause();if(n&&n.mute||zooCalm.matches||!cues.box.classList.contains('on')){land();return}
+    cuePlace(p,true);tick=setInterval(()=>cuePlace(p,true),50);late=setTimeout(land,310)};
+  const land=()=>{if(n&&shots.length>3){n.step=(b-a)*1000/shots.length;n.t0=performance.now()-(shots.length-1)*n.step;n.list=shots}next()};
   cues.now=p;cues.stop=end;late=setTimeout(next,6000); // не загрузилось: молча идём дальше
-  e.onerror=e.onended=next;e.onloadedmetadata=()=>{e.currentTime=a};
+  e.onerror=next;e.onended=home;e.onloadedmetadata=()=>{e.currentTime=a};
   e.onseeked=()=>{e.onseeked=null;e.volume=0;if(cues.amp){ac();cues.amp.gain.value=g}Promise.resolve(e.play()).then(()=>{if(cues.stop!==end)return;clearTimeout(late);late=setTimeout(next,(b-a)*1000+4000);
-    tick=setInterval(()=>{const t=e.currentTime;if(t>=b){if(n&&shots.length>3){n.step=(b-a)*1000/shots.length;n.list=shots}next();return}if(!n||!n.mute)cuePlace(p);if(e.videoWidth&&t>=a+shots.length*.08)shots.push(pinShot(e));e.volume=(n&&n.mute?0:top)*Math.max(0,Math.min(1,(t-a)/.04,(b-t)/.1))},15)}).catch(()=>{if(cues.stop===end)next()})};
+    tick=setInterval(()=>{const t=e.currentTime;if(t>=b){home();return}if(!n||!n.mute)cuePlace(p);if(e.videoWidth&&t>=a+shots.length*.08)shots.push(pinShot(e));e.volume=(n&&n.mute?0:top)*Math.max(0,Math.min(1,(t-a)/.04,(b-t)/.1))},15)}).catch(()=>{if(cues.stop===end)next()})};
   e.src=url;
 }
 
@@ -2626,7 +2638,7 @@ const voters=R=>party.players.filter(p=>!R.who.includes(p.id)&&(!p.phone||p.conn
 /* ход игры */
 function setPick(p,id){
   if(party.phase!=='pick'||p.aud)return;const c=partyClips().find(q=>q.id===id);if(!c||actors().some(q=>q!==p&&q.clip===id)){partyDraw();return}
-  const same=p.clip===id;p.clip=id;if(!same)pinSet(p,c);if(party.pickFor===p.id)party.pickFor=null;partyDraw();if(!same)cueSay(p);
+  const same=p.clip===id;p.clip=id;if(!same)pinSet(p);if(party.pickFor===p.id)party.pickFor=null;partyDraw();if(!same)cueSay(p);
 }
 function setVote(p,r,i){
   const R=party.rounds[party.r];if(party.phase!=='vote'||r!==party.r||(i!==0&&i!==1)||R.who.includes(p.id))return;
@@ -2721,7 +2733,7 @@ function partyDraw(){
   }else if(ph==='pick'){
     B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
-    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;pinSet(p,c)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
+    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
     B.append(r);const p=pById(party.pickFor);
     if(p){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
@@ -2821,7 +2833,7 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
     x.restore();
   }
   if(m===2&&big&&z.pin&&z.pin.list.length){ // отрывок в рамке, хвостик к голове
-    const l=z.pin.list,g=l[calm?l.length>>1:Math.floor(now*1000/(z.pin.step||80))%l.length],gw=g.naturalWidth||g.width,gh=g.naturalHeight||g.height,k=v<.1?0:clamp((v-.1)/.2)*(1+.2*spring(v-.2,3,8)),q=Math.max(114/gw,64/gh);
+    const l=z.pin.list,g=l[calm?l.length>>1:Math.floor(Math.max(0,now*1000-(z.pin.t0||0))/(z.pin.step||80))%l.length],gw=g.naturalWidth||g.width,gh=g.naturalHeight||g.height,k=v<.1?0:clamp((v-.1)/.2)*(1+.2*spring(v-.2,3,8)),q=Math.max(114/gw,64/gh);
     if(k>0&&gw){x.save();x.translate(76,70);x.scale(k,k);x.translate(-76,-70);x.shadowColor='rgba(14,12,11,.6)';x.shadowBlur=w/40;x.fillStyle='#f4eadb';x.beginPath();x.roundRect(49,1,120,70,9);x.moveTo(66,70);x.lineTo(84,70);x.lineTo(70,80);x.fill();x.shadowColor='transparent';x.beginPath();x.roundRect(52,4,114,64,6);x.clip();x.drawImage(g,109-gw*q/2,36-gh*q/2,gw*q,gh*q);x.restore()}
   }
   if(m===2){ // «!»: сначала точка, палка прибивает её сверху

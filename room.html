@@ -308,7 +308,7 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
     x.restore();
   }
   if(m===2&&big&&z.pin&&z.pin.list.length){ // отрывок в рамке, хвостик к голове
-    const l=z.pin.list,g=l[calm?l.length>>1:Math.floor(now*1000/(z.pin.step||80))%l.length],gw=g.naturalWidth||g.width,gh=g.naturalHeight||g.height,k=v<.1?0:clamp((v-.1)/.2)*(1+.2*spring(v-.2,3,8)),q=Math.max(114/gw,64/gh);
+    const l=z.pin.list,g=l[calm?l.length>>1:Math.floor(Math.max(0,now*1000-(z.pin.t0||0))/(z.pin.step||80))%l.length],gw=g.naturalWidth||g.width,gh=g.naturalHeight||g.height,k=v<.1?0:clamp((v-.1)/.2)*(1+.2*spring(v-.2,3,8)),q=Math.max(114/gw,64/gh);
     if(k>0&&gw){x.save();x.translate(76,70);x.scale(k,k);x.translate(-76,-70);x.shadowColor='rgba(14,12,11,.6)';x.shadowBlur=w/40;x.fillStyle='#f4eadb';x.beginPath();x.roundRect(49,1,120,70,9);x.moveTo(66,70);x.lineTo(84,70);x.lineTo(70,80);x.fill();x.shadowColor='transparent';x.beginPath();x.roundRect(52,4,114,64,6);x.clip();x.drawImage(g,109-gw*q/2,36-gh*q/2,gw*q,gh*q);x.restore()}
   }
   if(m===2){ // «!»: сначала точка, палка прибивает её сверху
