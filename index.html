@@ -459,7 +459,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <p class="status" id="dubStatus"></p>
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button class="btn red" id="dubGo" type="button" aria-label="Записать"><span class="tx">● Записать</span></button>
+    <button class="btn red" id="dubGo" type="button" aria-label="Записать"></button>
     <button class="btn" id="dubMine" type="button" aria-label="Моя запись"><span class="tx">▶ Моя запись</span></button>
     <button class="icon go" id="dubNext" type="button" aria-label="Следующая реплика" title="Дальше"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
@@ -860,14 +860,6 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dub .ctl #dubPrev{background:var(--lacquer-3)}
   #dub .tx,#dub .gapw{display:none}
   #dub>*{flex:none}#dub>.kara{flex:0 1 auto;min-height:36px}
-  /* Как кнопка записи в камере iPhone: красный круг (::after) в светлом кольце (рамка). Идёт запись: круг превращается в квадрат «Стоп». */
-  #dubGo,#dubGo:hover{border:4px solid var(--cream);border-radius:50%;padding:0;background:none;box-shadow:none;animation:none}
-  #dubGo::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--cinnabar);transition:inset .3s var(--ease),border-radius .3s var(--ease),transform .12s,background .12s}
-  #dubGo.press::after{transform:scale(.78);background:#ff6a55}
-  #dub:not(.live) #dubGo.halt::after{inset:calc(50% - 15px);border-radius:7px}
-  /* data-phase: ready — отсчёт, кольцо бьётся; rec — ваша реплика, кольцо красное и расходится от громкости голоса (--v от 0 до 1). */
-  #dub[data-phase=ready] #dubGo{animation:ringbeat 1s ease-out infinite}
-  #dub[data-phase=rec] #dubGo{border-color:var(--cinnabar);box-shadow:0 0 0 calc(3px + var(--v,0)*15px) rgba(229,53,31,.5)}
   /* Финал: «Домой», «Переозвучить заново» и с краю «Скачать», единственная залитая, того же размера, что кнопки озвучки. */
   .finacts{justify-content:space-evenly;padding:10px 0 4px}
   .finacts .icon{width:74px;height:74px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -878,6 +870,22 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 }
 /* Кружок с лицом: на компьютере видео в кнопке не видно (кружок рисуется на ролике), на телефоне оно заполняет выросшую кнопку. */
 #dubGo{position:relative}
+/* Как кнопка записи в камере iPhone: красный круг (::after) в светлом кольце (рамка), без слов. Идёт запись: круг превращается в квадрат «Стоп». */
+#dub .ctl #dubGo{width:64px;height:64px;flex:none}
+@media not all and (pointer:coarse){#dub .ctl:not(#guessRow){gap:26px;padding:12px 0 8px}#dub .ctl #dubNext,#dub .ctl #dubPrev{width:52px;height:52px}}
+#dubGo,#dubGo:hover{border:4px solid var(--cream);border-radius:50%;padding:0;background:none;box-shadow:none;animation:none}
+#dubGo::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--cinnabar);transition:inset .3s var(--ease),border-radius .3s var(--ease),transform .12s,background .12s}
+#dubGo.press::after{transform:scale(.78);background:#ff6a55}
+#dubGo.halt::after{inset:calc(50% - 13px);border-radius:7px}
+/* data-phase: ready — отсчёт, кольцо бьётся; rec — ваша реплика, кольцо красное и расходится от громкости голоса (--v от 0 до 1). */
+#dub[data-phase=ready] #dubGo{animation:ringbeat 1s ease-out infinite}
+#dub[data-phase=rec] #dubGo{border-color:var(--cinnabar);box-shadow:0 0 0 calc(3px + var(--v,0)*15px) rgba(229,53,31,.5)}
+/* Инструкций на экране нет: кнопка, которую пора нажать, сама растёт и сжимается (data-call: go — запись, next — дальше). Ореол виден и без анимации. */
+#dub[data-call=go] #dubGo:not(.halt):not(:disabled){--halo:229,53,31}
+#dub[data-call=next] #dubNext:not(:disabled){--halo:244,234,219}
+#dub[data-call=go] #dubGo:not(.halt):not(:disabled),#dub[data-call=next] #dubNext:not(:disabled){box-shadow:0 0 0 5px rgba(var(--halo),.3);animation:call 1.5s ease-in-out infinite}
+@keyframes call{50%{transform:scale(1.12);box-shadow:0 0 0 13px rgba(var(--halo),.14)}}
+#dub .status:empty,.gapcard small:empty{display:none}
 #camLive{position:absolute;left:50%;top:50%;width:2px;height:2px;opacity:.01;pointer-events:none}
 #camEls{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
 #camEls video{position:absolute;width:2px;height:2px}
@@ -1386,21 +1394,21 @@ async function playRange(a,b,muted,onStart,onTick){
 async function guard(fn){if(busy)return;busy=true;stopFlag=false;lock(true);bgLoad();try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
-function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('■','Стоп')}else{b.disabled=busy;goLabel()}}
-// На телефоне слов на кнопке не видно, только круг; для экранного диктора название остаётся в aria-label.
-function goFace(mark,name){const b=$('dubGo');b.firstElementChild.textContent=mark+' '+name;b.setAttribute('aria-label',name);b.classList.toggle('halt',mark==='■')}
+function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('Стоп',true)}else{b.disabled=busy;goLabel()}}
+// Слов на кнопке нет, только круг или квадрат; название остаётся в aria-label для экранного диктора.
+function goFace(name,on){const b=$('dubGo');b.setAttribute('aria-label',name);b.classList.toggle('halt',!!on)}
 // Телефон: на время записи красная кнопка вырастает в кружок с лицом игрока (стили #dub.live), нажатие на него останавливает запись.
 function recFace(on){$('dub').classList.toggle('live',on)}
-// Чем сейчас занята запись: '' ничего, listen оригинал, ready отсчёт, rec говорит игрок. На телефоне от этого меняется кольцо кнопки.
+// Чем сейчас занята запись: '' ничего, listen оригинал, ready отсчёт, rec говорит игрок. От этого меняется кольцо кнопки.
 function recPhase(name){
   const d=$('dub');if((d.dataset.phase||'')===name)return;d.dataset.phase=name;
-  if(name!=='rec'||!analyser||!phoneMQ.matches){d.style.removeProperty('--v');return}
+  if(name!=='rec'||!analyser){d.style.removeProperty('--v');return}
   const b=new Float32Array(analyser.fftSize);let lv=0;
   (function f(){if(d.dataset.phase!=='rec'||!analyser)return;analyser.getFloatTimeDomainData(b);let q=0;for(const x of b)q+=x*x;
     const n=Math.min(1,Math.sqrt(Math.sqrt(q/b.length)*4));lv=n>lv?n:lv*.88+n*.12;d.style.setProperty('--v',lv.toFixed(3));requestAnimationFrame(f)})();
 }
-function goLabel(){const s=segs[cur];goFace('●',s&&s.url?'Переписать':'Записать')}
-// Строка под дорожкой. hint: подсказка, без которой можно обойтись, на телефоне она скрыта ради места. Ошибки и вопросы видны везде.
+function goLabel(){const s=segs[cur];goFace(s&&s.url?'Переписать':'Записать')}
+// Строка под дорожкой: только сбои, доступ к микрофону и камере, ответ на пропуск. Инструкций здесь нет. hint: на телефоне не показываем ради места.
 function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
 function halt(){if(haltAt&&performance.now()-haltAt>400)stopFlag=true}
 function lock(on){document.querySelectorAll('#work button').forEach(b=>b.disabled=on);$('finFull').disabled=false;$('finSeek').disabled=on;if(!on)syncButtons()}
@@ -1778,11 +1786,11 @@ function renderDub(){
   $('linePct').hidden=s.score==null;
   if(s.score!=null){$('linePct').textContent=s.score+'%';$('linePct').append(el('small',null,'совпадение'))}
   const ans=s.answer?'В оригинале: «'+s.answer+'». ':'';
-  dubSay(!s.url?(g?'Нажмите «Записать». В оригинале одно место будет спрятано: при записи вставьте туда слово сами.':'Нажмите «Записать»: сначала прозвучит оригинал, затем тот же кусок пойдёт без звука под запись.')
-    :g&&s.guess!=null?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):g&&gapOpen(s)?ans+'Угадали?':s.score===0?'Голоса почти не слышно. Проверьте микрофон.'
-    :g?'Записано. Можно переписать. Спрятанное слово покажем, когда пойдёте дальше.':'Записано. Послушайте себя, перепишите или идите дальше.',
-    !(s.url&&(s.score===0||g&&(s.guess!=null||gapOpen(s)))));
-  if(phoneMQ.matches&&camOn&&camBad&&$('dubStatus').classList.contains('hint'))dubSay('Камера недоступна, запишется только голос. Разрешите камеру для этого сайта в браузере и обновите страницу.');
+  const open=g&&gapOpen(s);
+  dubSay(!s.url?'':g&&s.guess!=null?ans+(s.guess?'Пропуск угадан.':'Пропуск не угадан.'):open?ans+'Угадали?':s.score===0?'Голоса почти не слышно. Проверьте микрофон.':'');
+  if(phoneMQ.matches&&camOn&&camBad&&!$('dubStatus').textContent)dubSay('Камера недоступна, запишется только голос. Разрешите камеру для этого сайта в браузере и обновите страницу.');
+  // Какая кнопка зовёт нажать: пока записи нет или она пустая — красная, потом «Дальше». Пока ждём «Угадал / Не угадал», не зовёт никакая.
+  $('dub').dataset.call=!s.url||s.score===0?'go':open&&s.guess==null?'':'next';
   $('prog').style.width='0';syncButtons();drawWaves(0);
 }
 $('karaOn').checked=karaoke;
@@ -1851,12 +1859,11 @@ function recordLine(){return guard(async()=>{
     if(camBad)recFace(false);
   }
   const none=new Float32Array(0);
-  recPhase('listen');dubSay('Слушайте оригинал.',true);flag('Оригинал');
+  recPhase('listen');dubSay('');flag('Оригинал');
   const g=gapOf(s),inG=t=>!!g&&t>=g.a&&t<g.b;$('guessRow').hidden=true;
   const was={guess:s.guess,shown:s.shown};s.guess=null;s.shown=false;let rec=null,stopped=null;
   // «Стоп» посреди реплики: обрывок не сохраняем, прежняя запись этой реплики остаётся.
-  const drop=async()=>{stoppable(false);bgOn=null;gapCard();if(rec&&rec.state!=='inactive'){rec.stop();await stopped}await vStop();Object.assign(s,was);renderDub();
-    dubSay(s.url?'Остановлено, прежняя запись на месте. Пробел начнёт заново.':'Остановлено. Нажмите «Записать» или пробел, чтобы начать заново.',true)};
+  const drop=async()=>{stoppable(false);bgOn=null;gapCard();if(rec&&rec.state!=='inactive'){rec.stop();await stopped}await vStop();Object.assign(s,was);renderDub()};
   let vrec=null,vStopped=null;const vChunks=[],vStop=async()=>{camRec=false;if(vrec&&vrec.state!=='inactive'){vrec.stop();await vStopped}};
   stoppable(true);
   // Подводка: три секунды ролика перед репликой, одни и те же в оригинале и под отсчёт, даже если там предыдущая реплика игрока.
@@ -1867,14 +1874,13 @@ function recordLine(){return guard(async()=>{
   await playRange(from,s.b,false,null,t=>{const q=inG(t);v.muted=q||secret(t);gapCard(q?'Пропуск':'',q?'что здесь сказано?':'');drawWaves(Math.max(0,(t-s.a)/len),none)});
   if(stopFlag)return drop();
   bgOn=null;v.muted=false;gapCard();
-  recPhase('ready');flag('Приготовьтесь');drawWaves(0,none);
+  recPhase('ready');flag('');drawWaves(0,none);
   // Отсчёт перед репликой всегда три секунды, и под него идёт сам ролик: те секунды, что стоят прямо перед репликой, со звуком,
   // даже если там предыдущая реплика игрока. После единицы ролик без остановки переходит в реплику, вступать надо сразу.
   // Если в начале ролика трёх секунд нет, первые цифры идут на стоп-кадре. Если нет совсем ничего, после единицы остаётся пауза, чтобы набрать воздух.
   // Щелчки только на стоп-кадре: поверх ролика они сбивали бы ритм песни.
   const GO=lead?0:.6,hold=COUNT+GO-lead;
-  dubSay(lead?'Слушайте и вступайте сразу после единицы.':'Приготовьтесь: отсчёт, короткая пауза, и ваша очередь.',true);
-  let lastCue=0;const cue=(n,quiet)=>{if(n!==lastCue){lastCue=n;gapCard(String(n),'до вашей реплики');if(!quiet)beep(660)}};
+  let lastCue=0;const cue=(n,quiet)=>{if(n!==lastCue){lastCue=n;gapCard(String(n));if(!quiet)beep(660)}};
   const cueFor=(left,quiet)=>{if(left>GO)cue(Math.min(COUNT,Math.max(1,Math.ceil(left-GO-.001))),quiet);else if(GO&&lastCue!=='go'){lastCue='go';gapCard('Говорите!','',true);beep(990)}};
   const chunks=[];
   try{rec=new MediaRecorder(stream)}catch(e){Object.assign(s,was);dubSay('Браузер не смог начать запись.');return}
@@ -1894,16 +1900,16 @@ function recordLine(){return guard(async()=>{
   bgOn=t=>t>=s.a||secret(t)||'warm';
   const ok=await playRange(from,s.b,!lead,null,t=>{
     if(t<s.a&&!started){if(s.a-t<=PRE)startRec();cueFor(s.a-t,true);v.muted=secret(t);drawWaves(0,none);return}
-    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);recPhase('rec');dubSay('Говорите! Идёт запись.',true);flag('● Запись',true)}
+    if(!started){started=true;v.muted=true;startRec();pre=Math.max(0,(performance.now()-recWall)/1000-(t-s.a)-.06);recPhase('rec');flag('● Запись',true)}
     const fr=Math.max(0,Math.min(1,(t-s.a)/len)),i=Math.min(n-1,Math.floor(fr*n));
     analyser.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];q=Math.sqrt(q/abuf.length);
     for(let k=lastI;k<=i;k++)live[k]=Math.max(live[k],q);lastI=i;drawWaves(fr,live);
-    const w=inG(t);if(w)gapCard('Ваше слово!','вставьте пропущенное',true);else gapCard(t-s.a<.5?'Говорите!':'','',true);
+    const w=inG(t);if(w)gapCard('Ваше слово!','',true);else gapCard(t-s.a<.5?'Говорите!':'','',true);
   });
   if(stopFlag)return drop();
   bgOn=null;gapCard();
   // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного. «Стоп» здесь значит «я договорил»: дубль сохраняем.
-  const TAIL=1,tail0=performance.now();let post=0;dubSay('Договаривайте, запись ещё идёт…',true);
+  const TAIL=1,tail0=performance.now();let post=0;
   while(post<TAIL&&!stopFlag){await wait(40);post=(performance.now()-tail0)/1000}
   stoppable(false);
   if(rec.state==='inactive'){await vStop();Object.assign(s,was);if(!ok)dubSay('Не удалось запустить ролик.');return}
@@ -1927,7 +1933,7 @@ function recordLine(){return guard(async()=>{
 // Ответ на пропуск: как было в оригинале. Звучит не сразу после записи, а при переходе дальше, чтобы до этого можно было переписать.
 function reveal(){return guard(async()=>{
   const s=segs[cur],g=gapOf(s),inG=t=>t>=g.a&&t<g.b;stoppable(true);
-  dubSay('Слушаем, как было в оригинале.',true);flag('Оригинал');drawWaves(0);
+  dubSay('');flag('Оригинал');drawWaves(0);
   await playRange(Math.max(s.a,g.a-1.5),s.b,false,null,t=>gapCard(inG(t)&&s.answer?'«'+s.answer+'»':'',inG(t)?'так в оригинале':''));
   gapCard();s.shown=true;stoppable(false);renderDub();
 })}
