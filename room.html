@@ -314,7 +314,7 @@ function winAnim(w,pic,done){
       const z=Math.max(7,H*.012)*b.z;x.save();x.translate(px,py);x.rotate(b.r+b.q*u);x.fillStyle=b.c;x.beginPath();if(b.dot)x.arc(0,0,z*.6,0,7);else x.rect(-z*.35,-z,z*.7,z*2);x.fill();x.restore()}}
     // строка и имя
     font(L.t1,TXT,600);x.fillStyle=CREAM;x.globalAlpha=clamp(t/.3);
-    if(u<=0)text('Итоги вечера',W/2,L.y1);else{x.globalAlpha=1;text(w.h,W/2,L.y1);font(L.big,BIG);const full=x.measureText(w.b).width;x.textAlign='left';
+    if(u<=0)text('Итоги',W/2,L.y1);else{x.globalAlpha=1;text(w.h,W/2,L.y1);font(L.big,BIG);const full=x.measureText(w.b).width;x.textAlign='left';
       letters.forEach((c,i)=>{const v=u-.06-i*Math.min(.035,.4/letters.length);if(v<=0&&!calm)return;const lx=W/2-full/2+x.measureText(letters.slice(0,i).join('')).width,cw=x.measureText(c).width,s=calm?1:out(v/.16)*(1+.35*spring(v,3.2,6));
         x.save();x.translate(lx+cw/2,L.y2);x.scale(s<1?s:1/Math.sqrt(s),s);x.fillText(c,-cw/2,0);x.restore()})}
     x.globalAlpha=1;

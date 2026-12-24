@@ -2595,7 +2595,7 @@ function openTake(r,t,pan){
   curClip.title=titleOf(c)+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
-    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль вечера':'Дубль '+(t+1)+' · «'+titleOf(c)+'»'));
+    box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль':'Дубль '+(t+1)+' · «'+titleOf(c)+'»'));
     const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';
     b.addEventListener('click',()=>{if(busy||exporting)return;goHome();if(party.phase==='final')partyDraw();else showNext()});box.append(b);
     ac();v.play().catch(()=>{});
@@ -2696,9 +2696,9 @@ function partyDraw(){
   }else if(ph==='result'){
     const c=tally(R);B.append(el('h2',null,c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1])));
     const d=el('div','duel');R.who.forEach((id,i)=>{const x=el('div',c[i]>c[1-i]?'win':'');x.append(el('b',null,pName(id)),el('i',null,String(c[i])),el('span','note',plural(c[i],'голос','голоса','голосов')));d.append(x)});
-    B.append(d,row(btn(party.r<party.rounds.length-1?'Следующий ролик':'Итоги вечера',nextRound,'red')));
+    B.append(d,row(btn(party.r<party.rounds.length-1?'Следующий ролик':'Итоги',nextRound,'red')));
   }else if(ph==='final'){
-    const l=ranking(),o=el('ol','prank');B.append(el('h2',null,l[0].pts?l.filter(p=>p.pts===l[0].pts).length>1?'Победила дружба':'Победитель вечера':'Игра окончена'));
+    const l=ranking(),o=el('ol','prank');B.append(el('h2',null,l[0].pts?l.filter(p=>p.pts===l[0].pts).length>1?'Победила дружба':'Победитель':'Игра окончена'));
     l.forEach(p=>{const i=el('li');i.append(el('span',null,p.name),el('span',null,p.pts+' '+plural(p.pts,'голос','голоса','голосов')));o.append(i)});B.append(o);
     const r=el('div','pagain');r.append(btn('Сыграть ещё',startPick,'red'));B.append(r);
   }
@@ -2799,7 +2799,7 @@ function winAnim(w,pic,done){
       const z=Math.max(7,H*.012)*b.z;x.save();x.translate(px,py);x.rotate(b.r+b.q*u);x.fillStyle=b.c;x.beginPath();if(b.dot)x.arc(0,0,z*.6,0,7);else x.rect(-z*.35,-z,z*.7,z*2);x.fill();x.restore()}}
     // строка и имя
     font(L.t1,TXT,600);x.fillStyle=CREAM;x.globalAlpha=clamp(t/.3);
-    if(u<=0)text('Итоги вечера',W/2,L.y1);else{x.globalAlpha=1;text(w.h,W/2,L.y1);font(L.big,BIG);const full=x.measureText(w.b).width;x.textAlign='left';
+    if(u<=0)text('Итоги',W/2,L.y1);else{x.globalAlpha=1;text(w.h,W/2,L.y1);font(L.big,BIG);const full=x.measureText(w.b).width;x.textAlign='left';
       letters.forEach((c,i)=>{const v=u-.06-i*Math.min(.035,.4/letters.length);if(v<=0&&!calm)return;const lx=W/2-full/2+x.measureText(letters.slice(0,i).join('')).width,cw=x.measureText(c).width,s=calm?1:out(v/.16)*(1+.35*spring(v,3.2,6));
         x.save();x.translate(lx+cw/2,L.y2);x.scale(s<1?s:1/Math.sqrt(s),s);x.fillText(c,-cw/2,0);x.restore()})}
     x.globalAlpha=1;
@@ -2850,7 +2850,7 @@ function winAnim(w,pic,done){
 // Итог для анимации. Без голосов победителя нет, тогда сразу список.
 function winMake(){
   const l=ranking();if(!l.length||!l[0].pts)return null;const k=l.filter(p=>p.pts===l[0].pts).length;
-  return{id:party.openedAt,at:performance.now(),h:k>1?'Победила':'Победитель вечера',b:(k>1?'Дружба':l[0].name).toLocaleUpperCase('ru'),
+  return{id:party.openedAt,at:performance.now(),h:k>1?'Победила':'Победитель',b:(k>1?'Дружба':l[0].name).toLocaleUpperCase('ru'),
     ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:'',a:actors().indexOf(p)}))};
 }
 // Игроку уходит то же самое, но без чужих id: по ним страница узнаёт вернувшегося игрока.
