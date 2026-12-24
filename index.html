@@ -458,10 +458,10 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <p class="kara" id="kara" hidden></p>
   <p class="status" id="dubStatus"></p>
   <div class="ctl">
-    <button class="icon" id="dubPrev" type="button" aria-label="Предыдущая реплика" title="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon" id="dubPrev" type="button" aria-label="К предыдущей реплике"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="btn red" id="dubGo" type="button" aria-label="Записать"></button>
-    <button class="icon" id="dubMine" type="button" aria-label="Послушать мою запись" title="Послушать мою запись"><svg viewBox="3 0 48 48" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 19a11 11 0 0 1 22 0c0 8-7 9-7 16a6.5 6.5 0 0 1-12 3M15.5 20a5.5 5.5 0 0 1 11 0c0 4-5 4-5 8M37 13a14 14 0 0 1 0 13M42 9a21 21 0 0 1 0 21"/></svg></button>
-    <button class="icon go" id="dubNext" type="button" aria-label="Следующая реплика" title="Дальше"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="icon" id="dubMine" type="button" aria-label="Послушать"><svg viewBox="3 0 48 48" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 19a11 11 0 0 1 22 0c0 8-7 9-7 16a6.5 6.5 0 0 1-12 3M15.5 20a5.5 5.5 0 0 1 11 0c0 4-5 4-5 8M37 13a14 14 0 0 1 0 13M42 9a21 21 0 0 1 0 21"/></svg></button>
+    <button class="icon go" id="dubNext" type="button" aria-label="К следующей реплике"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="ctl" id="guessRow" hidden style="margin-top:14px">
     <button class="btn primary" id="guessYes" type="button">Угадал</button>
@@ -871,7 +871,7 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 #dubGo{position:relative}
 /* Как кнопка записи в камере iPhone: красный круг (::after) в светлом кольце (рамка), без слов. Идёт запись: круг превращается в квадрат «Стоп». */
 #dub .ctl #dubGo{width:64px;height:64px;flex:none}
-@media not all and (pointer:coarse){#dub .ctl:not(#guessRow){gap:26px;padding:12px 0 8px}#dub .ctl #dubNext,#dub .ctl #dubPrev,#dub .ctl #dubMine{width:52px;height:52px}}
+@media not all and (pointer:coarse){#dub .ctl:not(#guessRow){gap:26px;padding:12px 0 24px}#dub .ctl #dubNext,#dub .ctl #dubPrev,#dub .ctl #dubMine{width:52px;height:52px}}
 #dubGo,#dubGo:hover{border:4px solid var(--cream);border-radius:50%;padding:0;background:none;box-shadow:none;animation:none}
 #dubGo::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--cinnabar);transition:inset .3s var(--ease),border-radius .3s var(--ease),transform .12s,background .12s}
 #dubGo.press::after{transform:scale(.78);background:#ff6a55}
@@ -884,6 +884,13 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 #dub[data-call=next] #dubNext:not(:disabled){--halo:244,234,219}
 #dub[data-call=go] #dubGo:not(.halt):not(:disabled),#dub[data-call=next] #dubNext:not(:disabled){box-shadow:0 0 0 5px rgba(var(--halo),.3);animation:call 1.5s ease-in-out infinite}
 @keyframes call{50%{transform:scale(1.12);box-shadow:0 0 0 13px rgba(var(--halo),.14)}}
+/* Подсказки под кнопками: только для мыши, текст берётся из aria-label. Кнопка под мышью не пульсирует, иначе прыгал бы и текст. Во время записи подсказки нет. */
+@media (hover:hover) and (pointer:fine){
+  #dub .ctl:not(#guessRow) button{position:relative}
+  #dub .ctl:not(#guessRow) button::before{content:attr(aria-label);position:absolute;left:50%;top:calc(100% + 7px);transform:translate(-50%,-4px);padding:4px 10px;border-radius:8px;background:var(--cream);color:var(--lacquer);font:600 13px/1.3 var(--body);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s,transform .2s var(--ease);z-index:3}
+  #dub .ctl:not(#guessRow) button:hover:not(:disabled):not(.halt){animation:none;transform:none}
+  #dub .ctl:not(#guessRow) button:hover:not(:disabled):not(.halt)::before{opacity:1;transform:translate(-50%,0)}
+}
 #dub .status:empty,.gapcard small:empty{display:none}
 #camLive{position:absolute;left:50%;top:50%;width:2px;height:2px;opacity:.01;pointer-events:none}
 #camEls{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
@@ -1406,7 +1413,7 @@ function recPhase(name){
   (function f(){if(d.dataset.phase!=='rec'||!analyser)return;analyser.getFloatTimeDomainData(b);let q=0;for(const x of b)q+=x*x;
     const n=Math.min(1,Math.sqrt(Math.sqrt(q/b.length)*4));lv=n>lv?n:lv*.88+n*.12;d.style.setProperty('--v',lv.toFixed(3));requestAnimationFrame(f)})();
 }
-function goLabel(){const s=segs[cur];goFace(s&&s.url?'Переписать':'Записать')}
+function goLabel(){const s=segs[cur];goFace(s&&s.url?'Перезаписать':'Записать')}
 // Строка под дорожкой: только сбои, доступ к микрофону и камере, ответ на пропуск. Инструкций здесь нет. hint: на телефоне не показываем ради места.
 function dubSay(text,hint){const e=$('dubStatus');e.textContent=text;e.classList.toggle('hint',!!hint)}
 function halt(){if(haltAt&&performance.now()-haltAt>400)stopFlag=true}
@@ -1781,7 +1788,7 @@ function renderDub(){
   $('guessRow').hidden=!(g&&gapOpen(s)&&s.guess==null);
   goLabel();
   $('dubMine').hidden=!s.url;
-  $('dubNext').setAttribute('aria-label',last?'К премьере':'Следующая реплика');$('dubNext').title=last?'К премьере':'Дальше';
+  $('dubNext').setAttribute('aria-label',last?'К премьере':'К следующей реплике');
   $('linePct').hidden=s.score==null;
   if(s.score!=null){$('linePct').textContent=s.score+'%';$('linePct').append(el('small',null,'совпадение'))}
   const ans=s.answer?'В оригинале: «'+s.answer+'». ':'';
