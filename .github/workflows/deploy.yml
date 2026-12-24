@@ -27,8 +27,14 @@ jobs:
       - name: Нет пароля
         if: env.HAS_SECRETS != 'true'
         run: echo "::warning::Секреты JINO_USER и JINO_PASSWORD не заданы, на Джино ничего не отправлено"
+      - name: Не устарел ли коммит
+        id: head
+        # Повтор неудачной отправки собирает свой старый коммит и мог бы вернуть на сайт прежнюю версию.
+        run: |
+          now=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -n "$now" ] && [ "$now" != "$GITHUB_SHA" ]; then echo "::notice::В main уже $now, эта версия не отправляется"; echo "old=1" >> "$GITHUB_OUTPUT"; fi
       - name: Отправить на Джино
-        if: env.HAS_SECRETS == 'true'
+        if: env.HAS_SECRETS == 'true' && steps.head.outputs.old != '1'
         env:
           JINO_USER: ${{ secrets.JINO_USER }}
           JINO_PASSWORD: ${{ secrets.JINO_PASSWORD }}
