@@ -2706,10 +2706,30 @@ function partyDraw(){
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
 }
 
+// Говорящие животные для тех, у кого нет записи с камеры: лиса, лягушка, панда, петух, слон, лев, свинья, кот, заяц, сова. Рисунок в квадрате 200×200 с центром в нуле, рот и глаза считаются от времени.
+function zooHead(x,k,t){
+  k=(k%10+10)%10;const K='#17110f',W='#fffaf0',mo=Math.abs(Math.sin(t*7.3+k*1.7))*(.55+.45*Math.sin(t*2.1+k)),bl=(t+k*.7)%2.9<.13?.1:1;
+  const e=(cx,cy,rx,ry,c,r)=>{x.fillStyle=c;x.beginPath();x.ellipse(cx,cy,rx,ry,r||0,0,7);x.fill()},two=(cx,cy,rx,ry,c,r)=>{e(-cx,cy,rx,ry,c,-(r||0));e(cx,cy,rx,ry,c,r)},
+    p=(d,c)=>{x.fillStyle=c;x.fill(zooHead[d]||(zooHead[d]=new Path2D(d)))},pp=(d,c)=>{p(d,c);x.save();x.scale(-1,1);p(d,c);x.restore()},
+    eyes=(cx,cy,r,w)=>{if(w)two(cx,cy,w,w*bl,W);two(cx,cy,r,r*bl,K);if(bl===1)two(cx,cy-r*.35,r*.32,r*.32,W)},mouth=(cy,w,h,c)=>{const a=h*(.12+mo);e(0,cy+a,w,a,c||'#6d1b1b');if(mo>.35){x.save();x.beginPath();x.ellipse(0,cy+a,w,a,0,0,7);x.clip();e(0,cy+a*2,w*.7,a*.75,'#f07a78');x.restore()}};
+  x.fillStyle=['#2f7f86','#f2b632','#6fae5c','#3f6fb0','#f29a4a','#5b4a9c','#58a7a0','#f2c94c','#c25b8a','#87b9d6'][k];x.fillRect(-100,-100,200,200);
+  x.save();x.translate(Math.sin(t*2.4+k)*4,6+Math.sin(t*4.8+k)*2.5-mo*3);x.rotate(Math.sin(t*2.4+k)*.06);
+  if(k===0){pp('M18 -44L70 -92Q78 -60 66 -14Z','#e8702a');pp('M34 -46L64 -76Q68 -54 60 -30Z',K);p('M0 -58Q54 -58 76 -6Q52 24 24 52Q0 74 -24 52Q-52 24 -76 -6Q-54 -58 0 -58Z','#e8702a');pp('M76 -6Q46 -2 22 16Q8 28 0 34L0 66Q14 64 24 52Q52 24 76 -6Z',W);eyes(29,-12,8);mouth(44,11,10);e(0,34,11,8,K)}
+  if(k===1){two(38,-50,27,27,'#4ea24a');e(0,10,80,58,'#4ea24a');e(0,34,60,30,'#a9d86e');eyes(38,-52,11,19);two(9,-6,3,4,'#2c6a2e');mouth(16,46,18)}
+  if(k===2){two(56,-52,25,25,K);e(0,4,74,66,W);two(31,-4,19,25,K,.5);two(29,-6,8,8*bl,W);if(bl===1)two(29,-5,4.5,4.5,K);mouth(40,13,11);e(0,26,13,9,K)}
+  if(k===3){for(const a of[-26,0,26])e(a,-66+Math.abs(a)*.3,18,23,'#d92f22');e(0,8,58,66,W);p('M-58 40Q0 100 58 40L70 110L-70 110Z',W);two(12,58,11,21,'#d92f22');eyes(27,-14,9);p('M-23 14Q0 -8 23 14Q12 26 0 30Q-12 26 -23 14Z','#f2a11f');x.save();x.translate(0,mo*13);p('M-17 20Q0 28 17 20Q8 40 0 42Q-8 40 -17 20Z','#cf7f10');x.restore()}
+  if(k===4){two(70,-10,34,46,'#7f93a8');two(70,-8,21,32,'#e6a9b0');e(0,-12,54,58,'#94a8bc');eyes(27,-18,8);mouth(38,20,13);x.strokeStyle='#94a8bc';x.lineCap='round';x.lineWidth=27;x.beginPath();x.moveTo(0,4);x.quadraticCurveTo(-4,52,12-mo*8,68-mo*4);x.quadraticCurveTo(26,80-mo*14,42,64-mo*24);x.stroke();x.strokeStyle='#7f93a8';x.lineWidth=3;for(const y of[18,31,44]){x.beginPath();x.moveTo(-11,y);x.lineTo(10,y);x.stroke()}pp('M17 22Q32 24 30 46Q20 42 15 32Z',W)}
+  if(k===5){for(let i=0;i<12;i++){const a=i*Math.PI/6;e(Math.cos(a)*62,2+Math.sin(a)*60,27,27,'#a4521b')}two(42,-46,17,17,'#f0b23c');e(0,4,56,56,'#f0b23c');eyes(23,-10,8);two(14,28,19,16,'#fbe3ae');mouth(36,13,12);p('M-14 10Q0 5 14 10Q8 24 0 26Q-8 24 -14 10Z',K)}
+  if(k===6){pp('M20 -52Q44 -86 74 -74Q76 -44 58 -22Z','#e77f95');e(0,6,72,64,'#f6a5b4');eyes(34,-14,8);mouth(48,17,10);e(0,22,31,22,'#e77f95');two(11,22,6,9,'#8f3a50')}
+  if(k===7){pp('M12 -48L58 -90Q72 -50 66 -10Z','#2a2530');pp('M32 -50L55 -73Q60 -52 56 -36Z','#e88ca0');e(0,6,70,60,'#2a2530');two(29,-6,17,17*bl,'#b8e04a');if(bl===1)two(29,-6,5,14,K);mouth(33,12,12,'#a32c35');p('M-9 20L9 20L0 31Z','#e88ca0');x.strokeStyle=W;x.lineWidth=2.5;x.lineCap='round';x.beginPath();for(const s of[-1,1])for(const a of[-9,0,9]){x.moveTo(s*30,30+a*.5);x.lineTo(s*82,28+a*2)}x.stroke()}
+  if(k===8){two(27,-62,16,44,'#e9e2da',.16);two(27,-60,8,32,'#f3a6b2',.16);e(0,22,60,54,'#f7f2ea');two(40,38,13,9,'#f7c3ca');eyes(25,10,9);mouth(42,13,13);p('M-10 28Q0 24 10 28Q6 38 0 39Q-6 38 -10 28Z','#e8788c');p('M-9 41L-1 41L-1 56L-9 56ZM1 41L9 41L9 56L1 56Z',W)}
+  if(k===9){pp('M8 -46Q40 -50 66 -88Q80 -40 66 0Z','#70482c');e(0,10,72,70,'#8a5a36');e(0,52,46,40,'#e2bf8c');two(29,-12,31,31,'#f0d9ae');two(29,-12,20,20*bl,'#f29a1f');if(bl===1){two(29,-12,11,11,K);two(33,-17,4,4,W)}p('M-13 10Q0 2 13 10L0 28Z','#e2b02a');x.save();x.translate(0,mo*12);p('M-9 20L9 20L0 34Z','#b9860f');x.restore()}
+  x.restore();
+}
 // Объявление победителя перед итогами: игроки падают на свои места, у каждого без звука крутится его лицо с записи. Последним мячик
 // встаёт на первое место, палка прибивает его, и точкой «!» оказывается лицо победителя. Код одинаковый в index.html и room.html.
-// w: h и b — строка и крупное слово, id, t — сколько секунд уже прошло у хозяина, ps — игроки по местам {n имя, p место, s голоса, f ключ лица, me}.
-// pic(ключ) даёт картинку с кадрами 5×4 или null, тогда в кружке буква. Всё считается от времени, поэтому на всех экранах идёт одинаково.
+// w: h и b — строка и крупное слово, id, t — сколько секунд уже прошло у хозяина, ps — игроки по местам {n имя, p место, s голоса, f ключ лица, a номер животного, me}.
+// pic(ключ) даёт картинку с кадрами 5×4 или null, тогда в кружке говорящее животное. Всё считается от времени, поэтому на всех экранах идёт одинаково.
 function winAnim(w,pic,done){
   const RED='#e5351f',DARK='#0e0c0b',CREAM='#f4eadb',BLOCK='#241e1b',BIG='"Dela Gothic One","Golos Text",Arial,sans-serif',TXT='"Golos Text",system-ui,Arial,sans-serif';
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,box=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d');
@@ -2761,7 +2781,7 @@ function winAnim(w,pic,done){
     const q=p.f?pic(p.f):null,r=d/2;x.save();x.translate(cx,cy+r*(1-s));x.scale(wide(s),s);
     x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=ring;x.fill();const lw=Math.max(2,d*.035);x.beginPath();x.arc(0,0,r-lw,0,7);
     if(q){x.save();x.clip();const n=calm?0:Math.floor(t*10)%38,f=n<20?n:38-n,z=q.naturalWidth/5;x.drawImage(q,f%5*z,Math.floor(f/5)*z,z,z,lw-r,lw-r,d-lw*2,d-lw*2);x.restore()}
-    else{x.fillStyle=BLOCK;x.fill();font(d*.46,BIG);x.textBaseline='middle';x.fillStyle=CREAM;text((Array.from(p.n)[0]||'?').toLocaleUpperCase('ru'),0,d*.02);x.textBaseline='alphabetic'}
+    else{x.clip();x.scale((r-lw)/100,(r-lw)/100);zooHead(x,p.a|0,t)}
     x.restore();
   }
   const STICK=new Path2D('M-12.5 -87.5Q-19.9 -87.5 -19.9 -80.4Q-19.7 -50 -16.9 -24.9L-15 -5.6Q-14 0 -7.9 0L7.9 0Q14 0 15.2 -6.4L16.9 -24.9Q19.7 -50 19.9 -80.2Q19.6 -87.5 12.5 -87.5Z');
@@ -2831,7 +2851,7 @@ function winAnim(w,pic,done){
 function winMake(){
   const l=ranking();if(!l.length||!l[0].pts)return null;const k=l.filter(p=>p.pts===l[0].pts).length;
   return{id:party.openedAt,at:performance.now(),h:k>1?'Победила':'Победитель вечера',b:(k>1?'Дружба':l[0].name).toLocaleUpperCase('ru'),
-    ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:''}))};
+    ps:l.map(p=>({id:p.id,n:p.name,p:1+l.filter(q=>q.pts>p.pts).length,s:p.pts+' '+plural(p.pts,'голос','голоса','голосов'),f:p.face?p.face.k:'',a:actors().indexOf(p)}))};
 }
 // Игроку уходит то же самое, но без чужих id: по ним страница узнаёт вернувшегося игрока.
 const winFor=(w,p)=>({id:w.id,t:(performance.now()-w.at)/1000,h:w.h,b:w.b,ps:w.ps.map(({id,...q})=>id===p.id?{...q,me:1}:q)});
