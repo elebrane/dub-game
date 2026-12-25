@@ -176,7 +176,7 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
     <div class="opt" id="stickRow" hidden><label title="Герой говорит вашим лицом с камеры"><input type="checkbox" id="stickOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5c5 1.6 11 1.6 16 0v7.5c0 5-3.5 8.5-8 9.5-4.5-1-8-4.5-8-9.5z"/><path d="M7.8 10.2c.9-.9 2.1-.9 3 0M13.2 10.2c.9-.9 2.1-.9 3 0M8.5 14.5c2 2.2 5 2.2 7 0"/></svg><b>Моё лицо на герое</b></label></div>
     <div class="opt"><label title="Слова на экране, подсвечиваются по ходу фразы"><input type="checkbox" id="karaOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M6.5 15.5h6M16.5 15.5h1M6.5 11.5h1M11.5 11.5h6"/></svg><b>Текст реплик</b></label></div>
     <div class="opt"><label title="Часть слов в реплике заполняете по памяти"><input type="checkbox" id="hardOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h18M3 12h3.5M17.5 12h3.5M3 18.5h18M10.5 12h.01M13.5 12h.01"/></svg><b>Пропуски слов</b></label></div>
-    <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.5 20.5L19.5 3.5" stroke="var(--lacquer-2)" stroke-width="6"/><path d="M4.5 20.5L19.5 3.5"/></svg><b>Без 18+</b></label>
+    <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.5 20.5L19.5 3.5" stroke="var(--lacquer-2)" stroke-width="6"/><path d="M4.5 20.5L19.5 3.5"/></svg><b>Семейный фильтр</b></label>
       <p class="note" id="kidsNote" hidden></p></div>
   </div>
 </section>
@@ -1201,7 +1201,7 @@ function renderCats(all){
   $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
   const few=has.every(([v])=>all.every(c=>inCat(c,v)));$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
 }
-// Детский фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
+// Семейный фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
 let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
 // У мема сцена уже названа в заголовке, поэтому показываем её только у кино. Два мема с одним названием различаем по роли.
 const sceneOf=c=>c.kind==='Мем'?'':c.scene||'';
