@@ -1,6 +1,15 @@
   <div id="promo" hidden style="margin-top:14px">
     <button class="btn" id="promoOpen" type="button" aria-expanded="false" aria-controls="promoForm">Есть промокод?</button>
-    <form class="filters" id="promoForm" hidden style="margin:0"><input type="search" id="promoCode" placeholder="Промокод" aria-label="Промокод" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><button class="btn primary" id="promoGo" type="submit">Открыть картотеку</button></form>
+    <style>
+      #promoForm{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;max-width:440px;height:60px;margin:0;padding:0 7px 0 22px;border:1px solid var(--line);border-radius:999px;background:var(--lacquer-3)}
+      #promoForm[hidden]{display:none}
+      #promoForm:focus-within{border-color:var(--cream);box-shadow:0 0 0 1px var(--cream)}
+      #promoCode{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--cream);font:inherit;font-size:18px;-webkit-appearance:none;appearance:none}
+      #promoCode::placeholder{color:var(--muted);opacity:1}
+      #promoGo{flex:none;width:46px;height:46px;border:0;background:var(--cream);color:var(--lacquer)}
+      @media (max-width:720px){#promoForm{max-width:none}}
+    </style>
+    <form id="promoForm" hidden><input type="text" id="promoCode" placeholder="Промокод" aria-label="Промокод" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="40"><button class="icon" id="promoGo" type="submit" title="Открыть картотеку" aria-label="Открыть картотеку"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></form>
     <div class="row" id="promoOn" hidden><span class="note" style="margin:0" id="promoCount"></span><button class="btn sm" id="promoOff" type="button">Убрать промокод</button></div>
     <p class="note" id="promoNote" role="status" hidden></p>
   </div>
