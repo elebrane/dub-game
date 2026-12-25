@@ -98,9 +98,9 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 .find button:not([hidden]){position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--cream);cursor:pointer}
 .find button[aria-expanded=true]{background:var(--line)}
 .find input:placeholder-shown+#qClear{display:none}
-/* При прокрутке строка поиска и открытые под ней фильтры остаются наверху. Тень цвета фона видна только над карточками: они уходят под неё плавно. */
+/* При прокрутке строка поиска и открытые под ней фильтры остаются наверху. Тень вверх короче отступа --pin (14 − 5 = 9px): Safari на iPhone показывает карточки и под строкой состояния, а закреплённую строку режет по краю страницы, и длинная тень обрывалась там ровной линией. */
 #load{--pin:max(10px,env(safe-area-inset-top))}
-#find,#fBox{position:sticky;top:var(--pin);z-index:5;--veil:0 0 18px 14px var(--lacquer)}
+#find,#fBox{position:sticky;top:var(--pin);z-index:5;--veil:0 5px 14px rgba(14,12,11,.55)}
 #find:not([hidden]){box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
 #find:focus-within{box-shadow:inset 0 0 0 1px var(--cream),var(--veil)}
 /* Сжатая строка: высота и отступ под ней в сумме прежние, поэтому карточки не прыгают. Отступ 22px тот же, что у .lib: соседние отступы схлопываются. */
@@ -115,7 +115,7 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 #find.small input{pointer-events:none;caret-color:transparent;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{position:absolute;left:0;top:0;width:44px;padding:0;opacity:0}
 @media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
 /* Кто сейчас выбирает: животное и имя стоят в одной строке с поиском и вместе с ним остаются наверху. --who — ширина плашки, её ставит whoEl. */
-#who:not([hidden]){position:sticky;top:var(--pin);z-index:6;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(46%,280px);height:52px;margin:0 0 -52px;padding:0 18px 0 6px;border-radius:999px;background:var(--lacquer-2);box-shadow:inset 0 0 0 1px var(--line),0 0 18px 14px var(--lacquer);font-weight:600;font-size:17px;transition:height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1)}
+#who:not([hidden]){position:sticky;top:var(--pin);z-index:6;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(46%,280px);height:52px;margin:0 0 -52px;padding:0 18px 0 6px;border-radius:999px;background:var(--lacquer-2);box-shadow:inset 0 0 0 1px var(--line),0 5px 14px rgba(14,12,11,.55);font-weight:600;font-size:17px;transition:height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1)}
 #who .zc{flex:none;width:54px;height:50.4px}#who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #who:not([hidden])~#find:not([hidden]){width:calc(100% - var(--who) - 10px);margin-left:calc(var(--who) + 10px);margin-right:0}
 #who:not([hidden])~#find.small:not([hidden]){width:44px}#who:not([hidden])~#find.small.has:not([hidden]){width:min(230px,calc(100% - var(--who) - 10px))}
