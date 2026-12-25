@@ -360,21 +360,21 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 @media (max-width:720px){.pjoin{grid-template-columns:1fr}}
 @media (max-width:620px){.duel{gap:8px}.duel>div{padding:14px 8px}}
 /* Кто с кем: игроки друг против друга, под ними их ролики по порядку. Одинаково в index.html и room.html. */
-.vsall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}
+.vsall{display:grid;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}
 .vs{min-width:0;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--lacquer)}
 .vs.trio{grid-column:1/-1}
-.vs .heads{display:flex;justify-content:center;align-items:center;gap:clamp(4px,3%,24px)}
+.vs .heads{display:flex;justify-content:center;gap:clamp(4px,3%,24px)}
 .vs .heads div{flex:0 1 190px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.vs .zc{width:min(100%,150px);height:auto;aspect-ratio:15/14;translate:8.3% 0} /* справа на холсте место для облачка, голову возвращаем в середину */
-.vs .heads b{max-width:100%;font-family:var(--display);font-weight:400;font-size:clamp(17px,2vw,24px);line-height:1.15;overflow-wrap:anywhere}
-.vs .heads i{flex:none;font-style:normal;font-family:var(--display);font-size:clamp(24px,3.4vw,42px);line-height:1;color:var(--cinnabar);transform:rotate(-6deg)}
+.vs .zc{width:min(100%,150px);height:auto;aspect-ratio:15/14;margin-top:-8%;translate:8.3% 0} /* справа на холсте место для облачка, голову возвращаем в середину */
+.vs .heads b{max-width:100%;font-family:var(--display);font-weight:400;font-size:clamp(17px,2vw,24px);line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+.vs .heads i{flex:none;align-self:center;margin-bottom:28px;font-style:normal;font-family:var(--display);font-size:clamp(24px,3.4vw,42px);line-height:1;color:var(--cinnabar);transform:rotate(-6deg)}
 .vs ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
-.vs.trio ol.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vs.trio ol{max-width:760px;margin-inline:auto}.vs.trio ol.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vs li{display:flex;flex-direction:column;gap:8px;min-width:0;text-align:center;overflow-wrap:anywhere}
 .vs .lib{display:block;margin:0}.vs .libcard{display:flex;width:100%;opacity:1;cursor:default;pointer-events:none}
 .vs .no{position:absolute;left:10px;top:10px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:20px;line-height:1}
 @media (max-width:720px){.vs{padding:14px 10px}.vs ol{gap:10px}}
-@media (max-width:560px){.vs.trio ol.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.vs.trio ol.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.vs.trio .heads{gap:2px}.vs.trio .heads div{flex:1 1 0}.vs.trio .heads b{font-family:inherit;font-weight:600;font-size:14px}.vs.trio .heads i{font-size:18px}}
 .vsgo{position:sticky;bottom:0;z-index:2;margin-top:6px;padding:12px 0;background:var(--lacquer-2)}
 </style>
 <section class="panel" id="party" aria-live="polite">
