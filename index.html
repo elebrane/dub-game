@@ -114,6 +114,13 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 #find.small:focus-within{box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
 #find.small input{pointer-events:none;caret-color:transparent;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{position:absolute;left:0;top:0;width:44px;padding:0;opacity:0}
 @media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
+/* Кто сейчас выбирает: животное и имя стоят в одной строке с поиском и вместе с ним остаются наверху. --who — ширина плашки, её ставит whoEl. */
+#who:not([hidden]){position:sticky;top:var(--pin);z-index:6;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(46%,280px);height:52px;margin:0 0 -52px;padding:0 18px 0 6px;border-radius:999px;background:var(--lacquer-2);box-shadow:inset 0 0 0 1px var(--line),0 0 18px 14px var(--lacquer);font-weight:600;font-size:17px;transition:height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1)}
+#who .zc{flex:none;width:54px;height:50.4px}#who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who:not([hidden])~#find:not([hidden]){width:calc(100% - var(--who) - 10px);margin-left:calc(var(--who) + 10px);margin-right:0}
+#who:not([hidden])~#find.small:not([hidden]){width:44px}#who:not([hidden])~#find.small.has:not([hidden]){width:min(230px,calc(100% - var(--who) - 10px))}
+#who:has(~#find.small){height:44px;margin-bottom:-44px}#who:has(~#find.small) .zc{width:46px;height:42.9px}
+@media (prefers-reduced-motion:reduce){#who:not([hidden]){transition:none}}
 #fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
 #fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
 .lib .empty .btn{margin-left:10px}
@@ -304,6 +311,7 @@ body.start #promo{margin-top:22px!important}
 body.inparty:not(.inwork) #party{display:block}
 body.inparty:not(.picking) #load{display:none!important}
 /* За кем-то за этим компьютером выбирают ролик: под экраном комнаты открыт тот же список, что в одиночной игре. */
+body.picking #load{scroll-margin-top:16px}
 body.picking #load>:is(#start,#promo,#resume,.legal){display:none!important}
 body.studio #load,body.studio .mast .logo{visibility:hidden}
 body.studio #setBtn,body.studio #homeTop,body.studio #finHome{display:none!important}
@@ -366,6 +374,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
     <button id="joinBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>Присоединиться к&nbsp;комнате</button>
   </div>
   <div class="row" id="resume" hidden style="margin-bottom:14px"><button class="btn primary" id="resumeBtn" type="button"></button></div>
+  <div id="who" hidden></div>
   <div class="find" id="find" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg><input type="search" id="q" placeholder=" " aria-label="Поиск" enterkeyhint="search" autocomplete="off"><button id="qClear" type="button" aria-label="Сбросить поиск" title="Сбросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fBtn" type="button" aria-label="Фильтры" title="Фильтры" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></div>
   <div class="fbox" id="fBox" hidden>
     <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
@@ -3067,11 +3076,11 @@ addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preven
 /* общий экран */
 // Список под экраном комнаты: перерисовываем, только если сменились игрок или сами ролики, иначе обновляем отметки и отрывок под мышкой не обрывается.
 function pickDraw(){
-  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);
+  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);whoEl($('who'),P?{n:P.name,a:P.zoo,m:zooMood(P)}:null);
   if(!P){if(was){peekStop();ownCard.classList.remove('wait');ownCard.querySelector('.err').textContent='';filt.q=filt.cat='';$('q').value='';renderLib()}return}
   if(renderLib.of!==P.id+partyClips().map(c=>c.id).join())renderLib();else libMarks();
 }
-function pickOpen(p){party.pickFor=p.id;p.ownErr='';ownCard.querySelector('.err').textContent='';ownCard.classList.remove('wait');filt.q=filt.cat='';$('q').value='';partyDraw();$('partyWho').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function pickOpen(p){party.pickFor=p.id;p.ownErr='';ownCard.querySelector('.err').textContent='';ownCard.classList.remove('wait');filt.q=filt.cat='';$('q').value='';partyDraw();$('load').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function partyDraw(){
   document.body.classList.toggle('lobby',party.on&&party.phase==='lobby');pickDraw();
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
@@ -3104,7 +3113,7 @@ function partyDraw(){
     B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
     if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;p.redo=false;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
-    B.append(r);const p=picker();if(p){const w=el('p','lead','Выбирает '+p.name);w.id='partyWho';w.style.cssText='margin:18px 0 0;scroll-margin-top:16px';B.append(w)}
+    B.append(r)
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
     for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,titleOf(x.clip)),el('b',null,x.who.map(pName).join(' и ')),el('span',null,sceneOf(x.clip)||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
@@ -3167,15 +3176,23 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 // reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. pin: {list кадры, step мс на кадр}, выбранный отрывок:
 // он без звука крутится над головой в рамке, а «!» тогда стоит под рамкой. Код одинаковый в index.html и room.html.
 const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
-function zooEl(a,m,label,reel,pin){
-  let z=zooAll.get(a);const now=performance.now()/1000;
-  if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={c,m,at:m===2?-9:now};zooAll.set(a,z)}
+function zooEl(a,m,label,reel,pin,key=a){ // key: второй рисунок того же животного на том же экране
+  let z=zooAll.get(key);const now=performance.now()/1000;
+  if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={a,c,m,at:m===2?-9:now};zooAll.set(key,z)}
+  z.a=a;
   if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
   z.reel=reel||null;z.pin=pin||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
+// Плашка «кто выбирает» слева от поиска. p: {n имя, a животное, m настроение как в zooEl} или null. Одинаковая в index.html и room.html.
+function whoEl(w,p){
+  w.hidden=!p;if(!p)return;
+  w.replaceChildren(...p.a==null?[]:[zooEl(p.a,p.m,p.m===2?'видео выбрано':'выбирает видео',null,null,'who')],el('span',null,p.n));
+  if(!w.seen){w.seen=new ResizeObserver(()=>w.parentNode.style.setProperty('--who',w.offsetWidth+'px'));w.seen.observe(w)}
+  w.parentNode.style.setProperty('--who',w.offsetWidth+'px');
+}
 function zooLoop(ms){
   zooRaf=0;let on=false;const go=ms-zooTick>30;if(go)zooTick=ms;
-  for(const [a,z] of zooAll){if(!z.c.isConnected)continue;on=true;if(go&&z.c.clientWidth)zooDraw(z,a,ms/1000)}
+  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(go&&z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
   if(on)zooRaf=requestAnimationFrame(zooLoop);
 }
 function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
