@@ -15,6 +15,7 @@ g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
 g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
+g=swap(g,"BASE+'_лицо/","BASE+'_face/",1);
 // Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/dublyash/KTKB та же страница открывается уровнем выше (game.htaccess): пути к соседним файлам полные.
 r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',1);
 r=swap(r,'href="icon-','href="/dublyash/icon-',2);
@@ -56,7 +57,7 @@ for(const e of ['txt','json','js','jpg','mp3','mp4'])fs.writeFileSync(path.join(
 }
 const src=path.join(repo,'контент'),dst=path.join(game,'content');
 for(const d of fs.readdirSync(src)){
-  const name={'_видео':'_video','_сеть':'_net'}[d]||d;
+  const name={'_видео':'_video','_сеть':'_net','_лицо':'_face'}[d]||d;
   if(/[^\x20-\x7e]/.test(name))throw new Error('Не латиница: '+d);
   fs.cpSync(path.join(src,d),path.join(dst,name),{recursive:true});
 }

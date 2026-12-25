@@ -177,6 +177,7 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
     <div class="opt"><label><input type="checkbox" id="karaOn"><span><b>Караоке</b><small>Текст реплики на экране, слова подсвечиваются по ходу фразы</small></span></label></div>
     <div class="opt"><label><input type="checkbox" id="camOn"><span><b>Снимать видео с камеры</b><small>Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</small></span></label>
       <p class="note" id="camNote" hidden></p></div>
+    <div class="opt" id="stickRow" hidden><label><input type="checkbox" id="stickOn"><span><b>Моё лицо вместо лица героя</b><small>Герой говорит вашим лицом с камеры</small></span></label></div>
     <div class="opt" id="kidsRow"><label><input type="checkbox" id="kidsOn"><span><b>Детский фильтр</b><small>Скрыть ролики 18+: секс, мат, насилие</small></span></label>
       <p class="note" id="kidsNote" hidden></p></div>
     <div class="opt" id="dirRow"><label><input type="checkbox" id="dirOn"><span><b>Сохранять правки в папку игры</b><small id="dirNote"></small></span></label></div>
@@ -227,8 +228,8 @@ body.start #promo{margin-top:22px!important}
 body.inparty:not(.inwork) #party{display:block}
 body.inparty #load{display:none!important}
 body.studio #load,body.studio .mast .logo{visibility:hidden}
-body.studio #setBtn,body.studio #backMark,body.studio #homeTop,body.studio #finHome{display:none!important}
-body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inparty #lines,body.inparty #again,body.inparty #homeTop,body.inparty #finHome{display:none!important}
+body.studio #setBtn,body.studio #homeTop,body.studio #finHome{display:none!important}
+body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #again,body.inparty #homeTop,body.inparty #finHome{display:none!important}
 #party .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 #party .head span{color:var(--muted)}
 #party h2{font-size:clamp(24px,3.6vw,40px);line-height:1.1;margin:0 0 8px}
@@ -332,9 +333,6 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 #camGrip:hover::before,.held+#camGrip::before{transform:scale(1.4)}
 #camGrip.auto{transition:opacity .25s,top .25s}
 .stage.idle #camGrip{opacity:0}
-.masked{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-bottom:12px}
-.masked canvas{border-radius:12px;border:1px solid #6b5230;touch-action:none;cursor:grab;max-width:100%}
-.masked .side{display:flex;flex-direction:column;gap:10px;max-width:300px}
 .gapcard{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);z-index:2;max-width:92%;padding:10px 28px 12px;border-radius:14px;text-align:center;
   background:rgba(20,16,14,.92);border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(20,16,14,.6),0 10px 30px rgba(0,0,0,.6)}
 .gapcard b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(24px,5.5vw,44px);line-height:1.1;color:var(--gold)}
@@ -450,10 +448,6 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 .kara.empty{cursor:pointer;font-family:var(--body);font-size:14px}
 .ctl{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 label.row{flex-wrap:nowrap}label.row input{flex:none}
-.metaed{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
-.metaed label:not(.row){display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:14px}
-.metaed input[type=text]{background:var(--lacquer);border:1px solid var(--line,#6b5230);border-radius:10px;padding:10px 12px;color:var(--cream);font:inherit;font-size:16px;min-width:0;width:100%}
-.setbox{margin-top:14px;padding:14px;border:1px dashed #6b5230;border-radius:12px}
 .status{font-family:var(--head);font-size:24px;color:var(--gold-soft);margin:10px 0 14px;min-height:36px}
 </style>
 <section class="panel" id="dub" hidden>
@@ -462,7 +456,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
       <h2 id="dubTitle"></h2>
       <div class="pct" id="linePct" hidden></div>
     </div>
-    <button class="icon" id="setBtn" type="button" aria-label="Редактировать ролик" title="Редактировать" aria-expanded="false" aria-controls="setBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
+    <button class="icon" id="setBtn" type="button" aria-label="Править реплики" title="Править реплики"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
   </div>
   <p class="kara" id="kara" hidden></p>
   <div class="wavrow" id="wavRow"><div class="waves">
@@ -478,38 +472,6 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <div class="ctl" id="guessRow" hidden style="margin-top:14px">
     <button class="btn primary" id="guessYes" type="button">Угадал</button>
     <button class="btn" id="guessNo" type="button">Не угадал</button>
-  </div>
-  <div class="setbox" id="setBox" hidden>
-    <button class="icon xclose" type="button" data-close="setBox" aria-label="Закрыть">×</button>
-    <h2 style="font-size:22px;margin-bottom:12px">Редактировать ролик</h2>
-    <div class="metaed">
-      <label>Название <input type="text" id="metaTitle" maxlength="120" autocomplete="off"></label>
-      <label id="metaSceneRow">Сцена <input type="text" id="metaScene" maxlength="120" autocomplete="off"></label>
-      <label class="row" id="metaAdultRow"><input type="checkbox" id="metaAdult" style="width:20px;height:20px;accent-color:var(--cinnabar)"> 18+: скрывать, когда включён детский фильтр</label>
-    </div>
-    <div class="row" id="maskRow" hidden style="margin-bottom:12px">
-      <button class="btn" id="maskBtn" type="button">Маска: прикрепить своё фото</button>
-      <button class="btn" id="maskOff" type="button" hidden>Убрать маску</button>
-      <button class="btn" id="maskFind" type="button" hidden>Маска: найти лицо героя автоматически</button>
-      <input type="file" id="maskFile" accept="image/*" hidden>
-      <span class="note" id="maskNote" style="margin:0;flex-basis:100%" hidden></span>
-    </div>
-    <div class="masked" id="maskEd" hidden>
-      <canvas id="maskCv" width="260" height="325"></canvas>
-      <div class="side">
-        <label for="maskZoom">Размер фото</label>
-        <input type="range" id="maskZoom" min="0.2" max="5" step="0.01" value="1">
-        <label for="maskRot">Наклон</label>
-        <input type="range" id="maskRot" min="-30" max="30" step="0.5" value="0">
-        <p class="note" style="margin:0">Потяните фото мышкой так, чтобы глаза попали в два кружка, а рот лёг на черту. Лучше всего подходит фото анфас. Фото остаётся только в этом браузере.</p>
-        <div class="row"><button class="btn primary" id="maskOk" type="button">Готово</button><button class="btn" id="maskCancel" type="button">Отмена</button></div>
-      </div>
-    </div>
-    <div class="row">
-      <button class="btn" id="micBtn" type="button">Включить микрофон</button>
-      <button class="btn" id="backMark" type="button">Изменить разметку реплик</button>
-    </div>
-    <p class="note" id="micNote">Микрофон включится сам при первой записи. Наденьте наушники, чтобы звук фильма не попадал в запись.</p>
   </div>
 </section>
 
@@ -552,7 +514,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
 .btn.sm{padding:7px 14px;font-size:14px}
 .btn.ic{display:inline-grid;place-items:center;flex:none;width:58px;height:58px;padding:0;border-radius:50%}.btn.ic.sm{width:46px;height:46px}
 .xclose{position:absolute;right:10px;top:10px;width:38px;height:38px;font-size:22px;line-height:1}
-#topSet,#setBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(620px,94vw);max-height:88dvh;overflow:auto;margin:0;background:var(--lacquer-2);border:2px solid var(--gold);border-radius:14px;padding:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
+#topSet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(620px,94vw);max-height:88dvh;overflow:auto;margin:0;background:var(--lacquer-2);border:2px solid var(--gold);border-radius:14px;padding:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
 body.inwork{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 body.inwork>.band{display:none}
 body.inwork .mast{display:flex;align-items:center;gap:8px;padding:6px 12px;max-width:none;width:100%;margin:0;border-bottom:2px solid var(--gold);background:var(--lacquer);flex:none}
@@ -754,8 +716,8 @@ body{background:var(--lacquer);background-image:none}
 .panel h2{color:var(--cream);letter-spacing:-.01em}
 #work .panel h2{font-size:18px}
 .topset h2{color:var(--cream)}
-#topSet,#setBox{border:1px solid var(--line);border-radius:20px}
-.fbox,.bar,.seg,.seg input,.bulk textarea,.empty,.waves,.kara,.setbox,.tlscroll,.gaped input[type=text],.words button,.masked canvas,.finbar,.seg button{border-color:var(--line)}
+#topSet{border:1px solid var(--line);border-radius:20px}
+.fbox,.bar,.seg,.seg input,.bulk textarea,.empty,.waves,.kara,.tlscroll,.gaped input[type=text],.words button,.finbar,.seg button{border-color:var(--line)}
 .filters input[type=search]{border:1px solid var(--line);background:var(--lacquer-2)}
 .mast p,.nowplaying,.kara,.status{font-family:var(--body)}
 .nowplaying{color:var(--muted)}
@@ -1120,7 +1082,7 @@ let curPanel='mark';
 // Ход озвучки: сколько реплик записано, сколько осталось и процент по каждой. По умолчанию скрыт.
 function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();bigSet(false);
   $('homeTop').hidden=!(name==='mark'&&segs.length&&curClip&&curClip.entry); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна; в финале «Домой» стоит рядом со скачиванием
-  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';$('setBox').hidden=true;camSync();
+  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';camSync();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
 function key(){return clipKey}
@@ -1276,7 +1238,7 @@ function renderLib(){
   const box=$('lib');box.textContent='';
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
-  $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid+'. Пометку 18+ можно поменять в самом ролике, под карандашом.';
+  $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid;
   renderCats(all);
   const list=all.filter(c=>(!filt.cat||inCat(c,filt.cat))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
@@ -1301,7 +1263,7 @@ $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
 $('hardOn').checked=hard;
 $('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(err){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
-$('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('setBox').hidden=true;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
+$('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
 // Порядок карточек по умолчанию: как в library.js (сначала самые известные), а ролики со свободной лицензией (license) всегда в самом конце.
@@ -1345,8 +1307,8 @@ async function openClip(o){
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
   setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
   nameShow(o.name);$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
-  face=faceOf(o.entry);faceOwn=!!face&&face!==o.entry.face;
-  $('maskEd').hidden=true;$('maskNote').hidden=true;maskButtons();$('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
+  face=faceOf(o.entry);
+  $('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
   let saved=false;const k=kept.get(o.key); // уже открывали в этом сеансе: возвращаем реплики вместе с записями
   if(k){segs=k.segs;saved=true}
   else try{const s=JSON.parse(localStorage.getItem(clipKey)||'null');if(Array.isArray(s)){segs=savedSegs(s,o.entry);saved=true}}catch(err){}
@@ -1420,7 +1382,7 @@ $('bulkApply').addEventListener('click',()=>{
   $('bulkNote').textContent=lines.length===segs.length?'Готово: текст разложен по '+segs.length+' репликам.':'Строк '+lines.length+', реплик '+segs.length+'. Проверьте, что всё на своих местах.';
 });
 $('toDub').addEventListener('click',()=>{v.pause();cur=0;panel('dub');renderDub()});
-$('backMark').addEventListener('click',()=>{if(busy)return;panel('mark');renderSegs()});
+$('setBtn').addEventListener('click',()=>{if(busy)return;v.pause();panel('mark');renderSegs()});
 
 /* ---------- проигрывание куска ---------- */
 // Фон звучит через Web Audio, как и дубли: оттуда он начинается ровно с нужной секунды. Элемент <audio> на iPhone перемотку терял и каждый раз играл с начала ролика.
@@ -1492,168 +1454,177 @@ function syncButtons(){edUI();$('auto').disabled=!env;$('toDub').disabled=!segs.
 /* ---------- маска: своё фото поверх лица персонажа ---------- */
 // Дорожка face: где в каждом кадре глаза и рот героя и какого цвета его кожа. Фото натягивается на эти три точки,
 // поэтому оно поворачивается, наклоняется и растягивается вместе с лицом.
-let face=null,faceOwn=false,maskURL=null,maskPic=null,maskLum=140;try{maskURL=localStorage.getItem('dub:mask2')||null}catch(e){}
-const MK={w:256,h:320,lx:88,rx:168,ey:128,my:216},mkCv=document.createElement('canvas');mkCv.width=MK.w;mkCv.height=MK.h;
-function maskLoad(){
-  maskPic=null;if(!maskURL)return;const im=new Image();
-  im.onload=()=>{maskPic=im;try{const c=document.createElement('canvas');c.width=MK.w;c.height=MK.h;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(98,150,60,45).data;let l=0,n=0;for(let k=0;k<d.length;k+=4)if(d[k+3]>200){l+=.3*d[k]+.59*d[k+1]+.11*d[k+2];n++}if(n)maskLum=l/n}catch(e){}};
-  im.src=maskURL;
-}
-maskLoad();
-// Дорожка лица из настроек ролика, а если её там нет, найденная раньше в этом браузере.
-function faceOf(c){
-  if(!c)return null;if(c.face&&Array.isArray(c.face.f))return c.face;
-  try{const q=JSON.parse(localStorage.getItem('dub:face:'+c.id)||'null');if(q&&q.v===2&&Array.isArray(q.f))return q}catch(err){}return null;
-}
-function maskButtons(){
-  const lib=!!(curClip&&curClip.entry);$('maskRow').hidden=!(face||lib);
-  $('maskBtn').hidden=!face;$('maskBtn').textContent=maskURL?'Маска: заменить фото':'Маска: прикрепить своё фото';$('maskOff').hidden=!(face&&maskURL);
-  $('maskFind').hidden=!(lib&&(!face||faceOwn));$('maskFind').textContent=face?'Найти лицо героя заново':'Маска: найти лицо героя автоматически';
-}
+let face=null;
+// Дорожка лица лежит в настройках ролика; нет её, значит, лица героя в ролике не видно.
+const faceOf=c=>c&&c.face&&Array.isArray(c.face.f)?c.face:null;
 function faceAt(t,fc=face){
   if(!fc)return null;const k=t*fc.fps,i=Math.floor(k),a=fc.f[i],b=fc.f[i+1];
   if(!a)return (b&&k-i>.5)?b:null;if(!b)return a;
   const e=Math.hypot(a[2]-a[0],a[3]-a[1]);if(Math.hypot(b[0]-a[0],b[1]-a[1])>e*1.5)return k-i<.5?a:b; // склейка планов: не скользим между лицами
   const u=k-i;return a.map((x,j)=>x+(b[j]-x)*u);
 }
-// Рисует фото на лице: f = точки в долях кадра, кадр занимает прямоугольник ox, oy, W, H на холсте.
-function drawFace(cx,f,ox,oy,W,H){
-  if(!maskPic||!f)return;
-  const x=mkCv.getContext('2d'),lum=.3*f[6]+.59*f[7]+.11*f[8];
-  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,MK.w,MK.h);
-  x.filter='brightness('+Math.max(.6,Math.min(1.5,lum/maskLum)).toFixed(3)+')';x.drawImage(maskPic,0,0);x.filter='none';
-  x.globalCompositeOperation='color';x.globalAlpha=.4;x.fillStyle='rgb('+f[6]+','+f[7]+','+f[8]+')';x.fillRect(0,0,MK.w,MK.h); // оттенок кожи героя и свет сцены
-  x.globalCompositeOperation='destination-in';x.globalAlpha=1;x.drawImage(maskPic,0,0);
-  const ax=ox+f[0]*W,ay=oy+f[1]*H,bx=ox+f[2]*W,by=oy+f[3]*H,mx=ox+f[4]*W,my=oy+f[5]*H,qx=(ax+bx)/2,qy=(ay+by)/2;
-  let ux=(bx-ax)/(MK.rx-MK.lx),uy=(by-ay)/(MK.rx-MK.lx),vx=(mx-qx)/(MK.my-MK.ey),vy=(my-qy)/(MK.my-MK.ey);
-  const lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);if(!lu||!lv)return;
-  if(lu<.55*lv){const k=.55*lv/lu;ux*=k;uy*=k}else if(lv<.55*lu){const k=.55*lu/lv;vx*=k;vy*=k} // голова в профиль: не даём фото схлопнуться
-  cx.save();cx.transform(ux,uy,vx,vy,qx-ux*(MK.lx+MK.rx)/2-vx*MK.ey,qy-uy*(MK.lx+MK.rx)/2-vy*MK.ey);cx.imageSmoothingQuality='high';cx.drawImage(mkCv,0,0);cx.restore();
-}
 let vfT=-1;if(v.requestVideoFrameCallback){const cb=(n,m)=>{vfT=m.mediaTime;v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb)}
 (function maskTick(){
   requestAnimationFrame(maskTick);const c=$('maskImg');
-  const on=face&&maskPic&&!exporting&&!$('work').hidden&&v.videoWidth,t=on?(vfT>=0&&Math.abs(vfT-v.currentTime)<.25?vfT:v.currentTime):0,f=on?faceAt(t):null;
+  const on=face&&(stickNow||stickAir)&&!exporting&&!$('work').hidden&&v.videoWidth,t=on?(vfT>=0&&Math.abs(vfT-v.currentTime)<.25?vfT:v.currentTime):0,f=on?faceAt(t):null;
   if(!f){if(!c.hidden)c.hidden=true;return}
   const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1),va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
   if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);c.hidden=false;drawFace(x,f,(W-dw)/2,(H-dh)/2,dw,dh);
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);c.hidden=false;
+  if(stickAir&&!stickNow)drawStick(x,f,stickAir.fm,0,putEl(stickAir.cv),stickAir.cv.width,stickAir.cv.height,(W-dw)/2,(H-dh)/2,dw,dh);
+  else if(stickNow)drawStick(x,f,stickNow.s.cam.fm,stickNow.e.currentTime,putEl(stickNow.e),stickNow.e.videoWidth,stickNow.e.videoHeight,(W-dw)/2,(H-dh)/2,dw,dh);
 })();
-const ed={img:null,x:0,y:0,z:1,r:0,drag:null};
-function edPhoto(x,k){const w=ed.img.naturalWidth*ed.z*k,h=ed.img.naturalHeight*ed.z*k;x.save();x.translate(x.canvas.width/2+ed.x*k,x.canvas.height/2+ed.y*k);x.rotate(ed.r*Math.PI/180);x.drawImage(ed.img,-w/2,-h/2,w,h);x.restore()}
-function drawEd(){
-  const c=$('maskCv'),x=c.getContext('2d'),W=c.width,H=c.height,k=W/MK.w;x.clearRect(0,0,W,H);x.fillStyle='#0e0c0b';x.fillRect(0,0,W,H);
-  if(ed.img)edPhoto(x,1);
-  const ell=()=>x.ellipse(128*k,176*k,86*k,112*k,0,0,Math.PI*2);
-  x.fillStyle='rgba(20,16,14,.62)';x.beginPath();x.rect(0,0,W,H);ell();x.fill('evenodd');
-  x.strokeStyle='#e5351f';x.lineWidth=2;x.beginPath();ell();x.stroke();
-  for(const ex of [MK.lx,MK.rx]){x.beginPath();x.arc(ex*k,MK.ey*k,13*k,0,Math.PI*2);x.stroke()}
-  x.beginPath();x.moveTo(100*k,MK.my*k);x.lineTo(156*k,MK.my*k);x.stroke();
+/* ---------- живое лицо: вырезка с камеры, приклеенная к герою ---------- */
+// После записи реплики видео с камеры просматривается ещё раз, и на каждом кадре находятся контур лица, глаза и рот игрока (MediaPipe Face Mesh,
+// всё на этом компьютере), и лицо ставится на глаза и рот героя из дорожки face. Вид зависит от ролика, игрок его не выбирает:
+// у нарисованного героя (isToon) лицо вписано мягко, под цвет его кожи; у живого актёра это всегда явная наклейка, как вырезка из журнала,
+// со светлым краем и без подгонки: подделывать настоящего человека игра не должна.
+const OVAL=[10,297,284,389,454,361,397,379,400,152,176,150,172,132,234,162,54,67];
+let stickOn=false,stickNow=null,stickJob=Promise.resolve(),pmesh=null;try{stickOn=localStorage.getItem('dub:stick')==='1'}catch(e){}
+const inRoom=WEB&&location.hash==='#studio'&&parent!==window; // запись внутри комнаты: там пока только кружок
+$('stickRow').hidden=inRoom;$('stickOn').checked=stickOn;
+$('stickOn').addEventListener('change',e=>{stickOn=e.target.checked;try{localStorage.setItem('dub:stick',stickOn?'1':'0')}catch(err){}if(stickOn)segs.forEach(stickFind)});
+const lineFace=s=>!!face&&!!s&&face.f.some((f,i)=>f&&i>=s.a*face.fps&&i<s.b*face.fps);
+const stickable=(s=segs[cur])=>stickOn&&!inRoom&&!party.on&&!!(curClip&&curClip.entry)&&lineFace(s);
+const stickSoft=()=>!!(curClip&&curClip.entry)&&isToon(curClip.entry);
+const stickTake=s=>{const c=stickable(s)&&camTake(s);return c&&c.fm?c:null};
+// Когда лица игрока на герое нет (героя не видно или само лицо не нашлось), вместо него виден кружок. Пропуски короче GAP кружок не вызывают, чтобы он не мигал.
+const GAP=.7,FADE=.22;
+const fmNear=(fm,tm)=>fm.f.some(q=>Math.abs(q.t-tm)<GAP/2);
+const stickOf=(s,t)=>fmNear(s.cam.fm,t-s.a+(s.pre||0))?{s,t,live:true}:null;
+function gapFill(on,n){for(let i=0;i<on.length;i++)if(!on[i]){let j=i;while(j<on.length&&!on[j])j++;if(i&&j<on.length&&j-i<n)on.fill(1,i,j);i=j}return on}
+const heroOn=t=>{if(!face)return false;const o=face.on||(face.on=gapFill(Uint8Array.from(face.f,f=>f?1:0),GAP*face.fps));return!!o[Math.round(t*face.fps)]};
+// Насколько виден кружок записи s в момент t, от 0 до 1. Считается от времени ролика, поэтому на экране и в готовом файле одинаково.
+function camAlpha(s,t){
+  if(!stickTake(s))return 1;const fm=s.cam.fm,R=30,a=s.a-(s.pre||0),n=Math.ceil((s.b+(s.post||0)-a)*R)+1;
+  if(fm.of!==face){fm.of=face;fm.on=gapFill(Uint8Array.from({length:n},(_,i)=>faceAt(a+i/R)&&fmNear(fm,i/R)?1:0),GAP*R)}
+  const o=fm.on,i=Math.max(0,Math.min(o.length-1,Math.round((t-a)*R)));if(o[i])return 0;
+  let l=i,r=i;while(l>=0&&!o[l])l--;while(r<o.length&&!o[r])r++;
+  return Math.min(1,l<0?1:(i-l)/R/FADE,r>=o.length?1:(r-i)/R/FADE);
 }
-$('maskBtn').addEventListener('click',()=>$('maskFile').click());
-$('maskFile').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;const im=new Image();
-  im.onload=()=>{ed.img=im;ed.x=ed.y=0;ed.r=0;$('maskRot').value=0;ed.z=Math.max($('maskCv').width/im.naturalWidth,$('maskCv').height/im.naturalHeight);$('maskZoom').min=ed.z*.4;$('maskZoom').max=ed.z*5;$('maskZoom').value=ed.z;$('maskEd').hidden=false;drawEd()};
-  im.src=URL.createObjectURL(f);e.target.value='';
-});
-$('maskZoom').addEventListener('input',e=>{ed.z=+e.target.value;drawEd()});
-$('maskRot').addEventListener('input',e=>{ed.r=+e.target.value;drawEd()});
-$('maskCv').addEventListener('pointerdown',e=>{ed.drag=[e.clientX-ed.x,e.clientY-ed.y];e.target.setPointerCapture(e.pointerId)});
-$('maskCv').addEventListener('pointermove',e=>{if(!ed.drag)return;ed.x=e.clientX-ed.drag[0];ed.y=e.clientY-ed.drag[1];drawEd()});
-$('maskCv').addEventListener('pointerup',()=>{ed.drag=null});
-$('maskCancel').addEventListener('click',()=>{$('maskEd').hidden=true});
-$('maskOk').addEventListener('click',()=>{
-  if(!ed.img)return;const o=document.createElement('canvas');o.width=MK.w;o.height=MK.h;const x=o.getContext('2d');
-  edPhoto(x,MK.w/$('maskCv').width);
-  // Оставляем только лицо от бровей до подбородка, с мягким краем: волосы, уши и шея остаются от героя.
-  x.globalCompositeOperation='destination-in';x.translate(128,176);x.scale(1,112/86);
-  const g=x.createRadialGradient(0,0,0,0,0,86);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.66,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
-  x.fillStyle=g;x.fillRect(-200,-200,400,400);
-  maskURL=o.toDataURL('image/png');try{localStorage.setItem('dub:mask2',maskURL)}catch(e){}
-  maskLoad();$('maskEd').hidden=true;maskButtons();
-});
-$('maskOff').addEventListener('click',()=>{maskURL=null;maskPic=null;try{localStorage.removeItem('dub:mask2')}catch(e){}maskButtons()});
-
-/* Автопоиск лица: ролик просматривается кадр за кадром, распознаватель лиц (MediaPipe Face Mesh) лежит в папке «контент/_маска»
-   и работает на этом компьютере. Из всех лиц берётся то, у которого двигается рот, пока звучат реплики героя. */
-let fmesh=null;
-async function findFace(f){
-  const note=$('maskNote'),say=t=>{note.hidden=false;note.textContent=t};
-  if(!f){say('В выбранной папке нет файлов этого ролика. Выберите папку «контент» из папки игры.');return}
-  const lib=n=>libFile('_маска/'+n);if(!lib('face_mesh.js')){say('В папке «контент» нет папки «_маска» с распознавателем лиц.');return}
-  const id=curClip.entry.id,lines=segs.map(s=>[s.a,s.b]);$('maskFind').disabled=true;let tv=null,url=null;
+// Чьё лицо на герое в момент t: во время реплики живое, между репликами замерший край ближайшей записи.
+function stickAt(t){
+  const q=segs.filter(stickTake),s=camAt(t);if(!q.length)return null;if(s)return stickTake(s)?stickOf(s,t):null;
+  let p=null;for(const x of q)if(x.b<=t)p=x;return p?{s:p,t:p.b+Math.max(0,(p.post||0)-.1),live:false}:{s:q[0],t:q[0].a-(q[0].pre||0)+.05,live:false};
+}
+let meshJob=null;const stickMesh=()=>meshJob=meshJob||stickLoad().catch(e=>{meshJob=null;throw e});
+// На сайте файлы распознавателя сжаты (gzip, расширение .bin) и загружаются, только когда включена галочка: около 6 МБ, один раз.
+const MESH=['face_mesh.js','face_mesh.binarypb','face_mesh_solution_packed_assets.data','face_mesh_solution_packed_assets_loader.js','face_mesh_solution_simd_wasm_bin.js','face_mesh_solution_simd_wasm_bin.wasm'];
+const meshType=n=>/js$/.test(n)?'text/javascript':/wasm$/.test(n)?'application/wasm':'';
+async function meshFile(n){
+  const r=await fetch(BASE+'_лицо/'+n+'.bin');if(!r.ok)throw new Error(n);const b=await r.blob(),h=new Uint8Array(await b.slice(0,2).arrayBuffer());
+  return h[0]===31&&h[1]===139?new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob():b; // сервер мог распаковать сам
+}
+async function stickLoad(){
+  const urls={},add=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>no(new Error(src));document.head.append(t)});
+  if(WEB)await Promise.all(MESH.map(async n=>{urls[n]=URL.createObjectURL(new Blob([await meshFile(n)],{type:meshType(n)}))}));
+  else if(!window.DUBMESH)await add(BASE+'_маска/face_pack.js'); // те же файлы распознавателя одним скриптом: так он открывается без доступа к папке
+  const url=n=>{if(!urls[n]){const b=atob(DUBMESH[n]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);urls[n]=URL.createObjectURL(new Blob([a],{type:meshType(n)}))}return urls[n]};
+  if(!window.FaceMesh)await add(url('face_mesh.js'));
+  const m=new FaceMesh({locateFile:url});m.setOptions({maxNumFaces:1,refineLandmarks:false,minDetectionConfidence:.5,minTrackingConfidence:.5});await m.initialize();
+  const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);await m.send({image:c}); // первый кадр долгий, поэтому он пустой и заранее
+  return pmesh=m;
+}
+// Точки лица на холсте cv: глаза, рот, контур. null, если лица нет. Распознаватель один на прямой эфир и на разбор записи, поэтому кадры идут по очереди.
+let meshQ=Promise.resolve();
+function stickLook(cv){return meshQ=meshQ.catch(()=>{}).then(async()=>{
+  const m=await stickMesh();let L=null;m.onResults(r=>{L=(r.multiFaceLandmarks||[])[0]||null});await m.send({image:cv});if(!L)return null;
+  const W=cv.width,H=cv.height,mid=(a,b)=>[(L[a].x+L[b].x)/2*W,(L[a].y+L[b].y)/2*H];return[mid(33,133),mid(362,263),mid(61,291),...OVAL.map(i=>[L[i].x*W,L[i].y*H])];
+})}
+function stickSkin(x,p){ // средний цвет кожи между глазами и ртом
+  const[a,b,m]=p,d=Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1])*.7),q=x.getImageData(Math.round((a[0]+b[0]+2*m[0])/4-d/2),Math.round((a[1]+b[1]+2*m[1])/4-d/4),Math.ceil(d),Math.ceil(d/2)).data,c=[0,0,0];
+  for(let i=0;i<q.length;i+=4)for(let j=0;j<3;j++)c[j]+=q[i+j]*4/q.length;return c;
+}
+/* Прямой эфир: пока игрок смотрит в камеру, его лицо уже на герое. Работает перед записью, на отсчёте и во время реплики, а когда звучит
+   оригинал, видно самого героя. Показываем ровно тот кадр камеры, на котором найдены точки, поэтому контур не отстаёт от лица.
+   Картинка зеркальная, как в кружке. На поиск лица уходит не больше половины времени: чем медленнее устройство, тем реже кадры,
+   а запись голоса и видео идёт своим ходом. Финал собирается отдельно, по записи целиком. */
+let stickAir=null,stickWork=0;const airCv=[0,1].map(()=>document.createElement('canvas'));
+const stickHot=()=>/^(ready|rec)$/.test($('dub').dataset.phase||'');
+const stickOnAir=()=>curPanel==='dub'&&!exporting&&!camMine&&!document.hidden&&stickable()&&camOn&&!!camStream&&camLive.readyState>=2&&(stickHot()||!busy&&v.paused);
+// Перед записью ролик часто стоит там, где героя не видно. Один раз на реплику ставим его на кадр, где лицо героя крупнее всего.
+let airSeen=null;
+function airPose(){
+  const s=segs[cur],key=s&&(s.url||'')+cur+curClip.entry.id;if(busy||!s||airSeen===key||v.seeking||!v.videoWidth)return;airSeen=key;if(faceAt(v.currentTime)&&v.currentTime>=s.a&&v.currentTime<=s.b)return;
+  let best=0,at=-1;for(let k=Math.ceil(s.a*face.fps);k<s.b*face.fps;k++){const f=face.f[k];if(!f)continue;const z=Math.hypot(f[2]-f[0],f[3]-f[1])+Math.hypot(f[4]-(f[0]+f[2])/2,f[5]-(f[1]+f[3])/2);if(z>best*1.02){best=z;at=k}}
+  if(at>=0)v.currentTime=(at+.5)/face.fps;
+}
+(async function airRun(){
+  for(let n=0,fail=0;;){
+    if(!stickOnAir()){stickAir=null;if(busy&&curPanel==='dub'&&stickable()&&camOn&&camStream&&!pmesh&&fail<3)await stickMesh().catch(()=>{fail++});await wait(60);continue} // загружаем распознаватель, пока звучит оригинал
+    if(fail>2)return;if(stickWork&&!stickHot()){stickAir=null;await wait(60);continue} // между репликами сначала разбираем запись
+    const cv=airCv[n^=1],W=camLive.videoWidth,H=camLive.videoHeight,x=cv.getContext('2d');if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    x.setTransform(-1,0,0,1,W,0);x.drawImage(camLive,0,0);
+    const t0=performance.now();let p=null;try{p=await stickLook(cv);fail=0}catch(e){fail++;console.warn('Лицо игрока',e)}const ms=performance.now()-t0;
+    if(p&&stickOnAir()){
+      const size=stickPose(p[0],p[1],p[2]).size,o=stickAir,mix=(a,b)=>o?a+(b-a)*.12:b,c=stickSkin(x,p);
+      stickAir={cv,at:t0,ms,n:o?o.n+1:1,fm:{f:[{t:0,p}],size:mix(o&&o.fm.size,size),skin:c.map((q,j)=>mix(o&&o.fm.skin[j],q))}};airPose();
+    }else{if(stickAir&&performance.now()-stickAir.at>500)stickAir=null;n^=1} // лицо пропало на миг: держим последний кадр
+    await wait(Math.max(12,Math.min(250,ms)));
+  }
+})();
+function stickFind(s){const c=stickable(s)&&camTake(s);if(!c||c.fm!==undefined)return;c.fm=null;stickWork++;stickJob=stickJob.then(()=>stickRun(c)).catch(e=>console.warn('Лицо игрока',e)).then(()=>{stickWork--})}
+async function stickRun(c){
+  await stickMesh();const t0=performance.now(),e=document.createElement('video'),src=URL.createObjectURL(c.blob),out=[],skin=[];let seen=0;
+  e.muted=e.playsInline=true;$('camEls').append(e);
   try{
-    if(!fmesh){
-      say('Запускаю распознаватель лиц…');const urls={};
-      await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=URL.createObjectURL(lib('face_mesh.js'));sc.onload=ok;sc.onerror=no;document.head.append(sc)});
-      fmesh=new FaceMesh({locateFile:n=>urls[n]||(urls[n]=URL.createObjectURL(lib(n)))});fmesh.setOptions({maxNumFaces:4,refineLandmarks:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    await new Promise((ok,no)=>{e.onloadeddata=ok;e.onerror=()=>no(new Error('видео с камеры'));e.src=src});
+    // кадр снимаем сразу, вместе с его временем: пока распознаватель думает, видео уходит вперёд, и контур отставал бы от лица
+    const cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=e.videoWidth;cv.height=e.videoHeight;await e.play();
+    for(let last=-1;!e.ended;){
+      if(stickHot()||camRec){e.pause();while(stickHot()||camRec)await wait(100);await e.play()} // на отсчёте и записи следующей реплики распознаватель занят прямым эфиром
+      const t=await Promise.race([new Promise(r=>e.requestVideoFrameCallback((n,q)=>{x.drawImage(e,0,0,cv.width,cv.height);r(q.mediaTime)})),wait(400).then(()=>-1)]);if(t<0||t<=last)continue;last=t;
+      const p=await stickLook(cv);seen++;if(!p)continue;
+      if(out.length%6===0)skin.push(stickSkin(x,p));out.push({t,p});
     }
-    let got=[];fmesh.onResults(r=>{got=r.multiFaceLandmarks||[]});
-    tv=document.createElement('video');tv.muted=true;tv.playsInline=true;url=URL.createObjectURL(f.video);tv.src=url;
-    await new Promise((ok,no)=>{tv.onloadedmetadata=ok;tv.onerror=no});
-    const FPS=12,n=Math.floor(tv.duration*FPS),pc=document.createElement('canvas'),PW=320,PH=Math.round(PW*tv.videoHeight/tv.videoWidth);pc.width=PW;pc.height=PH;const px=pc.getContext('2d',{willReadFrequently:true});
-    const tracks=[],open=[];let multi=false; // tracks: непрерывные проходы одного лица по кадру
-    for(let i=0;i<n;i++){
-      if(curClip.entry.id!==id)return;
-      tv.currentTime=i/FPS+.001;await new Promise(r=>{tv.onseeked=r});await fmesh.send({image:tv});
-      if(i%6===0)say('Ищу лицо героя: '+Math.round(i/n*100)+'%. Не закрывайте страницу.');
-      if(got.length>1)multi=true;if(!got.length)continue;px.drawImage(tv,0,0,PW,PH);
-      for(const L of got){
-        const lx=(L[33].x+L[133].x)/2,ly=(L[33].y+L[133].y)/2,rx=(L[362].x+L[263].x)/2,ry=(L[362].y+L[263].y)/2,mx=(L[61].x+L[291].x)/2,my=(L[61].y+L[291].y)/2,e=Math.hypot(rx-lx,ry-ly);
-        if(e<.012)continue;
-        const cxp=((lx+rx)/2+mx)/2*PW,cyp=((ly+ry)/2+my)/2*PH,r=Math.max(1,Math.round(e*PW*.3));let R=0,G=0,B=0,c=0;
-        try{const d=px.getImageData(Math.round(cxp-r*2),Math.round(cyp-r),r*4,r*2).data;for(let k=0;k<d.length;k+=4){R+=d[k];G+=d[k+1];B+=d[k+2];c++}}catch(err){}
-        // цвет волос над лбом: по нему героя отличаем от других людей в тех планах, где он в кадре один
-        const ux=((lx+rx)/2-mx)*PW,uy=((ly+ry)/2-my)*PH,ul=Math.hypot(ux,uy)||1,hx=(lx+rx)/2*PW+ux/ul*e*PW*1.6,hy=(ly+ry)/2*PH+uy/ul*e*PW*1.6,hair=[0,0,0];
-        try{const d=px.getImageData(Math.round(hx-r),Math.round(hy-r/2),r*2,r).data;let q=0;for(let k=0;k<d.length;k+=4){hair[0]+=d[k];hair[1]+=d[k+1];hair[2]+=d[k+2];q++}if(q)for(let k=0;k<3;k++)hair[k]/=q}catch(err){}
-        const rec=[lx,ly,rx,ry,mx,my,c?R/c:180,c?G/c:140,c?B/c:120],op=Math.hypot(L[13].x-L[14].x,L[13].y-L[14].y)/e;
-        let tr=tracks.find(q=>q.last===i-1&&q.used!==i&&Math.hypot((q.rec[0]+q.rec[2])/2-(lx+rx)/2,(q.rec[1]+q.rec[3])/2-(ly+ry)/2)<e*.8);
-        if(!tr){tr={at:[],recs:[],ops:[],hs:[0,0,0],ss:[0,0,0]};tracks.push(tr)}
-        for(let k=0;k<3;k++){tr.hs[k]+=hair[k];tr.ss[k]+=rec[6+k]}
-        tr.last=i;tr.used=i;tr.rec=rec;tr.at.push(i);tr.recs.push(rec);tr.ops.push(op);
-      }
-    }
-    // Чьё это лицо: считаем, насколько двигается рот, пока звучат реплики героя.
-    const inLine=i=>{const t=i/FPS;return lines.some(l=>t>=l[0]-.05&&t<=l[1]+.05)},mean=a=>a.reduce((p,q)=>p+q,0)/a.length;
-    for(const tr of tracks){const o=tr.ops.filter((_,k)=>inLine(tr.at[k]));tr.n=o.length;if(o.length>=3){const m=mean(o);tr.act=Math.sqrt(mean(o.map(q=>(q-m)*(q-m))))}else tr.act=0}
-    const out=new Array(n+1).fill(0);let kept=0;
-    // Кто герой: у говорящего рот открывается в такт громкости голоса. Смех и ухмылки слушателей в такт не попадают.
-    const big=tracks.filter(t=>t.at.length>=4),dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
-    const loudAt=i=>{if(!env)return 0;let m=0,c=0;for(let k=Math.round(i/FPS*100);k<Math.round((i+1)/FPS*100)&&k<env.length;k++){m+=env[k];c++}return c?m/c:0};
-    const corr=(tr,lag)=>{const xs=[],ys=[];tr.at.forEach((i,k)=>{if(inLine(i)){xs.push(tr.ops[k]);ys.push(loudAt(i+lag))}});if(xs.length<6)return 0;const mx=mean(xs),my=mean(ys);let a=0,b=0,c=0;for(let k=0;k<xs.length;k++){a+=(xs[k]-mx)*(ys[k]-my);b+=(xs[k]-mx)**2;c+=(ys[k]-my)**2}return b&&c?a/Math.sqrt(b*c):0};
-    for(const tr of big){
-      tr.hair=tr.hs.map(x=>x/tr.at.length);tr.skin=tr.ss.map(x=>x/tr.at.length);
-      tr.sync=tr.act>.008?Math.max(corr(tr,-1),corr(tr,0),corr(tr,1)):0;tr.w=tr.sync>.25?tr.sync*tr.n:0;
-    }
-    if(!multi)big.forEach(t=>{t.ok=true});
-    else{
-      // внешность героя: тот цвет волос, вокруг которого собралось больше всего «говорящих в такт» планов
-      let best=null,bw=0;for(const t of big){if(!t.w)continue;const w=big.reduce((p,q)=>p+(q.w&&dist(q.hair,t.hair)<40?q.w:0),0);if(w>bw){bw=w;best=t}}
-      if(best){
-        const grp=big.filter(q=>q.w&&dist(q.hair,best.hair)<40),W=grp.reduce((p,q)=>p+q.w,0),H0=[0,1,2].map(k=>grp.reduce((p,q)=>p+q.hair[k]*q.w,0)/W),S0=[0,1,2].map(k=>grp.reduce((p,q)=>p+q.skin[k]*q.w,0)/W);
-        for(const t of big){t.d=dist(t.hair,H0);t.ok=t.d<40&&dist(t.skin,S0)<70}
-        for(const t of big)if(t.ok&&big.some(q=>q!==t&&q.ok&&q.d<t.d&&q.at.some(i=>t.at.includes(i))))t.ok=false; // двое похожих в одном кадре: оставляем более похожего
-      }
-    }
-    window.__faceDbg=big.map(t=>[+(t.at[0]/FPS).toFixed(1),+(t.at[t.at.length-1]/FPS).toFixed(1),t.ok?1:0,+t.act.toFixed(3),+t.sync.toFixed(2),t.n,t.hair.map(Math.round).join(' ')]);
-    for(const tr of big){
-      if(!tr.ok)continue;kept++;
-      tr.recs.forEach((r,k)=>{const a=tr.recs[k-1]||r,b=tr.recs[k+1]||r;out[tr.at[k]]=r.map((x,j)=>j<6?+((a[j]+2*x+b[j])/4).toFixed(4):Math.round((a[j]+x+b[j])/3))});
-    }
-    let li=0,lf=0;for(let i=0;i<n;i++)if(inLine(i)){li++;if(out[i])lf++}
-    window.__faceCov=li?lf/li:0;
-    if(!kept||(li&&lf/li<.2)){say('Лицо героя почти не находится: оно в профиль, в тёмных очках, слишком мелкое или нарисованное. Для этого ролика маска не получится.');return}
-    face={v:2,fps:FPS,f:out};faceOwn=true;try{localStorage.setItem('dub:face:'+id,JSON.stringify(face))}catch(err){}
-    const sec=out.filter(Boolean).length/FPS;
-    say('Готово: лицо героя найдено на '+Math.round(sec)+' с ролика.'+(multi?' В кадре бывает несколько людей: если маска попала не на того, напишите об этом.':'')+' Теперь прикрепите фото.');
-  }catch(err){say('Не получилось запустить распознаватель лиц в этом браузере. Нужен свежий Chrome.')}
-  finally{if(tv){tv.removeAttribute('src');tv.load()}if(url)URL.revokeObjectURL(url);$('maskFind').disabled=false;maskButtons()}
+  }finally{e.pause();e.removeAttribute('src');e.load();e.remove();URL.revokeObjectURL(src)}
+  if(out.length<5||out.length<seen*.3)return; // лица почти нет: остаётся кружок
+  // дрожание точек убираем, а размер берём один на всю запись: иначе лицо росло бы от каждого открытого рта
+  const sm=out.map((q,i)=>{const a=out[i-1]||q,b=out[i+1]||q;return{t:q.t,p:q.p.map((x,j)=>[(a.p[j][0]+2*x[0]+b.p[j][0])/4,(a.p[j][1]+2*x[1]+b.p[j][1])/4])}});
+  const size=sm.map(q=>stickPose(q.p[0],q.p[1],q.p[2]).size).sort((a,b)=>a-b)[sm.length>>1];
+  c.fm={f:sm,size,skin:[0,1,2].map(j=>skin.map(q=>q[j]).sort((a,b)=>a-b)[skin.length>>1]),seen,ms:Math.round(performance.now()-t0)};
 }
-$('maskFind').addEventListener('click',()=>{
-  if(busy)return;const f=clipFiles();if(f){findFace(f);return}
-  if(WEB){$('maskNote').hidden=false;$('maskNote').textContent='Автопоиск лица работает только в версии игры на компьютере.';return}
-  afterPick=findFace;$('maskNote').hidden=false;$('maskNote').textContent='Игре нужен доступ к файлу ролика: выберите папку «контент», она лежит рядом с игрой.';pickFolder();
-});
+// Середина лица, наклон и размер по глазам и рту. В профиль глаза сходятся, поэтому размер берём по большему из двух расстояний.
+function stickPose(l,r,m){
+  const ex=r[0]-l[0],ey=r[1]-l[1],qx=(l[0]+r[0])/2,qy=(l[1]+r[1])/2,dx=m[0]-qx,dy=m[1]-qy,E=Math.hypot(ex,ey)||1,D=Math.hypot(dx,dy)||1;
+  return{x:qx+dx*.45,y:qy+dy*.45,a:Math.atan2(ey/E-dx/D,ex/E+dy/D),size:Math.max(E,D*.95),e:E/D};
+}
+// f: точки героя в долях кадра; fm: точки игрока; tm: время в записи камеры; put рисует её кадр iw на ih.
+function drawStick(cx,f,fm,tm,put,iw,ih,ox,oy,W,H){
+  if(!f||!iw)return;const L=fm.f;let i=0,j=L.length-1;while(j-i>1){const k=(i+j)>>1;if(L[k].t<=tm)i=k;else j=k}
+  const A=L[i],B=L[j],u=B.t>A.t?Math.max(0,Math.min(1,(tm-A.t)/(B.t-A.t))):0,p=A.p.map((q,k)=>[q[0]+(B.p[k][0]-q[0])*u,q[1]+(B.p[k][1]-q[1])*u]);
+  const me=stickPose(p[0],p[1],p[2]),he=stickPose([ox+f[0]*W,oy+f[1]*H],[ox+f[2]*W,oy+f[3]*H],[ox+f[4]*W,oy+f[5]*H]),k=he.size/fm.size*1.15,rim=Math.min(fm.size*.16,Math.max(fm.size*.08,W*.003/k)); // на мелком лице контур не тоньше 0,3% ширины кадра: его должно быть видно и на телефоне
+  if(stickSoft()){softStick(cx,f,fm,p,me,he,put,iw,ih,ox,oy,W,H);return}
+  const way=()=>{cx.beginPath();for(const q of p.slice(3))cx.lineTo(me.x+(q[0]-me.x)*1.03,me.y+(q[1]-me.y)*1.03);cx.closePath()};
+  cx.save();cx.beginPath();cx.rect(ox,oy,W,H);cx.clip();cx.translate(he.x,he.y);cx.rotate(he.a-me.a);cx.scale(k,k);cx.translate(-me.x,-me.y);
+  cx.save();cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=he.size*.2;cx.shadowOffsetY=he.size*.06;cx.lineJoin='round';cx.lineWidth=rim*2;cx.strokeStyle=cx.fillStyle='#f5ead8';way();cx.stroke();cx.restore();
+  way();cx.fillStyle='#f5ead8';cx.fill();cx.clip();cx.imageSmoothingQuality='high';put(cx,0,0,iw,ih,0,0,iw,ih);cx.restore();
+}
+
+// Мягкий вид для мультфильмов. Лицо игрока выпрямляется на маленький холст, мелкие детали кожи сглаживаются, цвет подгоняется под кожу героя,
+// край растушёван. Считаем по точкам сами, без ctx.filter: Safari его не умеет.
+const SF={w:240,h:300,s:84,x:120,y:150},sfA=document.createElement('canvas'),sfM=document.createElement('canvas');for(const c of[sfA,sfM]){c.width=SF.w;c.height=SF.h}
+const sfa=sfA.getContext('2d',{willReadFrequently:true}),sfm=sfM.getContext('2d',{willReadFrequently:true});
+function softBlur(a,w,h,r){ // среднее по квадрату, в два прохода
+  const b=new Float32Array(a.length),o=new Float32Array(a.length),n=2*r+1;
+  for(let y=0;y<h;y++){let q=0;const l=y*w;for(let i=-r;i<=r;i++)q+=a[l+Math.max(0,i)];for(let x=0;x<w;x++){b[l+x]=q/n;q+=a[l+Math.min(w-1,x+r+1)]-a[l+Math.max(0,x-r)]}}
+  for(let x=0;x<w;x++){let q=0;for(let i=-r;i<=r;i++)q+=b[Math.max(0,i)*w+x];for(let y=0;y<h;y++){o[y*w+x]=q/n;q+=b[Math.min(h-1,y+r+1)*w+x]-b[Math.max(0,y-r)*w+x]}}
+  return o;
+}
+function softStick(cx,f,fm,p,me,he,put,iw,ih,ox,oy,W,H){
+  const k=SF.s/fm.size,at=q=>{const dx=q[0]-me.x,dy=q[1]-me.y,c=Math.cos(-me.a),s=Math.sin(-me.a);return[SF.x+(dx*c-dy*s)*k,SF.y+(dx*s+dy*c)*k]};
+  sfa.setTransform(1,0,0,1,0,0);sfa.clearRect(0,0,SF.w,SF.h);sfa.translate(SF.x,SF.y);sfa.rotate(-me.a);sfa.scale(k,k);sfa.translate(-me.x,-me.y);sfa.imageSmoothingQuality='high';put(sfa,0,0,iw,ih,0,0,iw,ih);
+  // край: контур чуть внутрь лица и широкая растушёвка (тень от контура, нарисованного за краем холста)
+  sfm.clearRect(0,0,SF.w,SF.h);sfm.save();sfm.shadowColor='#000';sfm.shadowBlur=26;sfm.shadowOffsetX=1000;sfm.beginPath();for(const q of p.slice(3)){const[x,y]=at(q);sfm.lineTo(SF.x+(x-SF.x)*.88-1000,SF.y+(y-SF.y)*.88)}sfm.closePath();sfm.fill();sfm.restore();
+  const im=sfa.getImageData(0,0,SF.w,SF.h),d=im.data,m=sfm.getImageData(0,0,SF.w,SF.h).data,n=SF.w*SF.h,g=[0,1,2].map(j=>Math.max(.4,Math.min(2.2,f[6+j]/Math.max(20,fm.skin[j]))));
+  for(let j=0;j<3;j++){const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=d[i*4+j];const b=softBlur(a,SF.w,SF.h,3);
+    for(let i=0;i<n;i++){const e=a[i]-b[i],z=Math.min(1,Math.abs(e)/22),q=(b[i]+e*(.25+z*1.05))*g[j];d[i*4+j]=q>200?200+(q-200)*.6:q}} // мелочь гасим, черты лица чуть подчёркиваем, блики не выжигаем
+  for(let i=0;i<n;i++)d[i*4+3]=d[i*4+3]*m[i*4+3]/255;
+  sfa.setTransform(1,0,0,1,0,0);sfa.putImageData(im,0,0);
+  const z=he.size/SF.s*1.12,nar=Math.max(.78,Math.min(1.1,he.e/me.e)); // голова повёрнута: лицо чуть уже
+  cx.save();cx.beginPath();cx.rect(ox,oy,W,H);cx.clip();cx.translate(he.x,he.y);cx.rotate(he.a);cx.scale(z*nar,z);cx.imageSmoothingQuality='high';cx.drawImage(sfA,-SF.x,-SF.y);cx.restore();
+}
+
 $('resetSegs').addEventListener('click',()=>{
   if(busy||!curClip||!curClip.entry||!Array.isArray(curClip.entry.segs))return;
   const old=segs;dropTakes();segs=curClip.entry.segs.map(seg);if(old.length===segs.length)old.forEach((q,i)=>{if(q.text)segs[i].text=q.text});
@@ -1671,21 +1642,16 @@ function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type
 let bgFree=false;
 function unlockSound(){if(!bgFree&&$('bg').paused){bgFree=true;$('bg').load()}if(actx&&actx.state!=='running')ac()}
 for(const n of['touchend','click','keydown'])document.addEventListener(n,unlockSound,true);
-function micState(failed){
-  $('micBtn').textContent=stream?'Выключить микрофон':'Включить микрофон';
-  $('micNote').textContent=failed?'Микрофон здесь недоступен. В окне Claude он закрыт: откройте файл игры из папки прямо в браузере и разрешите доступ к микрофону.'
-    :stream?'Микрофон включён. Наденьте наушники, чтобы звук фильма не попадал в запись.':'Микрофон включится сам при первой записи. Наденьте наушники, чтобы звук фильма не попадал в запись.';
-}
 async function micOn(){
   if(stream)return true;
   try{
     if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('none');
     audioKind('play-and-record');stream=await navigator.mediaDevices.getUserMedia({audio:true});
     micSrc=ac().createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=1024;micSrc.connect(analyser);abuf=new Float32Array(analyser.fftSize);
-    micState();return true;
-  }catch(err){stream=null;audioKind('playback');micState(true);return false}
+    return true;
+  }catch(err){stream=null;audioKind('playback');return false}
 }
-function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;audioKind('playback');micState()}
+function micOff(){if(stream)stream.getTracks().forEach(t=>t.stop());if(micSrc)micSrc.disconnect();stream=micSrc=analyser=null;audioKind('playback');}
 /* ---------- видео с камеры: кружок внизу слева ---------- */
 // Камера пишется отдельно от голоса, но стартует вместе с ним, поэтому у кадра и звука один запас (s.pre).
 // Камера включена только на экране озвучки. Записи живут в памяти страницы и никуда не отправляются.
@@ -1745,13 +1711,21 @@ function drawCam(x,put,iw,ih,cx,cy,d,o){
 const putEl=e=>(x,...a)=>x.drawImage(e,...a);
 // Кружок в готовом файле: те же место и размер, что и на экране.
 function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,q.cy,q.d)}
+let airA=1,airT=0,airLost=0;
 (function camTick(){
   requestAnimationFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
-  let e=null,who=null,live=false;const t=v.currentTime;$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
+  let e=null,who=null,live=false,al=1;stickNow=null;const t=v.currentTime;$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
   if((camOn||partyCam)&&v.videoWidth){
+    const k=curPanel==='fin'&&fin.mode==='dub'?stickAt(t):curPanel==='dub'&&camMine&&stickTake(camMine)?stickOf(camMine,t):null;
+    if(k){const q=camFollow(k.s,k.t,k.live&&!v.paused&&!v.ended);if(q)stickNow={s:k.s,e:q};if(!k.live||!camAlpha(k.s,k.t)&&!camHeld){camPause(k.s);c.hidden=grip.hidden=true;return}}
     if(curPanel==='fin'&&fin.mode==='dub'){who=camAt(t);if(who)e=camFollow(who,t,!v.paused&&!v.ended)}
     else if(curPanel==='dub'){if(camMine&&camTake(camMine)){who=camMine;e=camFollow(who,t,!v.paused)}else if((!phoneMQ.matches||bigOn()||fullEl())&&camStream&&camLive.readyState>=2){e=camLive;live=true}}
   }
+  if(who)al=camAlpha(who,t);
+  // В прямом эфире: лицо на герое есть, кружок гаснет; пропало дольше чем на треть секунды, кружок возвращается.
+  const now=performance.now(),dt=Math.min(.1,(now-airT)/1000);airT=now;
+  if(live){if(stickAir&&heroOn(t)){airLost=0;airA=Math.max(0,airA-dt/FADE)}else{airLost+=dt;if(airLost>.33||!stickable())airA=Math.min(1,airA+dt/FADE)}al=airA}else{airA=1;airLost=0}
+  if(al<=0&&!camHeld){camPause(who);c.hidden=grip.hidden=true;return}c.style.opacity=grip.style.opacity=al>=1||camHeld?'':al.toFixed(2);
   camPause(who);const pic=!!(e&&e.videoWidth);
   // Пока кружок держат, он не пропадает, даже если реплика закончилась: остаётся последний кадр.
   if(!pic&&(!camHeld||c.hidden)){if(!who||!camTake(who))c.hidden=grip.hidden=true;return}
@@ -1871,24 +1845,6 @@ function renderDub(){
 $('karaOn').checked=karaoke;
 $('karaOn').addEventListener('change',e=>{karaoke=e.target.checked;try{localStorage.setItem('dub:karaoke',karaoke?'1':'0')}catch(err){}if(!busy&&!$('dub').hidden)drawWaves(0);
   if(karaoke&&curClip&&segs.length&&!segs.every(s=>s.text)){if(clipFiles())autoText();else if(curClip.entry)askText()}});
-// Название, сцена и пометка 18+ правятся под карандашом и сохраняются сразу.
-function metaFill(){
-  const c=curClip&&curClip.entry;$('metaTitle').value=c?c.title:curClip?curClip.title:'';$('metaScene').value=c&&c.scene||'';
-  $('metaSceneRow').hidden=!c||c.kind==='Мем';$('metaAdultRow').hidden=!c;$('metaAdult').checked=!!c&&c.adult!==false;
-}
-function metaSave(m){
-  const c=curClip&&curClip.entry;
-  if(!c){if(curClip&&m.title){curClip.title=m.title;if(lastOpen)lastOpen.name=m.title;nameShow(m.title)}return}
-  Object.assign(c,m);c._meta=Object.assign({},c._meta,m);try{localStorage.setItem(metaKey(c),JSON.stringify(c._meta))}catch(e){}
-  curClip.title=fullTitle(c);nameShow(clipLabel(c));if(lastOpen)lastOpen.name=clipLabel(c);
-  renderLib();if(libDir)fileSave(c,segs);
-}
-$('metaTitle').addEventListener('change',e=>{const t=e.target.value.trim();if(t)metaSave({title:t});else metaFill()});
-$('metaScene').addEventListener('change',e=>metaSave({scene:e.target.value.trim()}));
-$('metaAdult').addEventListener('change',e=>metaSave({adult:e.target.checked}));
-for(const i of['metaTitle','metaScene'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
-$('setBtn').addEventListener('click',()=>{const b=$('setBox');b.hidden=!b.hidden;metaFill();$('setBtn').setAttribute('aria-expanded',String(!b.hidden));maskButtons()});
-$('micBtn').addEventListener('click',async()=>{if(stream)micOff();else await micOn()});
 function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.09);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1)}catch(e){}}
 /* Громкость дубля ставим вровень с фильмом: речь игрока звучит так же громко, как голос героя в этой реплике, не громче и не тише.
    Пока голоса героя нет (игра открыта с диска без папки), сравниваем громкие места реплики в общем звуке ролика и в записи. */
@@ -1938,7 +1894,7 @@ function takeAudio(s){
 }
 function recordLine(){return guard(async()=>{
   const s=segs[cur],len=s.b-s.a;ac();recFace(camOn&&!camBad);
-  if(!await micOn()){dubSay('Нет доступа к микрофону. Подробности в настройках.');$('setBox').hidden=false;return}
+  if(!await micOn()){dubSay('Микрофон недоступен. Разрешите его для этой страницы в браузере.');return}
   if(camOn&&!camBad&&!(camStream&&camStream.active)){
     dubSay('Разрешите камеру, чтобы попасть в кружок. Без неё запишется только голос.');
     await Promise.race([camStart(),wait(camLate?0:15000).then(()=>{camLate=true})]); // запрос оставили без ответа: пишем голос, камера подключится к следующей реплике
@@ -2004,7 +1960,7 @@ function recordLine(){return guard(async()=>{
   if(s.url)URL.revokeObjectURL(s.url);
   s.url=URL.createObjectURL(blob);s.raw=blob;s.score=null;s.renv=live;s.au=null;s.pre=pre;s.post=Math.min(TAIL,post);
   if(s.cam&&s.cam.src){URL.revokeObjectURL(s.cam.src);if(s.cam.el)s.cam.el.remove()}
-  s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;
+  s.cam=vChunks.length?{url:s.url,blob:new Blob(vChunks,{type:vrec&&vrec.mimeType||'video/webm'})}:null;stickFind(s);
   try{
     const buf=await takeBuf(s);
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
@@ -2053,7 +2009,7 @@ function goNext(){
 }
 // Домой уходим без потерь: реплики с записями остаются в памяти страницы, и ролик можно открыть снова с того же места.
 const kept=new Map();let lastOpen=null;
-function closeModals(){let was=false;if($('setBox').contains(document.activeElement))document.activeElement.blur();for(const id of['topSet','setBox'])if(!$(id).hidden){$(id).hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');$('setBtn').setAttribute('aria-expanded','false');return was}
+function closeModals(){let was=false;if(!$('topSet').hidden){$('topSet').hidden=true;was=true}$('topSetBtn').setAttribute('aria-expanded','false');return was}
 function renderResume(){
   const k=lastOpen&&kept.get(lastOpen.key),n=k?k.segs.filter(q=>q.url).length:0;$('resume').hidden=!k||(kids&&lastOpen.entry&&lastOpen.entry.adult!==false);
   if(k)$('resumeBtn').textContent='← Вернуться к ролику «'+(lastOpen.entry?titleOf(lastOpen.entry):String(lastOpen.name).replace(/\.[^.]+$/,''))+'»'+(n?': записано '+n+' из '+k.segs.length:'');
@@ -2273,7 +2229,7 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target,tag=tg&&tg.tagName;
   if(e.key==='Escape'){closeModals();return}
   if(tag==='TEXTAREA'||tag==='SELECT'||(tag==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox')||(tg&&tg.isContentEditable))return;
-  if($('work').hidden||exporting||!$('topSet').hidden||!$('setBox').hidden)return;
+  if($('work').hidden||exporting||!$('topSet').hidden)return;
   const k=e.key===' '||e.code==='Space'?'space':e.key;
   if(k!=='space'&&k!=='ArrowLeft'&&k!=='ArrowRight')return;
   e.preventDefault();if(k==='space')spaceDown=true;if(e.repeat&&k==='space')return;if(busy){if(k==='space')halt();return}poke();
@@ -2502,9 +2458,10 @@ async function mixOffline(f,list=segs){
   // Голос вместе с фоном может выйти за предел и захрипеть: пики аккуратно убавляем.
   const mix=await off.startRendering();limit([mix.getChannelData(0),mix.getChannelData(1)],SR,.98);return mix;
 }
-// Собирает MP4 из файлов ролика f и записей list. mask: дорожка лица, если нужна маска; cams: реплики с видео камеры;
+// Собирает MP4 из файлов ролика f и записей list. cams: реплики с видео камеры;
+// stick: функция «чьё лицо на герое в момент t», если вместо кружка нужна вырезка;
 // safe: перекодировать всё, кроме H.264, чтобы файл открылся на любом телефоне. say(текст, процент) сообщает, как идёт дело.
-async function buildFast(f,{list,mask,cams:camList,safe},say){
+async function buildFast(f,{list,cams:camList,safe,stick},say){
   if(!window.VideoEncoder||!window.AudioEncoder||!window.OfflineAudioContext)throw new Error('браузер без WebCodecs');
   const MB=await loadMB();
   say('Свожу звук…',0);const mixed=await mixOffline(f,list);
@@ -2512,9 +2469,9 @@ async function buildFast(f,{list,mask,cams:camList,safe},say){
   const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
   const acodec=await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:192e3})?'aac':'opus';
   const aSrc=new MB.AudioBufferSource({codec:acodec,bitrate:192e3}),dur=mixed.duration;
-  const withMask=!!mask,withCam=camList.length>0,recode=safe&&vt.codec!=='avc'&&await vt.canDecode();let feed;
+  const withCam=camList.length>0,recode=safe&&vt.codec!=='avc'&&await vt.canDecode();let feed;
   const pc=t=>Math.max(0,Math.min(99,Math.round(t/dur*100)));
-  if(!withMask&&!withCam&&!recode){
+  if(!withCam&&!recode){
     if(!output.format.getSupportedVideoCodecs().includes(vt.codec))throw new Error('кодек видео '+vt.codec);
     const vSrc=new MB.EncodedVideoPacketSource(vt.codec);output.addVideoTrack(vSrc,{rotation:vt.rotation});
     const sink=new MB.EncodedPacketSink(vt),cfg=await vt.getDecoderConfig();
@@ -2534,24 +2491,25 @@ async function buildFast(f,{list,mask,cams:camList,safe},say){
       return q.cur;
     };
     feed=async()=>{let n=0;for await(const smp of new MB.VideoSampleSink(vt).samples()){
-      smp.draw(cx,0,0,w,h);if(withMask)drawFace(cx,faceAt(smp.timestamp,mask),0,0,w,h);
-      const s=withCam?camAt(smp.timestamp,camList):null,c=s?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
-      if(c)camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);
+      smp.draw(cx,0,0,w,h);const k=stick&&stick(smp.timestamp);
+      if(k){const tm=k.t-k.s.a+(k.s.pre||0),c=await camGet(k.s,tm);if(c)drawStick(cx,faceAt(smp.timestamp),k.s.cam.fm,tm,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,0,0,w,h)}
+      const s=withCam?camAt(smp.timestamp,camList):null,al=s&&stick?camAlpha(s,smp.timestamp):1,c=s&&al>0?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
+      if(c){cx.globalAlpha=al;camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);cx.globalAlpha=1}
       await vSrc.add(smp.timestamp,smp.duration);
-      if(++n%15===0)say((withMask?'Собираю видео с маской: ':withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
+      if(++n%15===0)say((withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
   }
   output.addAudioTrack(aSrc);await output.start();
   await Promise.all([feed(),(async()=>{await aSrc.add(mixed);aSrc.close()})()]);
   await output.finalize();
-  return{blob:new Blob([output.target.buffer],{type:'video/mp4'}),acodec,withMask,withCam};
+  return{blob:new Blob([output.target.buffer],{type:'video/mp4'}),acodec,withCam};
 }
 const fileName=t=>String(t).replace(/[\\/:*?"<>|]/g,'').trim();
 function saveFile(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000)}
 const OPUS=' Звук в формате Opus: если плеер не играет его, откройте файл в Chrome или VLC.';
 async function exportFast(f,note){
-  const t0=performance.now(),x=await buildFast(f,{list:segs,mask:face&&maskPic?face:null,cams:segs.filter(camTake)},(t,p)=>dlSolo('wait',p));
+  await stickJob;const t0=performance.now(),x=await buildFast(f,{list:segs,cams:segs.filter(camTake),stick:segs.some(stickTake)?stickAt:null},(t,p)=>dlSolo('wait',p));
   const name=fileName(curClip&&curClip.title||'Дубляж')+' — мой дубляж.mp4';saveFile(x.blob,name);
-  window.__lastExport={size:x.blob.size,type:x.blob.type,name,fast:true,audio:x.acodec,mask:x.withMask,cam:x.withCam,sec:Math.round((performance.now()-t0)/100)/10};
+  window.__lastExport={size:x.blob.size,type:x.blob.type,name,fast:true,audio:x.acodec,cam:x.withCam,sec:Math.round((performance.now()-t0)/100)/10};
   dlSolo('ok');note.hidden=x.acodec!=='opus';note.textContent=OPUS.trim();
 }
 async function exportVideo(f){
@@ -2582,11 +2540,12 @@ async function exportVideoSlow(f){
     const bufs=[];
     for(const s of segs){if(!s.url)continue;try{bufs.push([s,fitBuf(ctx,await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer()),s)])}catch(e){}}
     let vTracks=ev.captureStream().getVideoTracks();
-    if(face&&maskPic||segs.some(camTake)){ // с маской или камерой кадр собираем на холсте: видео, фото поверх лица, кружок
+    if(segs.some(camTake)){ // с камерой кадр собираем на холсте: видео, лицо или кружок
       cv=document.createElement('canvas');const sc=Math.min(1,1280/ev.videoWidth);cv.width=Math.round(ev.videoWidth*sc/2)*2;cv.height=Math.round(ev.videoHeight*sc/2)*2;ev.after(cv);
       const cx=cv.getContext('2d'),draw=()=>{
-        cx.drawImage(ev,0,0,cv.width,cv.height);if(face&&maskPic)drawFace(cx,faceAt(ev.currentTime),0,0,cv.width,cv.height);
-        const s=camAt(ev.currentTime),e=s&&camFollow(s,ev.currentTime,!ev.paused&&!ev.ended);camPause(s);if(e)camFrame(cx,putEl(e),e.videoWidth,e.videoHeight,cv.width,cv.height);
+        cx.drawImage(ev,0,0,cv.width,cv.height);const k=stickAt(ev.currentTime);
+        if(k){const e=camFollow(k.s,k.t,k.live&&!ev.paused&&!ev.ended);camPause(k.s);if(e)drawStick(cx,faceAt(ev.currentTime),k.s.cam.fm,e.currentTime,putEl(e),e.videoWidth,e.videoHeight,0,0,cv.width,cv.height);if(!k.live){craf=requestAnimationFrame(draw);return}}
+        const s=camAt(ev.currentTime),e=s&&camFollow(s,ev.currentTime,!ev.paused&&!ev.ended);camPause(s);if(e){cx.globalAlpha=camAlpha(s,ev.currentTime);camFrame(cx,putEl(e),e.videoWidth,e.videoHeight,cv.width,cv.height);cx.globalAlpha=1}
         craf=requestAnimationFrame(draw)};
       draw();vTracks=cv.captureStream(30).getVideoTracks();
     }
@@ -3199,7 +3158,7 @@ const isBest=(r,t)=>!!party.best&&party.best.r===r&&party.best.t===t;
 function albumMake(){
   const items=party.rounds.flatMap((R,r)=>R.who.map((id,t)=>{
     const k=R.takes[t]&&kept.get(R.takes[t]);if(!k)return null;const c=R.clip,who=pName(id);
-    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(titleOf(c)+' — '+who)+'.mp4',mask:maskPic?faceOf(c):null,
+    return{R,r,t,who,clip:c,votes:tally(R)[t],voted:Object.keys(R.votes).length>0,best:isBest(r,t),state:'',p:0,name:fileName(titleOf(c)+' — '+who)+'.mp4',
       lines:k.segs.filter(s=>s.url).map(s=>({a:s.a,b:s.b,pre:s.pre,post:s.post,gain:s.gain,url:s.url,raw:s.raw,cam:s.cam&&s.cam.url===s.url?{blob:s.cam.blob}:null}))};
   })).filter(Boolean).sort((a,b)=>b.best-a.best);
   party.album=items.length?{id:party.openedAt,items}:null;
@@ -3217,7 +3176,7 @@ async function albumRun(){
     if(busy||exporting||(!$('work').hidden&&!(fin&&x.want))){await wait(500);continue}
     x.state='run';albumDraw();
     try{
-      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,mask:x.mask,cams:x.lines.filter(s=>s.cam),safe:true},(t,p)=>{if(p!==x.p){x.p=p;albumDraw()}});
+      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,cams:x.lines.filter(s=>s.cam),safe:true},(t,p)=>{if(p!==x.p){x.p=p;albumDraw()}});
       x.blob=o.blob;x.opus=o.acodec==='opus';x.state='ok';x.lines=null;if(x.save&&party.album===A){saveFile(x.blob,x.name);x.saved=true}
     }catch(e){console.warn('Дубль не собрался:',e);x.state='err'}
     x.save=x.want=false;albumDraw();
