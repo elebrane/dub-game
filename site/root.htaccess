@@ -1,0 +1,5 @@
+# Страницы ошибок всего сайта. Файл приходит из репозитория elebrane/dub-game (site/root.htaccess), правки на хостинге затрёт обновление.
+# Путь без https://partyv.ru: с полным адресом сервер отдал бы переадресацию вместо кода ошибки, а игра узнаёт неверный промокод по коду 403.
+ErrorDocument 403 /errors/403.html
+ErrorDocument 404 /errors/404.html
+ErrorDocument 500 /errors/500.html

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c0b">
+<meta name="robots" content="noindex">
+<title>{{TEXT}}</title>
+<!-- Страница показывается по любому адресу сайта, поэтому все пути полные. Собирает site/build.mjs: цифры из digits.json, «!» и мячик из логотипа игры. -->
+<link rel="icon" type="image/png" sizes="32x32" href="/dublyash/icon-32.png">
+<link rel="apple-touch-icon" href="/dublyash/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0c0b;--bg2:#241e1b;--cream:#f4eadb;--red:#e5351f;--line:rgba(244,234,219,.16);color-scheme:dark}
+*{box-sizing:border-box}
+html{overflow:hidden}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--cream)}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:min(16vh,120px) 20px 20px}
+.code{width:min(84vw,680px,95vh);line-height:0;pointer-events:none}
+.code svg{width:100%;height:auto;overflow:visible}
+.ldot,.lred{fill:var(--red)}
+h1{margin:clamp(20px,5vh,44px) 0 clamp(24px,5vh,44px);font:400 clamp(24px,6.6vw,44px)/1.15 "Dela Gothic One",Arial,sans-serif}
+nav{display:flex;gap:18px;align-items:center}
+nav a{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);color:var(--cream);transition:background .2s,transform .35s cubic-bezier(.22,1,.36,1)}
+nav a:hover{background:var(--bg2);transform:scale(1.06)}
+nav a:first-child{width:84px;height:84px;background:var(--red);border-color:var(--red);color:#fff;animation:breathe 1.8s ease-in-out infinite}
+nav a:first-child:hover{background:#ff4a32}
+nav a:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
+nav svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 0 13px rgba(229,53,31,.12)}}
+@media(prefers-reduced-motion:reduce){nav a,nav a:first-child{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="code" role="img" aria-label="{{CODE}}">{{DIGITS}}</div>
+<h1>{{TEXT}}</h1>
+<nav>{{RETRY}}<a href="/" id="home" title="Домой" aria-label="Домой"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a></nav>
+</main>
+<script>
+if(location.pathname.startsWith('/dublyash/'))document.getElementById('home').href='/dublyash/';
+{{ANIM}}
+setTimeout(()=>logoAnim(document.querySelector('.code'),()=>true).play(),250);
+</script>
+</body>
+</html>

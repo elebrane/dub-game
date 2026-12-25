@@ -60,7 +60,7 @@
 
 ## Сайт на своём хостинге
 
-Каждая правка в ветке `main` сама уходит на Джино: `.github/workflows/deploy.yml` собирает сайт (`site/build.mjs`) и отправляет его по SFTP (`site/deploy.sh`). Главная страница со списком игр лежит в `site/index.html` и `site/games.js`.
+Каждая правка в ветке `main` сама уходит на Джино: `.github/workflows/deploy.yml` собирает сайт (`site/build.mjs`) и отправляет его по SFTP (`site/deploy.sh`). Главная страница со списком игр лежит в `site/index.html` и `site/games.js`. Страницы ошибок 403, 404 и 500 собираются из `site/error.html` и `site/digits.json`, адреса им назначает `site/root.htaccess`, он ложится в корень сайта.
 
 Нужны секреты репозитория `JINO_USER` и `JINO_PASSWORD`: логин и пароль FTP-аккаунта с домашней папкой `/domains`. Без них сборка проверяется, но ничего не отправляется.
 
