@@ -457,6 +457,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
 .status{font-family:var(--head);font-size:24px;color:var(--gold-soft);margin:10px 0 14px;min-height:36px}
 </style>
 <section class="panel" id="dub" hidden>
+  <p class="kara" id="kara" hidden></p>
   <div class="dubhead">
     <div class="mid">
       <h2 id="dubTitle"></h2>
@@ -467,7 +468,6 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
   <div class="wavrow" id="wavRow"><div class="waves">
     <canvas id="waves" role="img" aria-label="Звуковая дорожка: светлым оригинал, красным поверх него ваш голос"></canvas>
   </div></div>
-  <p class="kara" id="kara" hidden></p>
   <p class="status" id="dubStatus"></p>
   <div class="ctl">
     <button class="icon" id="dubPrev" type="button" aria-label="К предыдущей реплике"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -574,7 +574,9 @@ body.inwork #work.markmode{grid-template-columns:minmax(0,1fr);grid-template-row
 #dub .waves{margin-top:8px}
 .waves canvas{height:clamp(80px,17dvh,150px)}
 #dub .status{font-size:clamp(16px,1.5vw,20px);margin:8px 0 6px;min-height:0}
-#dub .kara{margin-top:8px;padding:8px 12px;font-size:clamp(18px,2.2vw,26px)}
+/* Текст реплики сразу под роликом, как субтитры; ниже номер реплики и звуковая дорожка. */
+#dub .kara{margin-top:0;padding:8px 12px;font-size:clamp(18px,2.2vw,26px)}
+#dub .kara:not([hidden])+.dubhead{margin-top:8px}
 #dub .pct{font-size:34px}
 /* Кнопки внутри ролика, как в видеоплеерах: видны при движении мыши, касании или на паузе. */
 .pc{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:28px 10px 10px;display:flex;align-items:center;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .25s}
@@ -860,7 +862,7 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   #dub .wavrow{display:flex;align-items:center;gap:10px;margin-top:6px}
   #dub .waves{flex:1;min-width:0;margin:0}
   #work.dubmode .waves canvas{height:clamp(50px,calc(23dvh - 80px),110px)}
-  #dub .kara{margin-top:6px;padding:6px 10px;font-size:clamp(17px,2.8dvh,23px);max-height:22dvh;overflow:auto}
+  #dub .kara{padding:6px 10px;font-size:clamp(17px,2.8dvh,23px);max-height:22dvh;overflow:auto}
   #dub .kara.long{font-size:15px}
   #dub .status{font-size:15px;text-align:center}
   #dub .status.hint{display:none}
@@ -919,8 +921,9 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
   /* «Стоп»: тот же красный круг сжимается в квадрат и съезжает на край кружка, тёмная кайма отделяет его от кольца и лица. */
   #dub.live #dubGo::after{z-index:2;inset:calc(100% - 19px) calc(50% - 17px) -15px;border-radius:9px;box-shadow:0 0 0 5px var(--lacquer)}
   #dub .dubhead{max-height:60px;transition:max-height .45s var(--ease),opacity .2s}
-  #dub.live .dubhead{max-height:0;opacity:0;overflow:hidden}
+  #dub.live .dubhead{max-height:0;opacity:0;overflow:hidden;margin-top:0!important}
 }
+@media (pointer:coarse) and (max-width:820px) and (orientation:portrait){#work.dubmode>#stageWrap{justify-content:flex-end}}
 @media (pointer:coarse) and (max-width:340px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#dub h2 .w{display:none}}
 @media (pointer:coarse) and (max-width:400px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){#work>.nowplaying{font-size:13px;line-height:1.25}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
