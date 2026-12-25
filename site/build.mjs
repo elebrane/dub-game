@@ -43,6 +43,8 @@ fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw new Error('Не найдено: '+a);return s.slice(i,j+b.length)};
 const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
 const RETRY='<a href="" title="Обновить" aria-label="Обновить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-4.9M4.5 4v4.5H9"/></svg></a>';
+// Связь с автором: значок и адрес берутся из настроек игры, чтобы были одни и те же.
+const TG=cut(g,'<a class="tgl"','</a>').replace('class="tgl"','class="tg"').replace(/<b>.*<\/b>/,'Сообщить о поломке');
 fs.mkdirSync(path.join(out,'errors'));
 for(const [code,text,retry] of [['403','Закрытый показ',''],['404','Такой сцены нет',''],['500','Плёнка порвалась',RETRY]]){
   let x=30;const at=[];
@@ -53,7 +55,7 @@ for(const [code,text,retry] of [['403','Закрытый показ',''],['404',
   a=swap(a,'hop(487,TOP,230,{i:3,k:.27});hop(799,TOP,185,{i:5,k:.27});',`hop(${at[0]},230,{i:0,k:.27});hop(${at[2]},185,{i:2,k:.27});`,1);
   const svg=`<svg viewBox="30 122 ${w} 171" fill="currentColor" aria-hidden="true"><defs><clipPath id="lclip"><rect y="-400" width="0" height="1100"/></clipPath></defs><g class="lall"><g class="lt" id="llt">${lt}</g><g class="lred" clip-path="url(#lclip)"><use href="#llt"/></g><path class="lst" transform="translate(${bx} 211.5)"${stick}/><path class="lfx" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d=""/><circle class="ldot" transform="translate(${bx} 243)" r="23"/></g></svg>`;
   let e=F('error.html');
-  for(const [k,v,n] of [['CODE',code,1],['TEXT',text,2],['DIGITS',svg,1],['RETRY',retry,1],['ANIM',a.trimEnd(),1]])e=swap(e,`{{${k}}}`,v,n);
+  for(const [k,v,n] of [['CODE',code,1],['TEXT',text,2],['DIGITS',svg,1],['RETRY',retry,1],['TG',retry&&TG,1],['ANIM',a.trimEnd(),1]])e=swap(e,`{{${k}}}`,v,n);
   fs.writeFileSync(path.join(out,'errors',code+'.html'),e);
 }
 fs.copyFileSync(path.join(here,'root.htaccess'),path.join(out,'.htaccess'));

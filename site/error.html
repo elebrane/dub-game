@@ -28,6 +28,9 @@ nav a:first-child{width:84px;height:84px;background:var(--red);border-color:var(
 nav a:first-child:hover{background:#ff4a32}
 nav a:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
 nav svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tg{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:clamp(14px,3.5vh,30px);padding:0 12px;color:inherit;opacity:.75;text-decoration:none;font:600 16px/1.3 system-ui,sans-serif}
+.tg:hover{opacity:1;text-decoration:underline}
+.tg:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
 @keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 0 13px rgba(229,53,31,.12)}}
 @media(prefers-reduced-motion:reduce){nav a,nav a:first-child{animation:none;transition:none}}
 </style>
@@ -37,6 +40,7 @@ nav svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.2;stro
 <div class="code" role="img" aria-label="{{CODE}}">{{DIGITS}}</div>
 <h1>{{TEXT}}</h1>
 <nav>{{RETRY}}<a href="/" id="home" title="Домой" aria-label="Домой"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a></nav>
+{{TG}}
 </main>
 <script>
 if(location.pathname.startsWith('/dublyash/'))document.getElementById('home').href='/dublyash/';
