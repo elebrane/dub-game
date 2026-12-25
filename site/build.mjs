@@ -10,6 +10,7 @@ fs.cpSync(path.join(here,'shots'),path.join(out,'shots'),{recursive:true});
 const swap=(s,a,b,n)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(`«${a}»: найдено ${k}, ожидалось ${n}`);return s.replaceAll(a,()=>b)};
 let g=fs.readFileSync(path.join(repo,'index.html'),'utf8'),r=fs.readFileSync(path.join(repo,'room.html'),'utf8');
 g=swap(g,"ROOM_URL='https://partyv.ru/dublyash/room/'","ROOM_URL=new URL('room/',location.href).href",1);
+g=swap(g,"ROOM_LINK='https://partyv.ru/dublyash/'","ROOM_LINK=new URL('./',location.href).href",1);
 g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);

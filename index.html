@@ -2631,7 +2631,7 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    (если компания не рядом, он включает трансляцию). Кто играет за компьютером хозяина, записывает здесь же.
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только тем двоим, кто их озвучивает. */
-const ROOM_URL='https://partyv.ru/dublyash/room/',MINP=3,MAXP=10;
+const ROOM_URL='https://partyv.ru/dublyash/room/',ROOM_LINK='https://partyv.ru/dublyash/',MINP=3,MAXP=10;
 const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null,show:false,benched:[]};
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -2892,12 +2892,12 @@ function partyDraw(){
     const j=el('div','pjoin'),l=el('div');
     if(party.net==='ok'){
       const cd=el('div','pcode',party.code);cd.style.setProperty('--em',codeEm(party.code));l.append(cd);
-      const w=el('div','plink'),u=ROOM_URL+'#'+party.code,a=el('span',null,u.replace('https://','')),cp=el('button','icon'),name=party.copied?'Ссылка скопирована':'Скопировать ссылку';
+      const w=el('div','plink'),u=ROOM_LINK+party.code,a=el('span',null,u.replace('https://','')),cp=el('button','icon'),name=party.copied?'Ссылка скопирована':'Скопировать ссылку';
       cp.id='partyCopy';cp.type='button';cp.title=name;cp.setAttribute('aria-label',name);cp.innerHTML=party.copied?ICON_OK:ICON_COPY;
       // Если браузер не дал скопировать, выделяем ссылку, чтобы её можно было взять вручную.
       cp.addEventListener('click',()=>copyText(u).then(k=>{if(!k){getSelection().selectAllChildren(a);return}clearTimeout(party.copied);party.copied=setTimeout(()=>{party.copied=0;partyDraw()},2000);partyDraw()}));
       w.append(a,cp);if(party.copied)w.append(el('small',null,'Скопировано'));l.append(w);
-      const q=el('div','pqr'),g=qrcode(0,'M');g.addData(ROOM_URL+'#'+party.code);g.make();q.innerHTML=g.createSvgTag({scalable:true,margin:0});j.append(l,q);
+      const q=el('div','pqr'),g=qrcode(0,'M');g.addData(ROOM_LINK+party.code);g.make();q.innerHTML=g.createSvgTag({scalable:true,margin:0});j.append(l,q);
     }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход по ссылке не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход по ссылке сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
       if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
     B.append(j,people(true));
