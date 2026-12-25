@@ -47,6 +47,14 @@ ${og}
 <script>location.replace('room/'+location.search+location.hash)</script>
 </head><body><a href="room/">Войти в комнату</a></body></html>
 `);
+// Лёгкие странички для роботов мессенджеров, их подставляет game.htaccess: страница и картинка вместе с шифрованием должны уложиться в 16 КБ каждая.
+const small='dublyash-preview-s.jpg';
+if(fs.statSync(path.join(here,'shots',small)).size>12e3)throw new Error('Лёгкая картинка превью больше 12 КБ');
+for(const [f,html,t] of [['preview.html',g,'Дубляшь!'],['preview-room.html',r,'Дубляшь! Комната']]){
+  const m=html.match(/<meta (?:property="og:|name="twitter:)[^>]*>/g).join('\n').replace(/shots\/[^"]+/,'shots/'+small).replace(/(image:width" content=")\d+/,'$1640').replace(/(image:height" content=")\d+/,'$1336');
+  if(!m.includes(small))throw new Error('В превью нет картинки');
+  fs.writeFileSync(path.join(game,f),`<!doctype html>\n<html lang="ru"><head><meta charset="utf-8"><title>${t}</title>\n${m}\n</head><body>${t}</body></html>\n`);
+}
 // Картотека для друзей живёт только на хостинге: обычная сборка папку friends/ не создаёт, поэтому обновление не трогает ни ролики, ни промокоды.
 // Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.
 if(process.env.DUB_CODES){

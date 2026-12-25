@@ -2,6 +2,12 @@
 # Только четыре буквы из набора кодов, русские или латинские, любого регистра. Настоящие файлы и папки главнее.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Превью ссылок. Зарубежные серверы получают с Джино только первые ~16 КБ, дальше ответ замирает, поэтому роботам мессенджеров
+  # вместо игры отдаётся страничка в 1 КБ с теми же подписями и лёгкой картинкой (их делает site/build.mjs).
+  RewriteCond %{HTTP_USER_AGENT} "TelegramBot|WhatsApp|facebookexternalhit|Twitterbot|Discordbot|Slackbot" [NC]
+  RewriteRule ^(?:index\.html)?$ preview.html [L]
+  RewriteCond %{HTTP_USER_AGENT} "TelegramBot|WhatsApp|facebookexternalhit|Twitterbot|Discordbot|Slackbot" [NC]
+  RewriteRule ^(?:room(?:\.html|/.*)?|(?:[ABEKMHOPCTYXabekmhopctyx]|А|В|Е|К|М|Н|О|Р|С|Т|У|Х|а|в|е|к|м|н|о|р|с|т|у|х){4}/?)$ preview-room.html [L]
   # В адресной строке без index.html. Условие на исходный запрос: внутренняя подстановка index.html по адресу папки не должна попасть сюда. https явно: до Apache запрос доходит по http.
   RewriteCond %{THE_REQUEST} "^[A-Z]+ /dublyash/(room/)?index\.html[ ?]"
   RewriteRule ^(room/)?index\.html$ https://%{HTTP_HOST}/dublyash/$1 [R=302,L]
