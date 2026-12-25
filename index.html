@@ -125,7 +125,7 @@ body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:
 /* Карточка ролика: кадр на весь квадрат, название и роль наклейками. Кадрирование в таблице CROPS или в поле crop. */
 .lib .libcard{container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
 .libcard .shot{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat}
-.libcard .tags{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;padding:0 12px 18px;transform:rotate(-2.5deg)}
+.libcard .tags{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;padding:0 12px 14px;transform:rotate(-2.5deg);transform-origin:80px 100%}
 .libcard .peek{position:absolute;z-index:-1;max-width:none;object-fit:cover;pointer-events:none;background:none;border:0;border-radius:0;opacity:0;transition:opacity .2s}
 .libcard.live .peek{opacity:1}
 .libcard .tags{transition:translate .5s var(--ease)}
@@ -134,7 +134,14 @@ body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:
 .libcard.up{justify-content:space-between}
 .libcard.up .tags:not(.low){padding:18px 12px 0}
 .libcard .low .sc{margin:0}
-.libcard .tags>span{border-radius:3px;max-width:100%;overflow-wrap:anywhere}
+.libcard .tags span{border-radius:3px;max-width:100%;overflow-wrap:anywhere}
+/* Время и число реплик в углу. Нижняя наклейка делит строку с пустым местом под метку: не помещаются рядом, наклейки встают выше. */
+.libcard .meta{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:5px;background:rgba(14,12,11,.82);color:var(--cream);font-weight:600;font-size:14px;line-height:1;font-variant-numeric:tabular-nums;transition:opacity .2s}
+.libcard .meta span{display:flex;align-items:center;gap:4px}
+.libcard .meta svg{width:15px;height:15px;fill:currentColor}
+.libcard.live .meta{opacity:0}
+.libcard .foot{display:flex;flex-wrap:wrap;align-items:flex-end;width:100%}
+.libcard .foot::after{content:"";width:88px;height:24px;margin-left:auto}
 .libcard .t{position:relative;z-index:1;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:19px;line-height:1.12;padding:6px 11px 8px}
 .libcard .role{background:var(--cinnabar);color:#fff;font-weight:600;font-size:15px;line-height:1.3;padding:5px 10px;margin:-1px 0 0 10px}
 .libcard .sc{background:var(--lacquer);color:var(--cream);font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 4px}
@@ -152,7 +159,8 @@ body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:
 .own.wait .plus{animation:ownwait 1.2s linear infinite}
 @keyframes ownwait{to{transform:rotate(346deg)}}
 @media (max-width:720px){
-  .libcard .tags{padding:0 6px 12px}.libcard.up .tags:not(.low){padding:12px 6px 0}
+  .libcard .meta{right:7px;bottom:7px;gap:6px;padding:4px 6px;font-size:12px}.libcard .meta svg{width:13px;height:13px}.libcard .foot::after{width:76px;height:21px}
+  .libcard .tags{padding:0 6px 10px}.libcard.up .tags:not(.low){padding:12px 6px 0}
   .libcard .t{font-size:14px;padding:4px 8px 6px}.libcard .t.long{font-size:12px}
   .libcard .role{font-size:12px;padding:4px 8px;margin-left:5px}
   .libcard .sc,.own .info,.own .err{font-size:12px;padding:3px 8px}
@@ -1347,8 +1355,13 @@ function renderLib(){
     b.append(tags);
     // Когда лицо внизу кадра, название и роль стоят сверху, а сцена внизу, чтобы вместе не закрыли глаза.
     if(sceneOf(c)){let box=tags;if(b.classList.contains('up')){box=el('span','tags low');b.append(box)}box.append(el('span','sc',sceneOf(c)))}
+    const last=b.querySelector(b.classList.contains('up')?'.low>span':'.tags>span:last-child');
+    if(last){const foot=el('span','foot');last.replaceWith(foot);foot.append(last)}
+    const meta=el('span','meta',''),num=el('span','',''),sec=clipSec(c);
+    if(sec)meta.append(el('span','',fmt(sec)));
+    num.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4.5V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/></svg>';num.append(c.segs.length);meta.append(num);b.append(meta);
     if(srcOf(c))b.append(el('span','src',srcOf(c)));
-    if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+c.role);
+    if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+clipInfo(c));
     b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(()=>peekPlay(b,c,dir+c.video,cr),220)});b.addEventListener('pointerleave',peekStop);
     b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:clipLabel(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
