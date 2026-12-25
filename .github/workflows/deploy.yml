@@ -46,7 +46,7 @@ jobs:
           bad=0
           check(){ c=$(curl -s -I -m 15 -o /dev/null -w '%{http_code}' "$s://partyv.ru/$2" || true); echo "$c /$2"; case "$c" in "$1") ;; 000) echo "::warning::Не удалось проверить /$2";; *) bad=1; echo "::error::/$2: ответ $c, ожидался $1";; esac; }
           for u in '' games.js dublyash/ dublyash/room/ dublyash/room.html dublyash/content/library.js; do check 200 "$u"; done
-          check 200 dublyash/KTKB; check 404 dublyash/QWQW
+          check 200 dublyash/KTKB; check 404 dublyash/QWQW; check 302 dublyash/index.html
           for u in list.json proverka.mp4 proverka.txt .htaccess; do check 403 "dublyash/friends/$u"; done
           exit $bad
       - name: Почему не вышло

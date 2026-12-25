@@ -18,7 +18,7 @@ g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
 // Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/dublyash/KTKB та же страница открывается уровнем выше (game.htaccess): пути к соседним файлам полные.
 r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',1);
 r=swap(r,'href="icon-','href="/dublyash/icon-',2);
-r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/index.html#studio'",1);
+r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/#studio'",1);
 r=swap(r,"HOME='index.html'","HOME='/dublyash/'",1);
 if(/['"](index\.html|icon-|контент\/|content\/)/.test(r))throw new Error('В room/ остался неполный путь');
 // Картотека для друзей: лежит в friends/, сервер отдаёт её только с верным кодом (см. friends.htaccess).

@@ -2,6 +2,9 @@
 # Только четыре буквы из набора кодов, русские или латинские, любого регистра. Настоящие файлы и папки главнее.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # В адресной строке без index.html. Условие на исходный запрос: внутренняя подстановка index.html по адресу папки не должна попасть сюда. https явно: до Apache запрос доходит по http.
+  RewriteCond %{THE_REQUEST} "^[A-Z]+ /dublyash/(room/)?index\.html[ ?]"
+  RewriteRule ^(room/)?index\.html$ https://%{HTTP_HOST}/dublyash/$1 [R=302,L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^(?:[ABEKMHOPCTYXabekmhopctyx]|А|В|Е|К|М|Н|О|Р|С|Т|У|Х|а|в|е|к|м|н|о|р|с|т|у|х){4}/?$ room/index.html [L]
