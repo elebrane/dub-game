@@ -9,6 +9,6 @@ const GAMES = [
     text: 'Озвучьте сцену своим голосом',
     players: '1–10',
     color: '#c92c18',
-    shot: 'shots/dublyash.webp',
+    shot: 'shots/dublyash-2.webp',
   },
 ];
