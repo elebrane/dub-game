@@ -1257,7 +1257,7 @@ function renderLib(){
 }
 $('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib()});
 $('kidsOn').checked=kids;
-$('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume()});
+$('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume();partyKids()});
 $('hardOn').checked=hard;
 $('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(err){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
@@ -2591,6 +2591,14 @@ function setShow(on){ // вписанных здесь игроков приде
   partyDraw();
 }
 const partyClips=()=>freeLast(DUB.clips.concat(party.own)).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
+// Семейный фильтр хозяина действует на всех в комнате: списки у игроков строятся из partyClips. Включили, когда кто-то уже выбрал ролик 18+:
+// такой выбор снимаем, человек выбирает заново. Если запись уже началась, партия доигрывается, а фильтр сработает в следующей.
+function partyKids(){
+  if(!party.on||party.phase!=='pick'&&party.phase!=='pairs')return;reelFor=0;
+  const ok=new Set(partyClips().map(c=>c.id)),bad=actors().filter(p=>p.clip&&!ok.has(p.clip));
+  for(const p of bad){p.clip=p.pin=null;p.redo=true;cues.list=cues.list.filter(x=>x!==p);if(cues.now===p){cues.stop();cueNext()}}
+  if(bad.length&&party.phase==='pairs'){party.rounds=[];go('pick')}else partyDraw();
+}
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик:\u00a0'+c.segs.length].filter(Boolean).join(' · ');
 // Кнопки комнаты: значок вместо слова, само слово всплывает при наведении мышью и читается вслух.
@@ -2740,7 +2748,7 @@ function viewFor(p){
   if(ph==='lobby'){o.head='Вы в комнате!';o.lobby=1;o.text='Откиньтесь на спинку кресла. Если вы на табуретке, просто ждите.'}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
-    o.kind='pick';o.head='Выберите видео';o.text='Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
+    o.kind='pick';o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
     o.clips=partyClips().map(c=>({id:c.id,t:titleOf(c),s:sceneOf(c),i:clipInfo(c),p:hasPic(c)?1:0,x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')}))}
   else if(ph==='record'){
@@ -2764,14 +2772,14 @@ const voters=R=>party.players.filter(p=>!R.who.includes(p.id)&&(!p.phone||p.conn
 /* ход игры */
 function setPick(p,id){
   if(party.phase!=='pick'||p.aud)return;const c=partyClips().find(q=>q.id===id);if(!c||actors().some(q=>q!==p&&q.clip===id)){partyDraw();return}
-  const same=p.clip===id;p.clip=id;if(!same)pinSet(p);if(party.pickFor===p.id)party.pickFor=null;partyDraw();if(!same)cueSay(p);
+  const same=p.clip===id;p.clip=id;p.redo=false;if(!same)pinSet(p);if(party.pickFor===p.id)party.pickFor=null;partyDraw();if(!same)cueSay(p);
 }
 function setVote(p,r,i){
   const R=party.rounds[party.r];if(party.phase!=='vote'||r!==party.r||(i!==0&&i!==1)||R.who.includes(p.id))return;
   R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes))endVote();else partyDraw();
 }
 function go(phase){if(phase!=='pick')cueStop();party.phase=phase;partyDraw();window.scrollTo(0,0)}
-function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();go('pick')}
+function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.redo=false;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();go('pick')}
 // Игроки встают в случайный круг, и каждый берёт вторым ролик соседа: у всех ровно две озвучки, а свой ролик дважды не достанется никому.
 function makePairs(){
   const c=shuffle(actors()),clips=partyClips();
@@ -2859,7 +2867,7 @@ function partyDraw(){
   }else if(ph==='pick'){
     B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
     const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
-    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
+    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;p.redo=false;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
     B.append(r);const p=pById(party.pickFor);
     if(p){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
