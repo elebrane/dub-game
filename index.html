@@ -122,35 +122,34 @@ body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:
 @media (max-width:400px){body:not(.start,.inwork,.inparty,.studio) .mast #pageFull{display:none}}
 @media (prefers-reduced-motion:reduce){.find input{transition:none}}
 
-/* Карточка ролика: кадр на весь квадрат, название и роль наклейками. Кадрирование в таблице CROPS или в поле crop. */
+/* Карточка ролика: кадр на весь квадрат, внизу подписи. Кадрирование в таблице CROPS или в поле crop.
+   Главное название, под ним красная роль; сцена и метка в нижней строке приглушены, поэтому подписи на всех карточках стоят на одном месте. */
 .lib .libcard{container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
 .libcard .shot{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat}
-.libcard .tags{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;padding:0 12px 14px;transform:rotate(-2.5deg);transform-origin:80px 100%}
+.libcard .shot.up{bottom:var(--up);top:calc(0px - var(--up));-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)} /* лицо внизу кадра: кадр поднят */
+.lib .libcard:not(.own)::after{content:"";position:absolute;inset:52% 0 0;z-index:-1;pointer-events:none;background:linear-gradient(transparent,rgba(14,12,11,.42) 50%,rgba(14,12,11,.78) 80%);transition:opacity .3s}
+.lib .libcard.live::after{opacity:0}
+.libcard .tags{width:100%;padding:0 12px 12px}
+.libcard .names{display:flex;flex-direction:column;align-items:flex-start;transform:rotate(-2.5deg);transform-origin:80px 100%}
 .libcard .peek{position:absolute;z-index:-1;max-width:none;object-fit:cover;pointer-events:none;background:none;border:0;border-radius:0;opacity:0;transition:opacity .2s}
 .libcard.live .peek{opacity:1}
 .libcard .tags{transition:translate .5s var(--ease)}
 .libcard.live .tags{translate:0 130%}
-.libcard.up.live .tags:not(.low){translate:0 -130%}
-.libcard.up{justify-content:space-between}
-.libcard.up .tags:not(.low){padding:18px 12px 0}
-.libcard .low .sc{margin:0}
 .libcard .tags span{border-radius:3px;max-width:100%;overflow-wrap:anywhere}
-/* Время и число реплик в углу. Нижняя наклейка делит строку с пустым местом под метку: не помещаются рядом, наклейки встают выше. */
-.libcard .meta{position:absolute;right:10px;bottom:13px;display:flex;filter:drop-shadow(0 0 1.5px rgba(14,12,11,.75));color:var(--cream);font-weight:600;font-size:14px;line-height:1;font-variant-numeric:tabular-nums;transition:opacity .2s}
-.libcard .meta .num{position:relative;z-index:1;min-width:9px;padding:4px 7px;border-radius:5px;background:var(--cream);color:var(--lacquer);text-align:center}
-.libcard .meta .len{margin-left:-6px;padding:4px 7px 4px 13px;border-radius:5px;background:var(--lacquer)} /* заходит под облачко, чтобы у его скруглений не было просвета */
+.libcard .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:22px;margin-top:8px}
+.libcard .meta{flex:none;margin-left:auto;display:flex;color:rgba(244,234,219,.8);font-weight:500;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
+.libcard .meta .num{position:relative;z-index:1;min-width:9px;padding:4px 7px;border-radius:5px;background:#4b433c;color:var(--cream);text-align:center}
 .libcard .meta .num::after{content:"";position:absolute;left:5px;top:100%;margin-top:-1px;width:6px;height:5px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
-.libcard.live .meta{opacity:0}
-.libcard .foot{display:flex;flex-wrap:wrap;align-items:flex-end;width:100%}
-.libcard .foot::after{content:"";width:80px;height:30px;margin-left:auto}
+.libcard .meta .len{margin-left:-6px;padding:4px 7px 4px 13px;border-radius:5px;background:#1f1b18} /* заходит под облачко, чтобы у его скруглений не было просвета */
 .libcard .t{position:relative;z-index:1;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:19px;line-height:1.12;padding:6px 11px 8px}
 .libcard .role{background:var(--cinnabar);color:#fff;font-weight:600;font-size:15px;line-height:1.3;padding:5px 10px;margin:-1px 0 0 10px}
-.libcard .sc{background:var(--lacquer);color:var(--cream);font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 4px}
+.libcard .sc{min-width:0;margin-bottom:1px;color:rgba(244,234,219,.9);text-shadow:0 1px 3px rgba(14,12,11,.8);font-size:14px;line-height:1.25;text-wrap:balance}
 .libcard .src{position:absolute;inset:0 0 auto;padding:8px 12px;font-size:11px;line-height:1.35;color:var(--cream);background:rgba(14,12,11,.72)}
 .lib .libcard.own{background:var(--cinnabar)}
 .lib .libcard.own:hover{background:#f03d26}
 .own .plus{position:absolute;z-index:-1;width:92cqw;height:92cqw;left:60%;top:34%;translate:-50% -50%;transform:rotate(-14deg);color:var(--cream);transition:transform .6s var(--ease);background:linear-gradient(currentColor,currentColor) center/100% 24% no-repeat,linear-gradient(currentColor,currentColor) center/24% 100% no-repeat}
 .own:hover .plus{transform:rotate(76deg)}
+.own .tags{padding-bottom:42px}
 .own .t{background:var(--lacquer);color:var(--cream)}
 .own .info{background:var(--cream);color:var(--lacquer);font-weight:600;font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 -4px}
 .own .err{background:var(--lacquer);color:var(--cream);font-weight:600;font-size:14px;line-height:1.3;padding:6px 10px;margin-top:4px}
@@ -160,11 +159,11 @@ body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:
 .own.wait .plus{animation:ownwait 1.2s linear infinite}
 @keyframes ownwait{to{transform:rotate(346deg)}}
 @media (max-width:720px){
-  .libcard .meta{right:7px;bottom:10px;font-size:12px}.libcard .meta .num{padding:4px 6px}.libcard .meta .len{padding:4px 6px 4px 12px}.libcard .foot::after{width:70px;height:26px}
-  .libcard .tags{padding:0 6px 10px}.libcard.up .tags:not(.low){padding:12px 6px 0}
+  .libcard .meta{font-size:11.5px}.libcard .meta .num{padding:3px 5px}.libcard .meta .len{padding:3px 5px 3px 11px}.libcard .foot{gap:5px;min-height:18px;margin-top:6px;padding-left:2px}
+  .libcard .tags{padding:0 7px 8px}.own .tags{padding-bottom:32px}
   .libcard .t{font-size:14px;padding:4px 8px 6px}.libcard .t.long{font-size:12px}
   .libcard .role{font-size:12px;padding:4px 8px;margin-left:5px}
-  .libcard .sc,.own .info,.own .err{font-size:12px;padding:3px 8px}
+  .libcard .sc{font-size:12px;line-height:1.2}.own .info,.own .err{font-size:12px;padding:3px 8px}
 }
 @media (prefers-reduced-motion:reduce){.own .plus,.libcard .tags{transition:none}.own.wait .plus{animation:none;opacity:.5}}
 </style>
@@ -1289,7 +1288,7 @@ function creditTo(box,c){
 // Карточка «Своё видео»: одна на всё время, renderLib только ставит её на место, поэтому сообщение об ошибке переживает поиск и фильтры.
 const ownCard=(()=>{
   const b=el('button','libcard own');b.type='button';b.title='Видео останется на вашем устройстве. Вместе с ним можно выбрать звук без голосов.';
-  b.innerHTML='<span class="plus"></span><span class="tags"><span class="t">Своё видео</span><span class="info">MP4 до 400&nbsp;МБ</span><span class="err" role="alert"></span></span>';
+  b.innerHTML='<span class="plus"></span><span class="tags names"><span class="t">Своё видео</span><span class="info">MP4 до 400&nbsp;МБ</span><span class="err" role="alert"></span></span>';
   b.addEventListener('click',()=>{if(!busy&&!b.classList.contains('wait'))$('clipFile').click()});
   return b;
 })();
@@ -1309,9 +1308,9 @@ async function openOwn(all){
   if(!ok||busy||!$('lib').offsetParent){URL.revokeObjectURL(src);if(!ok)say('«'+f.name+'» не открылся. Попробуйте MP4.');return}
   openClip({src,blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile,bg:bg()});
 }
-// Кадрирование картинки под квадрат: [x, y, ширина, высота] в долях кадра, пятое число 1 ставит наклейки сверху, где лицо внизу.
+// Кадрирование картинки под квадрат: [x, y, ширина, высота] в долях кадра, пятое поднимает кадр на эту долю карточки, чтобы подписи не закрыли лицо внизу кадра.
 // Ключи те же, что у CUES (cueKey от id). Для нового ролика можно задать crop в settings.js, без него берётся середина.
-const CROPS={'15h3q7k':[0.438,0.0,0.562,1.0],'1rtr7oa':[0.02,0.0,0.8,1.0],'13wmdbt':[0.199,0.0,0.562,1.0,1],'12h1ls7':[0.119,0.0,0.562,1.0,1],'10fhmly':[0.079,0.0,0.562,1.0],'1wuxdl5':[0.191,0.128,0.419,0.744],'6dfrz8':[0.295,0.136,0.409,0.728],'xiaqwj':[0.145,0.0,0.75,1.0],'1aflrdm':[0.023,0.0,0.753,1.0],'1rh0lyi':[0.053,0.0,0.734,1.0],'dv1b5l':[0.107,0.0,0.747,1.0],'1l07g3e':[0.0,0.0,0.756,1.0],'122fxmr':[0.211,0.0,0.537,1.0],'a5jvqn':[0.56,0.125,0.42,0.747],'xfug86':[0.365,0.04,0.611,0.918],'fuhdny':[0.013,0.0,0.734,1.0],'1r5xnaj':[0.219,0.0,0.562,1.0],'1yf5cdu':[0.573,0.119,0.427,0.758,1],'1k5f2ot':[0.209,0.122,0.494,0.878],'10f4yfe':[0.059,0.0,0.562,1.0],'rvsuln':[0.438,0.0,0.562,1.0],'1cezlk8':[0.145,0.133,0.411,0.731,1],'1o6ukkx':[0.199,0.0,0.562,1.0,1],'1g54eu4':[0.147,0.0,0.666,1.0],'1o57ige':[0.259,0.0,0.562,1.0],'1gmp7mb':[0.241,0.0,0.419,1.0],'12rbdhy':[0.394,0.109,0.412,0.781],'13t65t2':[0.279,0.0,0.562,1.0],'1wr9811':[0.032,0.0,0.416,1.0],'tinv4r':[0.132,0.0,0.416,1.0],'1jv8cmg':[0.125,0.0,0.75,1.0],'ov13ix':[0.419,0.0,0.562,1.0],'1vhyxf7':[0.13,0.0,0.741,1.0],'gi5ej':[0.374,0.133,0.412,0.733],'ax3urm':[0.147,0.0,0.547,1.0],'b93xt6':[0.268,0.131,0.364,0.869],'pxt2dz':[0.079,0.0,0.562,1.0],'j7e3lf':[0.414,0.0,0.412,1.0],'b75u6u':[0.219,0.0,0.562,1.0],'508og1':[0.438,0.0,0.562,1.0],'13xbd5z':[0.34,0.0,0.559,1.0],'r65g7t':[0.169,0.0,0.562,1.0],'1bma11a':[0.005,0.0,0.809,1.0],'ylpwrv':[0.127,0.119,0.427,0.758,1],'14odw0b':[0.091,0.128,0.419,0.744],'kkpiz3':[0.067,0.133,0.459,0.613],'1c2lqyu':[0.139,0.0,0.562,1.0],'2svfh5':[0.0,0.0,0.75,1.0],'lap1sy':[0.172,0.131,0.416,0.739],'1ws37yk':[0.069,0.0,0.562,1.0],'jns0us':[0.311,0.128,0.417,0.742],'1ovr3nl':[0.119,0.0,0.562,1.0],'5msaiz':[0.398,0.257,0.203,0.485],'1vuof0d':[0.0,0.0,1.0,0.947],'1a8c49m':[0.0695,0.1655,0.341,0.6065],'tfxhnm':[0.231,0.0,0.537,1.0],'2cmaxh':[0.494,0.0,0.412,1.0],'1bb9grl':[0.33,0.0,0.659,1.0],'1dgzewm':[0.438,0.0,0.562,1.0],'qrlhuw':[0.271,0.128,0.419,0.744],'1tyloy':[0.131,0.0,0.419,1.0],'s53tt9':[0.219,0.0,0.562,1.0],'s894w9':[0.296,0.137,0.408,0.726,1],'15rcma0':[0.079,0.0,0.562,1.0],'48dvea':[0.393,0.133,0.414,0.736],'18p64yi':[0.399,0.0,0.562,1.0,1],'za2wgb':[0.361,0.0,0.419,1.0],'16ycyoi':[0.117,0.0,0.666,1.0],'83shc0':[0.258,0.0,0.544,1.0]};
+const CROPS={'15h3q7k':[0.438,0,0.562,1],'1rtr7oa':[0.02,0,0.8,1],'13wmdbt':[0.199,0,0.562,1,0.3],'12h1ls7':[0.119,0,0.562,1,0.2],'10fhmly':[0.079,0,0.562,1],'1wuxdl5':[0.191,0.128,0.419,0.744,0.13],'6dfrz8':[0.295,0.136,0.409,0.728],xiaqwj:[0.145,0,0.75,1],'1aflrdm':[0.023,0,0.753,1],'1rh0lyi':[0.053,0,0.734,1],dv1b5l:[0.107,0,0.747,1,0.13],'1l07g3e':[0,0,0.756,1],'122fxmr':[0.211,0,0.537,1,0.1],a5jvqn:[0.56,0.125,0.42,0.747],xfug86:[0.365,0.04,0.611,0.918],fuhdny:[0.013,0,0.734,1,0.15],'1r5xnaj':[0.219,0,0.562,1],'1yf5cdu':[0.573,0.119,0.427,0.758,0.2],'1k5f2ot':[0.209,0.122,0.494,0.878,0.1],'10f4yfe':[0.059,0,0.562,1],rvsuln:[0.438,0,0.562,1],'1cezlk8':[0.145,0.133,0.411,0.731,0.2],'1o6ukkx':[0.199,0,0.562,1,0.2],'1g54eu4':[0.147,0,0.666,1],'1o57ige':[0.259,0,0.562,1],'1gmp7mb':[0.241,0,0.419,1],'12rbdhy':[0.394,0.109,0.412,0.781],'13t65t2':[0.279,0,0.562,1],'1wr9811':[0.032,0,0.416,1],tinv4r:[0.132,0,0.416,1],'1jv8cmg':[0.125,0,0.75,1],ov13ix:[0.419,0,0.562,1,0.08],'1vhyxf7':[0.13,0,0.741,1],gi5ej:[0.374,0.133,0.412,0.733],ax3urm:[0.147,0,0.547,1],b93xt6:[0.268,0.131,0.364,0.869,0.08],pxt2dz:[0.079,0,0.562,1],j7e3lf:[0.414,0,0.412,1,0.15],b75u6u:[0.219,0,0.562,1],'508og1':[0.438,0,0.562,1],'13xbd5z':[0.34,0,0.559,1],r65g7t:[0.169,0,0.562,1],'1bma11a':[0.005,0,0.809,1],ylpwrv:[0.127,0.119,0.427,0.758,0.2],'14odw0b':[0.091,0.128,0.419,0.744],kkpiz3:[0.067,0.133,0.459,0.613],'1c2lqyu':[0.139,0,0.562,1,0.14],'2svfh5':[0,0,0.75,1],lap1sy:[0.172,0.131,0.416,0.739,0.25],'1ws37yk':[0.069,0,0.562,1,0.1],jns0us:[0.311,0.128,0.417,0.742],'1ovr3nl':[0.119,0,0.562,1],'5msaiz':[0.398,0.257,0.203,0.485],'1vuof0d':[0,0,1,0.947,0.1],'1a8c49m':[0.0695,0.1655,0.341,0.6065],tfxhnm:[0.231,0,0.537,1],'2cmaxh':[0.494,0,0.412,1],'1bb9grl':[0.33,0,0.659,1],'1dgzewm':[0.438,0,0.562,1],qrlhuw:[0.271,0.128,0.419,0.744,0.12],'1tyloy':[0.131,0,0.419,1],s53tt9:[0.219,0,0.562,1,0.15],s894w9:[0.296,0.137,0.408,0.726,0.2],'15rcma0':[0.079,0,0.562,1,0.08],'48dvea':[0.393,0.133,0.414,0.736],'18p64yi':[0.399,0,0.562,1,0.3],za2wgb:[0.361,0,0.419,1],'16ycyoi':[0.117,0,0.666,1],'83shc0':[0.258,0,0.544,1,0.2]};
 // Мышь задержалась на карточке: наклейки уезжают, и в ней один раз со звуком играет ключевая фраза (cueOf, та же, что в комнате).
 // Проигрыватель один на весь список. Видео грузим только после паузы, чтобы быстрый проход мышью ничего не запускал.
 const peek={el:null,amp:null,stop:null,wait:0};
@@ -1350,17 +1349,12 @@ function renderLib(){
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
     const shot=el('span','shot'),cr=c.crop||CROPS[cueKey(c.id)],tags=el('span','tags');
     if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
-    if(cr){const [x,y,w,h,up]=cr,at=(v,s)=>s<1?v/(1-s)*100+'%':'0';shot.style.backgroundSize=100/w+'% '+100/h+'%';shot.style.backgroundPosition=at(x,w)+' '+at(y,h);b.classList.toggle('up',!!up)}
-    b.append(shot);tags.append(el('span',titleOf(c).length>24?'t long':'t',titleOf(c)));
-    if(c.role)tags.append(el('span','role',c.role));
-    b.append(tags);
-    // Когда лицо внизу кадра, название и роль стоят сверху, а сцена внизу, чтобы вместе не закрыли глаза.
-    if(sceneOf(c)){let box=tags;if(b.classList.contains('up')){box=el('span','tags low');b.append(box)}box.append(el('span','sc',sceneOf(c)))}
-    const last=b.querySelector(b.classList.contains('up')?'.low>span':'.tags>span:last-child');
-    if(last){const foot=el('span','foot');last.replaceWith(foot);foot.append(last)}
-    const meta=el('span','meta'),sec=clipSec(c);meta.append(el('span','num',c.segs.length));
-    if(sec)meta.append(el('span','len',fmt(sec)));
-    b.append(meta);
+    if(cr){const [x,y,w,h,up]=cr,at=(v,s)=>s<1?v/(1-s)*100+'%':'0';shot.style.backgroundSize=100/w+'% '+100/h+'%';shot.style.backgroundPosition=at(x,w)+' '+at(y,h);if(up){shot.classList.add('up');shot.style.setProperty('--up',up*100+'%')}}
+    const names=el('span','names'),foot=el('span','foot'),meta=el('span','meta'),sec=clipSec(c);
+    names.append(el('span',titleOf(c).length>24?'t long':'t',titleOf(c)));if(c.role)names.append(el('span','role',c.role));
+    if(sceneOf(c))foot.append(el('span','sc',sceneOf(c)));
+    meta.append(el('span','num',c.segs.length));if(sec)meta.append(el('span','len',fmt(sec)));
+    foot.append(meta);tags.append(names,foot);b.append(shot,tags);
     if(srcOf(c))b.append(el('span','src',srcOf(c)));
     if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+clipInfo(c));
     b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(()=>peekPlay(b,c,dir+c.video,cr),220)});b.addEventListener('pointerleave',peekStop);
