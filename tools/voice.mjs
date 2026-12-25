@@ -6,7 +6,8 @@ import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';i
 const [,,base,flag]=process.argv;if(!base)throw new Error('Укажите папку «контент»');
 const html=fs.readFileSync(process.env.DUB_HTML||path.join(import.meta.dirname,'..','index.html'),'utf8');
 const {voiceOf,voicePack,minusBg}=vm.runInNewContext(html.slice(html.indexOf('/*PURE*/'),html.indexOf('/*END*/'))+html.match(/^function minusBg[\s\S]*?^}/m)[0]+';({voiceOf,voicePack,minusBg})',{});
-const SR=16000,pcm=f=>{const b=execFileSync(process.env.FFMPEG||'ffmpeg',['-nostdin','-v','error','-i',f,'-vn','-ac','1','-ar',String(SR),'-f','f32le','-'],{maxBuffer:1<<30});return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length-b.length%4))};
+// rematrix_maxval=1: среднее каналов, как считает и сама игра. Простой -ac 1 даёт на 3 дБ громче.
+const SR=16000,pcm=f=>{const b=execFileSync(process.env.FFMPEG||'ffmpeg',['-nostdin','-v','error','-i',f,'-vn','-af','aresample=ochl=mono:rematrix_maxval=1','-ar',String(SR),'-f','f32le','-'],{maxBuffer:1<<30});return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length-b.length%4))};
 for(const id of fs.readdirSync(base)){
   const f=path.join(base,id,'settings.js');if(id[0]==='_'||!fs.existsSync(f))continue;
   const txt=fs.readFileSync(f,'utf8'),i=txt.indexOf('DUB.add('),j=txt.lastIndexOf(')');if(i<0||j<i){console.log(id,'непонятный settings.js');continue}

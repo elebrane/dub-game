@@ -1002,8 +1002,9 @@ function voiceOf(x,sr){
 const vFromEnv=(e,hz)=>{const n=Math.floor(e.length*VHZ/hz),k=hz/VHZ,o=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=e[i*k+j]**2;o[i]=Math.max(-90,10*Math.log10(s/k+1e-9))}return{e:o,p:new Float32Array(n)}};
 // В settings.js приметы лежат двумя строками, по знаку на отсчёт: громкость шагом 1 дБ, высота шагом 0,5 полутона.
 const VCH=()=>{let s='';for(let c=35;c<127;c++)if(c!==92)s+=String.fromCharCode(c);return s};
-function voicePack(v){const c=VCH(),q=x=>c[Math.max(0,Math.min(c.length-1,Math.round(x)))];return{v:1,e:Array.from(v.e,x=>q(x+90)).join(''),p:Array.from(v.p,x=>x>0?q(x*2+1):c[0]).join('')}}
-function voiceUnpack(o){if(!o||o.v!==1||typeof o.e!=='string'||typeof o.p!=='string'||o.e.length!==o.p.length)return null;const c=VCH(),f=(s,g)=>Float32Array.from(s,x=>g(Math.max(0,c.indexOf(x))));return{e:f(o.e,x=>x-90),p:f(o.p,x=>x?(x-1)/2:0)}}
+// db: на сколько дБ громкость в строке выше настоящей. Прежние строки посчитаны со сложением каналов, поэтому без db это 3.
+function voicePack(v){const c=VCH(),q=x=>c[Math.max(0,Math.min(c.length-1,Math.round(x)))];return{v:1,db:0,e:Array.from(v.e,x=>q(x+90)).join(''),p:Array.from(v.p,x=>x>0?q(x*2+1):c[0]).join('')}}
+function voiceUnpack(o){if(!o||o.v!==1||typeof o.e!=='string'||typeof o.p!=='string'||o.e.length!==o.p.length)return null;const c=VCH(),f=(s,g)=>Float32Array.from(s,x=>g(Math.max(0,c.indexOf(x))));return{db:Number.isFinite(o.db)?o.db:3,e:f(o.e,x=>x-90),p:f(o.p,x=>x?(x-1)/2:0)}}
 const pct=(a,q)=>{const s=Array.from(a).sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(s.length*q))]:0};
 const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
 const corr=(x,y)=>{const a=mean(x),b=mean(y);let c=0,d=0,e=0;for(let i=0;i<x.length;i++){const u=x[i]-a,w=y[i]-b;c+=u*w;d+=u*u;e+=w*w}return d>1e-9&&e>1e-9?c/Math.sqrt(d*e):0};
@@ -1052,6 +1053,59 @@ function judge(R,a,b,gap,K,pre){
   const E=curve(F,.4,.2,.9,1)*(qe*curve(corr(ex,ey),.2,0,.6,.35,.85,.8,.97,1)+(1-qe)*curve(-ee,-4,0,-2.2,.35,-1.1,.85,-.3,1));
   const t=Math.round(100*T),i=N===null?null:Math.round(100*N),e=Math.round(100*E),score=Math.round(i===null?(t*5+e*2)/7:t*.5+i*.3+e*.2);
   return{score,t,i,e};
+}
+/* Выравнивание голоса игрока под фильм. Меряем громкость самой речи: паузы и музыку не считаем.
+   e — громкость в дБ по отсчётам, [a,b) — какие отсчёты брать. Возвращает дБ или null, если речи нет. */
+function speechDb(e,a=0,b=e.length){
+  const pw=t=>{let q=0,n=0;for(let i=Math.max(0,a);i<Math.min(b,e.length);i++)if(e[i]>t){q+=10**(e[i]/10);n++}return n>4?10*Math.log10(q/n):null};
+  const m=pw(-65);return m===null?null:pw(m-10);
+}
+// Та же громкость, что в приметах голоса (voiceOf), только без высоты: 50 значений в секунду.
+function voiceDb(x,sr){const y=to8k(x,sr),n=Math.floor(y.length/160),e=new Float32Array(n);let lp=0;for(let i=0;i<n;i++){let q=0;for(let k=i*160;k<(i+1)*160;k++){lp+=.06*(y[k]-lp);const d=y[k]-lp;q+=d*d}e[i]=Math.max(-90,10*Math.log10(q/160+1e-9))}return e}
+// Во сколько раз усилить запись x, чтобы речь в ней (с секунды from) встала на уровень want дБ. Шум без речи сильно не поднимаем.
+function voiceGain(x,sr,from,want){
+  const e=voiceDb(x,sr).subarray(Math.round(from*VHZ)),L=speechDb(e);if(L===null)return 1;
+  const d=pct(e,.95)-pct(e,.08);return Math.max(.05,Math.min(d>=20?40:d>=10?20:2,10**((want-L)/20)));
+}
+/* Готовый голос для премьеры и видео: убран гул, тихие слова подтянуты к громким (наполовину, чтобы шёпот и крик остались разными),
+   шум комнаты в паузах приглушён, резкие пики срезаны. gain — общее усиление из voiceGain. Громкость речи в итоге равна исходной × gain. */
+function voiceFit(x,sr,gain,from=0){
+  const N=x.length,H=Math.round(sr/100),n=Math.ceil(N/H),o=new Float32Array(N);if(!N)return o;
+  {const w=2*Math.PI*80/sr,c=Math.cos(w),al=Math.sin(w)/1.414,a0=1+al,b0=(1+c)/2/a0,b1=-(1+c)/a0,a1=-2*c/a0,a2=(1-al)/a0;let p=0,q=0,u=0,z=0;for(let i=0;i<N;i++){const y=b0*x[i]+b1*p+b0*q-a1*u-a2*z;q=p;p=x[i];z=u;u=y;o[i]=y}}
+  const e=new Float32Array(n);for(let i=0;i<n;i++){let q=0,m=0;for(let k=i*H;k<Math.min(N,(i+1)*H);k++){q+=o[k]*o[k];m++}e[i]=Math.max(-90,10*Math.log10(q/m+1e-9))}
+  const f=Math.min(n-1,Math.round(from*100)),L=speechDb(e,f),L0=speechDb(voiceDb(x,sr).subarray(Math.round(from*VHZ))),g=new Float32Array(n);
+  if(L!==null){
+    const fl=pct(e.subarray(f),.08),gate=Math.min(L-12,Math.max(fl+6,L-32)),on=new Uint8Array(n);
+    // Речь: громче порога, плюс 60 мс до и 200 мс после, чтобы не съедать начала и хвосты слов.
+    for(let i=0;i<n;i++)if(e[i]>gate)for(let k=Math.max(0,i-6);k<=Math.min(n-1,i+20);k++)on[k]=1;
+    let last=0;
+    for(let i=0;i<n;i++){
+      let q=0,m=0;for(let k=Math.max(0,i-30);k<=Math.min(n-1,i+30);k++)if(e[k]>gate){q+=10**(e[k]/10);m++}
+      if(m)last=Math.max(-6,Math.min(8,(L-10*Math.log10(q/m))*.5));
+      g[i]=last-Math.max(0,e[i]+last-L-4)*.6-(on[i]?0:12);
+    }
+  }
+  // Усиление меняем плавно: сглаживаем по 50 мс и ведём прямой между соседними отсчётами.
+  const sm=new Float32Array(n);for(let i=0;i<n;i++){let q=0,m=0;for(let k=Math.max(0,i-2);k<=Math.min(n-1,i+2);k++){q+=g[k];m++}sm[i]=10**(q/m/20)}
+  for(let i=0;i<N;i++){const t=Math.max(0,i/H-.5),k=Math.min(n-1,Math.floor(t)),v=sm[k]+(sm[Math.min(n-1,k+1)]-sm[k])*(t-k);o[i]*=v}
+  // Срезанные пики отнимают громкость, поэтому у громких сцен добираем её вторым и третьим заходом.
+  for(let j=0;j<3;j++){
+    const L1=speechDb(voiceDb(o,sr).subarray(Math.round(from*VHZ))),d=L0===null||L1===null?null:L0+20*Math.log10(gain)-L1,k=d===null?gain:10**(Math.min(d,j?4:99)/20);
+    if(j&&(d===null||d<.5))break;
+    for(let i=0;i<N;i++)o[i]*=k;limit([o],sr,.9);
+  }
+  return o;
+}
+// Ограничитель пиков: заранее, за 4 мс, убавляет громкость там, где звук вышел бы за top. Каналы убавляет вместе. Правит массивы на месте.
+function limit(ch,sr,top){
+  const N=ch[0].length,B=Math.max(1,Math.round(sr/1000)),n=Math.ceil(N/B),need=new Float32Array(n).fill(1);let any=false;
+  for(let i=0;i<n;i++){let m=0;for(const c of ch)for(let k=i*B,z=Math.min(N,k+B);k<z;k++){const v=Math.abs(c[k]);if(v>m)m=v}if(m>top){need[i]=top/m;any=true}}
+  if(!any)return ch;
+  const lo=new Float32Array(n);for(let i=0;i<n;i++){let m=1;for(let k=Math.max(0,i-1);k<=Math.min(n-1,i+5);k++)m=Math.min(m,need[k]);lo[i]=m}
+  for(let i=1;i<n;i++)lo[i]=Math.min(lo[i],lo[i-1]+(1-lo[i-1])*.015); // отпускаем за ~70 мс
+  const g=new Float32Array(n+1).fill(1);for(let i=0;i<n;i++){let q=0,m=0;for(let k=i;k<=Math.min(n-1,i+3);k++){q+=lo[k];m++}g[i]=Math.min(q/m,need[i],i?need[i-1]:1)}g[n]=g[n-1];
+  for(const c of ch)for(let i=0;i<N;i++){const t=i/B,k=Math.floor(t);c[i]*=g[k]+(g[k+1]-g[k])*(t-k)}
+  return ch;
 }
 /*END*/
 
@@ -1833,7 +1887,18 @@ for(const i of['metaTitle','metaScene'])$(i).addEventListener('keydown',e=>{if(e
 $('setBtn').addEventListener('click',()=>{const b=$('setBox');b.hidden=!b.hidden;metaFill();$('setBtn').setAttribute('aria-expanded',String(!b.hidden));maskButtons()});
 $('micBtn').addEventListener('click',async()=>{if(stream)micOff();else await micOn()});
 function beep(f){try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.09);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1)}catch(e){}}
-// Громкость дубля подгоняем под оригинал: сравниваем громкие места реплики в оригинале и в записи.
+/* Громкость дубля ставим вровень с фильмом: речь игрока звучит так же громко, как голос героя в этой реплике, не громче и не тише.
+   Пока голоса героя нет (игра открыта с диска без папки), сравниваем громкие места реплики в общем звуке ролика и в записи. */
+function gainFor(s,buf){
+  const x=monoOf(buf),from=Math.max(0,(s.pre||0)-.05),want=hero?speechDb(hero.e,Math.round(s.a*VHZ),Math.round(s.b*VHZ)):null;
+  if(want!==null)return voiceGain(x,buf.sampleRate,from,want-(hero.db||0));
+  if(!lvl)return 1;const tk=loud(x,buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(from*100))));
+  return o>0&&r>0?Math.max(.05,Math.min(20,o/r)):1;
+}
+// Готовый голос: одинаковый в «Моей записи», в премьере, в скачанном видео и на показе в комнате.
+function fitBuf(ctx,buf,s){
+  const o=voiceFit(monoOf(buf),buf.sampleRate,s.gain||1,Math.max(0,(s.pre||0)-.05)),b=ctx.createBuffer(1,o.length,buf.sampleRate);b.getChannelData(0).set(o);return b;
+}
 // Уровень громких мест: среднеквадратичное по самым громким 15% отрезков.
 function p90(a){if(!a||!a.length)return 0;const s=Array.from(a).sort((x,y)=>y-x),n=Math.max(1,Math.round(s.length*.15));let q=0;for(let i=0;i<n;i++)q+=s[i]*s[i];return Math.sqrt(q/n)}
 // Дубль звучит через Web Audio, а не через new Audio(): новому элементу iPhone не даёт играть без касания, и вместо голоса была тишина.
@@ -1858,14 +1923,14 @@ const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
 const HEAD=.3,headOf=s=>Math.min(HEAD,s.pre||0);
 function takeAudio(s){
   if(s.au)return s.au;
-  const c=ac(),g=c.createGain();g.gain.value=s.gain||1;g.connect(fxIn(c,c.destination));if(sndTest)sndTest.tap(g);
+  const c=ac(),g=c.createGain();g.connect(fxIn(c,c.destination));if(sndTest)sndTest.tap(g);
   let buf=null,src=null,t0=0,at=0;
   const au=s.au={bad:false,
     get paused(){return !src},
     get currentTime(){return src?at+c.currentTime-t0:at},
     play(t){au.pause();at=t;if(!buf||t>=buf.duration)return;const n=src=c.createBufferSource();n.buffer=buf;n.connect(g);n.onended=()=>{if(src===n)au.pause()};t0=c.currentTime;n.start(0,t)},
     pause(){if(!src)return;at=au.currentTime;const n=src;src=null;try{n.stop()}catch(e){}n.disconnect()}};
-  au.ready=takeBuf(s).then(b=>{buf=b},()=>{au.bad=true});
+  au.ready=takeBuf(s).then(b=>{buf=fitBuf(c,b,s)},()=>{au.bad=true});
   return au;
 }
 function recordLine(){return guard(async()=>{
@@ -1940,8 +2005,9 @@ function recordLine(){return guard(async()=>{
   try{
     const buf=await takeBuf(s);
     const full=envelope(buf.getChannelData(0),buf.sampleRate);s.renv=full.subarray(Math.min(full.length,Math.round(pre*100)),Math.min(full.length,Math.round((pre+len)*100)+10));
-    s.gain=1;if(lvl){const tk=loud(buf.getChannelData(0),buf.sampleRate),o=p90(lvl.subarray(Math.round(s.a*100),Math.round(s.b*100))),r=p90(tk.subarray(Math.min(tk.length,Math.round(pre*100))));if(o>0&&r>0)s.gain=Math.max(.1,Math.min(4,o/r))}
+    s.gain=1;
     if(heroJob){dubSay('Считаю оценку…',true);await Promise.race([heroJob,wait(12000)])}
+    s.gain=gainFor(s,buf);
     const h=headOf(s),cut=pre-h; // подводку из колонок не оцениваем
     const j=hero?judge(hero,s.a,s.b,g,voiceOf(monoOf(buf).subarray(Math.round(cut*buf.sampleRate)),buf.sampleRate),h):env?judge(vFromEnv(env,100),s.a,s.b,g,vFromEnv(full.subarray(Math.round(cut*100)),100),h):null;
     if(j){s.score=j.score;}
@@ -2425,12 +2491,13 @@ async function mixOffline(f,list=segs){
   const gV=off.createGain(),sV=off.createBufferSource();sV.buffer=orig;sV.connect(gV);gV.connect(off.destination);sV.start(0);
   let gB=null;if(bgb){gB=off.createGain();gB.gain.value=0;const sB=off.createBufferSource();sB.buffer=bgb;sB.connect(gB);gB.connect(off.destination);sB.start(0)}
   for(const s of list){
-    if(!s.url)continue;let buf;try{buf=await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer())}catch(e){continue}
+    if(!s.url)continue;let buf;try{buf=fitBuf(ctx,await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer()),s)}catch(e){continue}
     gV.gain.setValueAtTime(0,s.a);gV.gain.setValueAtTime(1,s.b);if(gB){gB.gain.setValueAtTime(1,s.a);gB.gain.setValueAtTime(0,s.b)}
-    const p0=s.a-(s.pre||0),st=Math.max(0,s.a-headOf(s)),n=off.createBufferSource(),tg=off.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(off,off.destination));
+    const p0=s.a-(s.pre||0),st=Math.max(0,s.a-headOf(s)),n=off.createBufferSource();n.buffer=buf;n.connect(fxIn(off,off.destination));
     n.start(st,st-p0,Math.max(.05,s.b-st+(s.post||0)));
   }
-  return off.startRendering();
+  // Голос вместе с фоном может выйти за предел и захрипеть: пики аккуратно убавляем.
+  const mix=await off.startRendering();limit([mix.getChannelData(0),mix.getChannelData(1)],SR,.98);return mix;
 }
 // Собирает MP4 из файлов ролика f и записей list. mask: дорожка лица, если нужна маска; cams: реплики с видео камеры;
 // safe: перекодировать всё, кроме H.264, чтобы файл открылся на любом телефоне. say(текст, процент) сообщает, как идёт дело.
@@ -2510,7 +2577,7 @@ async function exportVideoSlow(f){
       await new Promise(r=>{eb.oncanplaythrough=r;eb.onerror=r;setTimeout(r,4000)});
       gB=ctx.createGain();gB.gain.value=0;ctx.createMediaElementSource(eb).connect(gB);gB.connect(out)}
     const bufs=[];
-    for(const s of segs){if(!s.url)continue;try{bufs.push([s,await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer())])}catch(e){}}
+    for(const s of segs){if(!s.url)continue;try{bufs.push([s,fitBuf(ctx,await ctx.decodeAudioData(await (await fetch(s.url)).arrayBuffer()),s)])}catch(e){}}
     let vTracks=ev.captureStream().getVideoTracks();
     if(face&&maskPic||segs.some(camTake)){ // с маской или камерой кадр собираем на холсте: видео, фото поверх лица, кружок
       cv=document.createElement('canvas');const sc=Math.min(1,1280/ev.videoWidth);cv.width=Math.round(ev.videoWidth*sc/2)*2;cv.height=Math.round(ev.videoHeight*sc/2)*2;ev.after(cv);
@@ -2532,7 +2599,7 @@ async function exportVideoSlow(f){
       const a=Math.max(ctx.currentTime,t0+s.a),b=t0+s.b;
       gV.gain.setValueAtTime(0,a);gV.gain.setValueAtTime(1,b);
       if(gB){gB.gain.setValueAtTime(1,a);gB.gain.setValueAtTime(0,b)}
-      const p0=t0+s.a-(s.pre||0),st=Math.max(ctx.currentTime,t0+s.a-headOf(s)),n=ctx.createBufferSource(),tg=ctx.createGain();tg.gain.value=s.gain||1;n.buffer=buf;n.connect(tg);tg.connect(fxIn(ctx,out));n.start(st,st-p0,Math.max(.05,b-st+(s.post||0)));
+      const p0=t0+s.a-(s.pre||0),st=Math.max(ctx.currentTime,t0+s.a-headOf(s)),n=ctx.createBufferSource();n.buffer=buf;n.connect(fxIn(ctx,out));n.start(st,st-p0,Math.max(.05,b-st+(s.post||0)));
     }
     await new Promise(res=>{ev.onended=res;const iv=setInterval(()=>{
       dlSolo('wait',Math.floor(99*ev.currentTime/(ev.duration||1)));note.textContent='Собираю видео: '+fmt(ev.currentTime)+' из '+fmt(ev.duration)+'. Ролик проигрывается целиком, не закрывайте и не сворачивайте вкладку.';
@@ -3276,7 +3343,7 @@ function saveTake(R,i,k,lines,buf){
   const cut=(n,t,re,z)=>{const b=n?new Blob([buf.subarray(o,o+n)],{type:re.test(t)?t:z}):null;o+=n;return b};
   for(const x of lines){
     const a=cut(+x.audio||0,String(x.at),/^(audio|video)\/[\w.+-]+/,'audio/webm'),c=cut(+x.cam||0,String(x.ct),/^video\/[\w.+-]+/,'video/webm'),q=sg[x.n];if(!q||!a)continue;
-    Object.assign(q,{url:URL.createObjectURL(a),raw:a,pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.1,4,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
+    Object.assign(q,{url:URL.createObjectURL(a),raw:a,pre:num(x.pre,0,10,0),post:num(x.post,0,3,1),gain:num(x.gain,.05,40,1),score:x.score==null?null:Math.round(num(x.score,0,100,0)),guess:x.guess==null?null:!!x.guess});if(c)q.cam={url:q.url,blob:c};
   }
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
