@@ -1342,22 +1342,25 @@ function peekTouch(b,play){
   b.addEventListener('contextmenu',e=>{if(peek.touch||peek.held)e.preventDefault()});
 }
 $('lib').addEventListener('touchmove',e=>{if(peek.held&&e.cancelable)e.preventDefault()},{passive:false}); // пока идёт отрывок, список под пальцем не едет
-function peekPlay(b,c,src,cr){
+// Маленькая копия фразы (tools/cues.mjs): открывать ради двух секунд целый ролик, до 25 МБ, браузеру тяжело. Время фразы в имени:
+// если её сдвинули, старая копия не подойдёт по имени и до новой нарезки играет целый ролик. Так же и у ролика без копии.
+const cueName=(c,r)=>c.id+'-'+r.map(t=>Math.round(t*100)).join('-')+'.mp4',cueMiss=new Set();
+function peekPlay(b,c,dir,cr){
   const r=cueOf(c);if(!r||busy||!b.offsetParent)return;
-  const e=peekEl();
+  const e=peekEl(),cut='_отрывки/'+cueName(c,r);let small=!cueMiss.has(cut);
   const a=Math.max(0,r[0]-.06),z=r[1]+.15,g=cueGain(c,r),top=peek.amp?1:Math.min(1,g),[x,y,w,h]=cr||[0,0,1,1],pc=v=>v*100+'%';let tick=0;
   const end=()=>{clearInterval(tick);peek.stop=null;e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;b.classList.remove('live');
     e.volume=0;e.pause();tick=setTimeout(()=>{if(e.parentNode===b&&!peek.stop){e.removeAttribute('src');e.load();e.remove()}},260)}; // картинка гаснет, потом убираем
   peek.stop=end;Object.assign(e.style,{left:pc(-x/w),top:pc(-y/h),width:pc(1/w),height:pc(1/h)});
   e.muted=false;e.volume=0;b.querySelector('.shot').after(e); // поверх картинки, под наклейками
- 
-  e.onerror=e.onended=end;e.onloadedmetadata=()=>{e.currentTime=a};
+  e.onended=end;e.onerror=()=>{if(!small){end();return}small=false;cueMiss.add(cut);e.src=dir+c.video};
+  e.onloadedmetadata=()=>{e.currentTime=small?0:a}; // копия начинается ровно с a
   e.onseeked=()=>{e.onseeked=null;if(peek.amp){ac();peek.amp.gain.value=g}
     const go=()=>{if(peek.stop!==end)return;b.classList.add('live');
-      tick=setInterval(()=>{const t=e.currentTime;if(t>=z||document.hidden||!b.offsetParent){end();return}e.volume=top*Math.max(0,Math.min(1,(t-a)/.08,(z-t)/.15))},20)};
+      tick=setInterval(()=>{const t=e.currentTime+(small?a:0);if(t>=z||document.hidden||!b.offsetParent){end();return}e.volume=top*Math.max(0,Math.min(1,(t-a)/.08,(z-t)/.15))},20)};
     // звук без нажатия на странице запрещён: тогда показываем молча
     Promise.resolve(e.play()).then(go,()=>{if(peek.stop!==end)return;e.muted=true;Promise.resolve(e.play()).then(go,end)})};
-  e.src=src;
+  e.src=small?dir+'../'+cut:dir+c.video;
 }
 function renderLib(){
   peekStop();
@@ -1382,7 +1385,7 @@ function renderLib(){
     foot.append(meta);tags.append(names,foot);b.append(shot,tags);
     if(srcOf(c))b.append(el('span','src',srcOf(c)));
     if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+clipInfo(c));
-    const play=()=>peekPlay(b,c,dir+c.video,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
+    const play=()=>peekPlay(b,c,dir,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
     b.addEventListener('click',()=>{if(busy||performance.now()-peek.upAt<500)return;openClip({src:dir+c.video,name:fullTitle(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
   });
@@ -1600,9 +1603,11 @@ function faceAt(t,fc=face){
   const e=Math.hypot(a[2]-a[0],a[3]-a[1]);if(Math.hypot(b[0]-a[0],b[1]-a[1])>e*1.5)return k-i<.5?a:b; // склейка планов: не скользим между лицами
   const u=k-i;return a.map((x,j)=>x+(b[j]-x)*u);
 }
+// Покадровые циклы экрана ролика: пока он закрыт (список, комната), просыпаются редко и не заставляют браузер рисовать каждый кадр.
+const workFrame=f=>$('work').hidden?setTimeout(f,120):requestAnimationFrame(f);
 let vfT=-1;if(v.requestVideoFrameCallback){const cb=(n,m)=>{vfT=m.mediaTime;v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb)}
 (function maskTick(){
-  requestAnimationFrame(maskTick);const c=$('maskImg');
+  workFrame(maskTick);const c=$('maskImg');
   const on=face&&(stickNow||stickAir)&&!exporting&&!$('work').hidden&&v.videoWidth,t=on?(vfT>=0&&Math.abs(vfT-v.currentTime)<.25?vfT:v.currentTime):0,f=on?faceAt(t):null;
   if(!f){if(!c.hidden)c.hidden=true;return}
   const st=v.parentNode,W=st.clientWidth,H=st.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1),va=v.videoWidth/v.videoHeight;let dw=W,dh=W/va;if(dh>H){dh=H;dw=H*va}
@@ -1850,7 +1855,7 @@ const putEl=e=>(x,...a)=>x.drawImage(e,...a);
 function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,q.cy,q.d)}
 let airA=1,airT=0,airLost=0;
 (function camTick(){
-  requestAnimationFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
+  workFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
   let e=null,who=null,live=false,al=1;stickNow=null;const t=v.currentTime;$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
   if((camOn||partyCam)&&v.videoWidth){
     const k=curPanel==='fin'&&fin.mode==='dub'?stickAt(t):curPanel==='dub'&&camMine&&stickTake(camMine)?stickOf(camMine,t):null;
@@ -2259,7 +2264,7 @@ function poke(){stageEl.classList.remove('idle');clearTimeout(idleT);idleT=setTi
 for(const ev of['pointermove','pointerdown','focusin'])stageEl.addEventListener(ev,poke);
 stageEl.addEventListener('click',e=>{if(e.target.closest('.pc'))return;if(!busy&&!exporting)$('finPlay').click();poke()});
 (function uiTick(){
-  requestAnimationFrame(uiTick);if($('work').hidden)return;
+  workFrame(uiTick);if($('work').hidden)return;
   const t=v.currentTime||0,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended,sk=$('finSeek');
   if(d&&+sk.max!==d)sk.max=d;if(document.activeElement!==sk||playing||busy)sk.value=t;
   $('finTime').textContent=fmt(t)+' / '+fmt(d);
