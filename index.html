@@ -84,10 +84,79 @@ button,input,select{font:inherit;color:inherit}
 .mast .logo{font-family:var(--display);font-size:clamp(34px,8vw,66px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 28px rgba(226,176,74,.35)}
 .mast .logo b{color:var(--cinnabar);font-weight:400;text-shadow:0 2px 0 #5c130b}
 .mast p{margin:8px auto 0;max-width:48ch;color:var(--gold-soft);font-family:var(--head);font-size:19px}
+
+/* Список роликов: поиск и фильтры значками в шапке */
+.mfind{display:none}
+body:not(.start,.inwork,.inparty,.studio) .mast{display:flex;align-items:center;gap:8px}
+body:not(.start,.inwork,.inparty,.studio) .mast .logo{order:-1;margin-right:auto}
+body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:static}
+body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){display:flex;gap:8px}
+.find{display:flex;align-items:center;position:relative;border-radius:999px}
+.find input{width:0;min-width:0;padding:0;border:0;background:none;color:var(--cream);font:inherit;opacity:0;visibility:hidden;outline:0;-webkit-appearance:none;appearance:none;transition:width .35s var(--ease),opacity .2s}
+.find input::-webkit-search-cancel-button{display:none}
+.find input::placeholder{color:var(--muted)}
+#qClear{display:none;width:44px;height:44px;flex:none;place-items:center;background:none;border:0;color:var(--cream);cursor:pointer;padding:0}
+.find.open{background:var(--lacquer-2);box-shadow:inset 0 0 0 1px var(--line)}
+.find.open:focus-within{box-shadow:inset 0 0 0 1px var(--cream)}
+.find.open #qBtn{border-color:transparent;background:none;transform:none}
+.find.open input{width:170px;opacity:1;visibility:visible}
+.find.open #qClear{display:grid}
+.mfind .icon{position:relative}
+.mfind .icon.on::after{content:"";position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer)}
+.find.open #qBtn.on::after{display:none}
+.lib .empty .btn{margin-left:10px}
+@media (max-width:720px){
+  body:not(.start,.inwork,.inparty,.studio) .mast{gap:6px;padding:14px 10px 0}
+  body:not(.start,.inwork,.inparty,.studio) .mfind:not([hidden]){gap:6px}
+  body:not(.start,.inwork,.inparty,.studio) .mast .mright{gap:6px}
+  body:not(.start,.inwork,.inparty,.studio) .mast .icon{width:40px;height:40px}
+  body:not(.start,.inwork,.inparty,.studio) .mast .logo,body:not(.start):not(.inwork):not(.inparty):not(.studio) .mast:has(#pageFull:not([hidden])) .logo{font-size:min(6vw,30px)}
+}
+@media (max-width:1199px){.mast:has(.find.open) .alpha{visibility:hidden}}
+@media (max-width:900px){
+  .mast .find{position:static}
+  .mast .find.open{position:absolute;left:10px;right:10px;bottom:0;z-index:5}
+  .find.open input{flex:1;width:0;font-size:16px}
+  .mast:has(.find.open)>:not(.mfind),.mast:has(.find.open) #fBtn{visibility:hidden}
+}
+@media (max-width:400px){body:not(.start,.inwork,.inparty,.studio) .mast #pageFull{display:none}}
+@media (prefers-reduced-motion:reduce){.find input{transition:none}}
+
+/* Карточка ролика: кадр на весь квадрат, название и роль наклейками. Кадрирование в таблице CROPS или в поле crop. */
+.lib .libcard{container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
+.libcard .shot{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat}
+.libcard .tags{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;padding:0 12px 18px;transform:rotate(-2.5deg)}
+.libcard.up{justify-content:flex-start}
+.libcard.up .tags{padding:18px 12px 0}
+.libcard .tags>span{border-radius:3px;max-width:100%;overflow-wrap:anywhere}
+.libcard .t{position:relative;z-index:1;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:19px;line-height:1.12;padding:6px 11px 8px}
+.libcard .role{background:var(--cinnabar);color:#fff;font-weight:600;font-size:15px;line-height:1.3;padding:5px 10px;margin:-1px 0 0 10px}
+.libcard .sc{background:var(--lacquer);color:var(--cream);font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 4px}
+.libcard .src{position:absolute;inset:0 0 auto;padding:8px 12px;font-size:11px;line-height:1.35;color:var(--cream);background:rgba(14,12,11,.72)}
+.lib .libcard.own{background:var(--cinnabar)}
+.lib .libcard.own:hover{background:#f03d26}
+.own .plus{position:absolute;z-index:-1;width:92cqw;height:92cqw;left:60%;top:34%;translate:-50% -50%;transform:rotate(-14deg);color:var(--cream);transition:transform .6s var(--ease);background:linear-gradient(currentColor,currentColor) center/100% 24% no-repeat,linear-gradient(currentColor,currentColor) center/24% 100% no-repeat}
+.own:hover .plus{transform:rotate(76deg)}
+.own .t{background:var(--lacquer);color:var(--cream)}
+.own .info{background:var(--cream);color:var(--lacquer);font-weight:600;font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 -4px}
+.own .err{background:var(--lacquer);color:var(--cream);font-weight:600;font-size:14px;line-height:1.3;padding:6px 10px;margin-top:4px}
+.own .err:empty{display:none}
+.lib .libcard.own.over{transform:scale(1.03);box-shadow:0 0 0 4px var(--cream)}
+.own.over .plus{transform:rotate(-14deg) scale(1.15)}
+.own.wait .plus{animation:ownwait 1.2s linear infinite}
+@keyframes ownwait{to{transform:rotate(346deg)}}
+@media (max-width:720px){
+  .libcard .tags{padding:0 6px 12px}.libcard.up .tags{padding:12px 6px 0}
+  .libcard .t{font-size:14px;padding:4px 8px 6px}.libcard .t.long{font-size:12px}
+  .libcard .role{font-size:12px;padding:4px 8px;margin-left:5px}
+  .libcard .sc,.own .info,.own .err{font-size:12px;padding:3px 8px}
+}
+@media (prefers-reduced-motion:reduce){.own .plus{transition:none}.own.wait .plus{animation:none;opacity:.5}}
 </style>
 <header class="mast">
   <span class="mleft"><button class="icon" id="backTop" type="button" aria-label="Назад" title="Назад" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button class="icon home" id="homeTop" type="button" aria-label="Домой" title="Домой" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></span>
   <button class="logo home" type="button" title="Домой" aria-label="Дубляшь! Домой"><svg viewBox="30 122 1027 171" fill="currentColor" aria-hidden="true"><defs><clipPath id="lclip"><rect y="-400" width="0" height="1100"/></clipPath></defs><g class="lall"><g class="lt" id="llt"><path d="M38.2 237.5L35.9 237.7L34.5 238.1L33.4 238.7L32.3 239.5L31.3 240.6L30.6 241.9L30.2 243.3L30 244.5L30 286.2L30.5 288.2L31.4 289.9L33 291.4L34.7 292.4L35.9 292.7L37.2 292.9L60.7 292.9L62.7 292.6L64.5 291.7L65.7 290.7L66.7 289.6L67.3 288.3L67.8 286.8L67.9 285.5L67.9 272L68 271.3L68.4 270.4L69.1 269.8L69.9 269.3L70.8 269.2L137 269.3L137.8 269.6L138.5 270.1L139 270.8L139.2 271.7L139.3 285.2L139.5 287L140.1 288.3L140.7 289.4L141.7 290.5L142.9 291.3L144.5 292.1L146.3 292.4L169.8 292.4L171.8 292.1L173.8 291.3L175.2 290.1L176.1 288.8L176.8 287.3L177.2 285.6L177.2 244L177.1 243L176.8 241.7L175.8 239.8L175.1 239L174.1 238.2L171.5 236.7L170.9 235.9L170.6 234.9L170.6 157.2L170.3 155.2L169.5 153.4L168.4 152L166.9 151L165.3 150.3L163.5 150L62.7 149.9L60.5 150.2L58.7 151L57.3 152.1L56.4 153.4L55.7 154.9L55.3 156.7L55.4 182.4L55.3 198.8L55.1 205.4L54.4 214.9L54 218.1L53.4 221.2L51.8 226.2L50.8 228.5L49.6 230.5L48.6 231.9L47.4 233.1L45.6 234.6L44 235.5L42.3 236.3L40.1 237ZM93.3 237.5L92.2 237.3L91.2 236.6L90.6 235.7L90.4 234.6L91.3 230.5L92.3 224.4L93.4 215L94 202L94.3 184L94.4 183.3L94.7 182.6L95.7 181.6L97.1 181.2L127.4 181.2L128.1 181.3L128.8 181.6L129.8 182.7L130.2 184L130.2 234.6L130.1 235.4L129.7 236.2L128.7 237.1L127.4 237.5Z"/><path d="M191.9 149.8L190.1 150.1L188.6 150.6L187.1 151.6L185.9 152.9L185.1 154.3L184.6 156.1L184.6 157.9L184.9 159.4L205.5 205.2L217.2 232.6L220.3 240.5L220.5 241.5L220.3 242.7L219.6 243.6L218.7 244.2L217.2 244.6L214.8 245L210 245.5L207.4 245.5L200.8 245.3L199.4 245.5L198.1 246.1L197 246.7L196.1 247.5L195.3 248.5L194.7 249.6L194.3 250.8L194.1 252.1L194.1 253.3L194.3 254.6L196.1 260.6L199.5 274.1L200 275.1L200.6 276.1L202.2 277.6L203.6 278.4L205 278.8L206.2 279L209 278.9L217.1 278.1L224.6 276.6L231.5 274.4L237.6 271.7L244.1 267.9L249.5 263.9L254.5 259.4L259.1 254.5L263.3 249L266.9 243.4L270.2 237.2L276.7 223L285.3 203.7L293 185.7L303.6 159.8L303.9 158.6L304.1 157.5L303.8 155.4L303.5 154.4L302.9 153.3L301.5 151.6L299.7 150.5L298.5 150.1L297.4 149.9L273.9 149.9L272.6 150.1L271.6 150.4L270.7 150.9L269.6 151.6L268.5 152.8L267.6 154.4L263.2 166.9L259.6 175.9L248.3 203.4L247.8 204.2L247.1 204.7L246.3 205.1L245.5 205.1L244.7 205L244 204.6L243.5 204.1L243 203.5L222.2 154.3L221.6 153.2L220.7 152.1L219.7 151.3L218.5 150.6L217.2 150.1L215.9 149.9Z"/><path d="M320.5 149.8L319.1 150L317.7 150.4L316.5 151.1L315.4 152L314.4 153.1L313.8 154.2L313.4 155.5L313.2 156.9L313.8 179.9L314.2 207.9L313.8 235.9L313.2 258.7L313.4 260.3L313.8 261.7L314.5 262.9L315.5 264L316.5 264.8L317.7 265.4L319.1 265.8L320.5 266L352 266L354.7 265.8L380.8 265.8L390.8 265.6L399.5 264.8L407.7 263.5L415 261.5L420.8 259.1L425.1 256.5L428.9 253.2L432.3 249L434.4 245.3L435.9 241.3L437.2 235.8L437.5 230.2L437.4 226.5L437 223L436.3 219.6L435.2 216.2L434.1 213.4L432.5 210.6L430.6 208L428.1 205.4L425.7 203.5L422.9 201.7L419 199.7L415 198.1L411 196.8L405.7 195.5L400.3 194.7L394.5 194L387.8 193.6L380.7 193.5L354.8 193.5L353.8 193.2L353 192.6L352.4 191.7L352.2 190.6L352.2 184.8L352.4 184L352.7 183.3L353.2 182.7L354 182.2L354.8 182L423.4 182L425 181.8L426.7 181.2L428.4 180.1L429.6 178.6L430.5 176.8L430.8 175L430.8 156.5L430.5 155.3L430.1 154.1L429.3 152.8L428.5 151.9L427.4 151L426.3 150.4L424.9 150L423.6 149.9ZM355.1 238.2L354 237.9L353.1 237.3L352.5 236.4L352.2 235.4L352.3 223L352.5 222.2L353 221.5L353.6 221L354.5 220.6L377.8 220.6L386.4 220.9L390.8 221.4L394.4 222L396.8 222.9L398 223.5L399.1 224.2L400.1 225.4L400.7 226.3L401.1 227.4L401.4 229.4L401.3 230.7L400.8 232.4L400.3 233.5L399.2 234.6L398.1 235.4L396 236.3L394.4 236.7L388.9 237.6L381.1 238.1Z"/><path d="M445.5 261.5L445.7 263.1L446.2 264.5L447 265.9L447.9 267L449.1 267.8L450.6 268.5L452 268.8L453.5 268.8L460.3 267.9L466.2 266.6L471.6 264.7L477.3 261.9L482.3 258.3L485.9 255L489.2 251.2L492.2 246.8L494.9 241.6L496.9 236L498.1 230.7L498.7 227.4L499.6 221.2L500.3 215L500.9 202L501.2 184L501.3 183.2L501.6 182.5L502.6 181.6L503.9 181.2L534.2 181.2L535.3 181.4L536.1 182L536.8 182.8L537 183.9L537 258.6L537.3 260.4L537.8 261.9L538.9 263.6L540.3 264.7L542.1 265.6L543.9 266L570.5 266L571.6 265.9L572.8 265.5L573.9 265L574.8 264.3L575.9 263.2L576.8 261.8L577.3 260.3L577.5 258.6L577.5 157.2L577.4 155.9L577 154.7L576.6 153.7L575.9 152.7L574.7 151.6L573.3 150.7L571.8 150.2L570.2 150L469.4 149.9L468.3 150L467.1 150.3L465.9 150.8L464.9 151.5L463.7 152.7L463 153.9L462.5 155.3L462.2 156.7L462.3 182.4L462.2 198.8L461.7 210.7L461.3 215L460.9 218.1L460.2 221.3L458.6 226.5L457.6 228.8L456.5 230.7L455.2 232.5L454.1 233.7L452.8 234.8L451.1 235.9L449 237.1L447.8 237.9L446.8 239.2L446 240.8L445.6 242L445.5 243.1Z"/><path d="M597 254.3L596.1 255.9L595.7 257.5L595.6 259.3L595.9 260.9L596.6 262.4L597.7 263.8L599 264.8L600.6 265.6L602.7 266L627.7 266L628.8 265.9L630.1 265.6L631.2 265.1L632.3 264.4L633.2 263.5L633.9 262.7L637.7 256L645.1 243.7L653.5 230.2L654.1 229.5L654.9 229L655.8 228.9L675.2 228.9L676.1 229.1L676.9 229.7L677.5 230.4L677.8 231.3L677.9 259.2L678.1 260.6L678.5 261.8L679.2 262.9L680.1 264L681.3 264.8L682.4 265.4L683.8 265.8L685.2 266L708.5 266L709.6 265.8L710.8 265.4L711.8 264.9L712.8 264.2L713.9 263L714.6 261.7L715.2 260.2L715.3 258.7L714.8 238L714.5 207.9L714.8 177.9L715.3 157.1L715.2 155.9L714.8 154.5L714.2 153.4L713.5 152.4L712.5 151.4L711.1 150.6L709.7 150.1L708.1 149.9L645.2 150L634.7 150.3L625.4 151.2L617.6 152.6L611.1 154.5L604.8 157.2L599.6 160.7L596 164.1L592.8 168.1L590.4 172.6L588.6 177.5L587.5 182.8L587.1 188.7L587.4 193.4L587.9 197.3L588.7 201L590.1 205.1L591.9 208.8L594 212.1L596.6 215.2L599.6 217.9L603.4 220.5L607.4 222.6L614.2 225.2L614.7 225.7L615.1 226.3L615.4 227.7L615.2 228.7L614.4 230.1ZM675 199L647.9 198.9L638.2 198.4L633.4 197.7L631.4 197.4L628.3 196.5L627 195.9L625.9 195.2L624.7 194L624 193L623.6 191.9L623.3 190.7L623.3 188.7L623.6 187.4L624 186.4L625 185.1L625.8 184.3L626.9 183.6L628.2 183L631.2 182.2L635.5 181.5L640.9 181.1L647.8 180.8L675 180.7L676.2 181L677.2 181.8L677.6 182.6L677.8 183.5L677.8 196.2L677.6 197.3L676.8 198.3L675.9 198.8Z"/><path d="M732.9 149.8L731.4 150L730.1 150.4L728.8 151.1L727.7 152L726.8 153.1L726.1 154.3L725.6 155.7L725.5 156.9L726.2 179.9L726.5 207.9L726.2 235.9L725.5 258.9L725.7 260.3L726.2 261.8L727.1 263.2L728.1 264.2L729.1 264.9L730.2 265.5L731.4 265.8L732.7 266L862.8 266L864.3 265.9L865.8 265.4L867.2 264.5L868.4 263.4L869.2 262.4L869.7 261.2L870.1 260L870.2 258.7L869.6 238L869.4 207.9L869.6 177.9L870.2 157.1L870 155.5L869.5 154L868.7 152.8L867.6 151.6L866.8 151L865.6 150.4L864.6 150.1L863.4 149.9L839.9 149.9L838.1 150.2L836.5 150.9L835.1 152L833.9 153.4L833.2 155.2L832.9 157L832.8 231.4L832.5 232.2L832 232.9L831.3 233.4L830.5 233.6L819 233.7L817.9 233.5L817 232.9L816.3 232L816.1 230.9L816.1 157.2L815.9 155.8L815.5 154.4L814.5 152.7L813.1 151.3L811.4 150.3L809.4 149.9L788.2 149.9L786.1 150.3L785.1 150.8L784.1 151.5L782.9 152.7L782.2 153.9L781.6 155.4L781.4 157L781.3 231.4L781 232.2L780.4 232.9L779.7 233.4L778.9 233.6L765.6 233.7L764.5 233.4L763.6 232.8L763 232L762.8 230.9L762.8 157.2L762.7 156L762.3 154.6L761.4 152.8L760.1 151.5L758.4 150.5L756.5 149.9Z"/><path d="M887.7 149.8L886.3 150L884.9 150.4L883.7 151.1L882.7 151.8L881.7 152.9L881 154.2L880.6 155.5L880.4 156.9L881 179.9L881.4 207.9L881 235.9L880.4 258.7L880.5 260.1L880.9 261.5L881.6 262.8L882.5 263.9L883.7 264.8L884.8 265.4L886.1 265.8L887.5 266L919.2 266L921.9 265.8L947.8 265.8L958.1 265.5L967.3 264.5L974.8 263L981.2 261L987.4 258L992.5 254.2L996 250.5L998.8 246.5L1001.6 241L1003.4 235L1004.4 229.3L1004.7 223.1L1004.6 218.3L1004.2 214L1003.5 209.9L1002.5 205.8L1001.3 202.3L999.7 198.8L997.8 195.7L995.3 192.5L992.9 190.1L990.1 187.9L986.1 185.4L982.3 183.5L978.2 182L972.7 180.4L967.4 179.4L961.7 178.6L955 178.2L947.9 178L922.3 178L921.3 177.8L920.6 177.4L920 176.9L919.6 176.2L919.5 175.4L919.4 157.2L919.3 156L919 154.7L918.5 153.6L917.8 152.5L916.8 151.5L915.9 150.9L914.7 150.3L913.7 150L912.4 149.9ZM922.3 234.2L921.2 233.9L920.3 233.4L919.7 232.5L919.4 231.4L919.4 211.5L919.6 210.7L920 210L920.5 209.5L921.2 209.1L922.3 208.9L945 208.9L951.1 209.1L956.1 209.6L960 210.3L961.6 210.8L964 212L965.2 212.8L966.1 213.7L966.9 214.7L967.5 215.9L968.3 218.3L968.5 220.1L968.5 223.4L968 226.2L967.1 228.4L966.3 229.5L964.6 231L963.1 231.8L960.3 232.7L958.4 233.1L954 233.7L951.3 233.9L945.1 234.1Z"/></g><g class="lred" clip-path="url(#lclip)"><use href="#llt"/></g><path class="lst" transform="translate(1033.3 211.5)" d="M-12.5 -87.5L-13.9 -87.4L-15.1 -87L-16.4 -86.4L-17.6 -85.5L-18.5 -84.4L-19.2 -83.2L-19.7 -81.8L-19.9 -80.4L-19.7 -69L-18.8 -39.5L-16.9 -24.9L-15 -5.6L-14.3 -3.7L-13.1 -2.2L-11.5 -1L-9.5 -0.2L-7.9 -0L7.9 0L9.7 -0.2L11.6 -1L12.5 -1.7L13.4 -2.5L14.6 -4.4L15.2 -6.4L16.2 -18.2L16.9 -24.9L18.8 -39.4L19.1 -46.5L19.7 -71.9L19.9 -80.2L19.6 -82L18.8 -84L17.4 -85.6L15.6 -86.8L13.7 -87.4L12.5 -87.5Z"/><path class="lfx" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d=""/><circle class="ldot" transform="translate(1033.3 243)" r="23"/></g></svg><span class="alpha" title="Альфа-версия: игра ещё проверяется">альфа</span></button>
+  <span class="mfind" id="mfind" hidden><span class="find" id="find"><button class="icon" id="qBtn" type="button" aria-label="Поиск" title="Поиск" aria-expanded="false" aria-controls="q"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg></button><input type="search" id="q" placeholder="Фильм, сцена, роль" aria-label="Поиск по картотеке" enterkeyhint="search" autocomplete="off"><button id="qClear" type="button" aria-label="Сбросить поиск" title="Сбросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><button class="icon" id="fBtn" type="button" aria-label="Фильтры" title="Фильтры" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></span>
   <span class="mright"><button class="icon" id="pageFull" type="button" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="icon" id="topSetBtn" type="button" aria-label="Настройки игры" title="Настройки" aria-expanded="false" aria-controls="topSet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.1 4.9L10.3 1.7L13.7 1.7L13.9 4.9L15.7 5.6L18.0 3.5L20.5 6.0L18.4 8.3L19.1 10.1L22.3 10.3L22.3 13.7L19.1 13.9L18.4 15.7L20.5 18.0L18.0 20.5L15.7 18.4L13.9 19.1L13.7 22.3L10.3 22.3L10.1 19.1L8.3 18.4L6.0 20.5L3.5 18.0L5.6 15.7L4.9 13.9L1.7 13.7L1.7 10.3L4.9 10.1L5.6 8.3L3.5 6.0L6.0 3.5L8.3 5.6z"/></svg></button></span>
 </header>
 <script>
@@ -187,11 +256,6 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
 
 <!-- ============ ВЫБОР ОТРЫВКА ============ -->
 <style>
-.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-.filters input[type=search]{flex:1;min-width:200px;background:var(--lacquer);border:2px solid var(--gold);border-radius:999px;padding:9px 16px;color:var(--cream)}
-.filters input[type=search]::placeholder{color:var(--muted)}
-.fbtn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.fbtn[aria-expanded=true]{background:rgba(226,176,74,.18)}
 .fbox{margin-top:12px;padding:14px;border:1px dashed #6b5230;border-radius:14px;display:flex;flex-direction:column;gap:10px}
 .frow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .frow>span{width:96px;color:var(--muted);font-size:14px}
@@ -199,20 +263,11 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
 .cats button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--gold-soft);padding:9px 16px;cursor:pointer;font-weight:500}
 .cats button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--lacquer);font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
-.pick input[type=file]{max-width:100%}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
 .libcard{text-align:left;cursor:pointer;background:linear-gradient(180deg,#2a1f19,#1a1411);border:2px solid var(--gold);border-radius:14px;padding:0 0 14px;overflow:hidden;
   box-shadow:0 0 0 4px var(--lacquer),0 0 0 5px #7a5a22;display:flex;flex-direction:column;gap:6px;transition:transform .12s}
 .libcard:hover{transform:translateY(-3px)}
 .libcard:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.libcard>span{margin-inline:16px}
-.libcard .shot{margin:0 0 6px;display:block;aspect-ratio:16/9;background:#000 center/cover no-repeat;border-bottom:2px solid var(--gold)}
-.libcard .kind{align-self:flex-start;background:var(--cinnabar);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-.libcard .t{font-family:var(--head);font-size:26px;color:var(--gold);line-height:1.1}
-.libcard .sc{color:var(--cream)}
-.libcard .meta{color:var(--muted);font-size:13px}
-.libcard .role{color:var(--gold-soft);font-size:14px}
-.libcard .role b{font-weight:700;color:var(--cream)}
 .nowplaying{text-align:center;font-family:var(--head);font-size:22px;color:var(--gold-soft);margin:0}
 </style>
 <!-- ============ КОМНАТА ============ -->
@@ -294,21 +349,12 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
     <button id="joinBtn" type="button"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>Присоединиться к&nbsp;комнате</button>
   </div>
   <div class="row" id="resume" hidden style="margin-bottom:14px"><button class="btn primary" id="resumeBtn" type="button"></button></div>
-  <div class="filters" style="margin-top:0">
-    <input type="search" id="q" placeholder="Поиск: фильм, сцена, роль" aria-label="Поиск по картотеке">
-    <button class="btn fbtn" id="fBtn" type="button" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span id="fBtnText">Фильтры</span></button>
-  </div>
   <div class="fbox" id="fBox" hidden>
     <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
   </div>
   <div class="lib" id="lib"></div>
   <!-- сюда сборка сайта вставляет промокод -->
-  <div class="pick">
-    <label for="clipFile" class="note" style="margin:0">Ролик не из картотеки:</label>
-    <input type="file" id="clipFile" accept="video/*,audio/*" multiple>
-    <span class="note" style="margin:0" id="loadNote">Ролик остаётся на вашем устройстве и никуда не отправляется.</span>
-  </div>
-  <p class="note" id="bgNote">У сцен из картотеки фон без голосов подключается сам. Для отдельного ролика выберите вместе с ним второй файл: звуковую дорожку без голоса. Без неё на месте реплик будет тишина.</p>
+  <input type="file" id="clipFile" accept="video/*,audio/*" multiple hidden>
   <footer class="legal">Видео принадлежат их авторам и правообладателям. <a href="https://t.me/elebrane" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5L2.5 11l6.5 2.8L18 20z"/><path d="M21.5 3.5L9 13.8V20l3.4-3.8"/></svg>Написать автору</a></footer>
 </section>
 
@@ -608,7 +654,6 @@ details.more{margin-top:8px}details.more>summary{cursor:pointer;color:var(--gold
   .mast .mleft,.mast .mright{top:14px}
   .wrap{padding:14px 10px 30px}
   .lib{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-  .libcard .t{font-size:20px}
   .tabs button{padding:8px 12px}
   .seg{grid-template-columns:28px 1fr 1fr auto auto}
 }
@@ -706,7 +751,6 @@ body{background:var(--lacquer);background-image:none}
 .finacts .icon{width:48px;height:48px}
 .dlb.err,.dlb.err:hover{background:none;border-color:var(--cinnabar);color:var(--cinnabar)}
 .dlb.ok{background:none;border-color:var(--line);color:var(--cream)}.dlb.ok:hover{background:var(--lacquer-3)}
-.fbtn[aria-expanded=true]{background:var(--lacquer-3)}
 .cats button{color:var(--cream);transition:background .2s,transform .35s var(--ease),border-color .2s}
 .cats button:hover{background:var(--lacquer-3);transform:scale(1.04)}
 .cats button[aria-pressed=true]:hover{background:#fff}
@@ -719,7 +763,6 @@ body{background:var(--lacquer);background-image:none}
 .topset h2{color:var(--cream)}
 #topSet{border:1px solid var(--line);border-radius:20px}
 .fbox,.bar,.seg,.seg input,.bulk textarea,.empty,.waves,.kara,.tlscroll,.gaped input[type=text],.words button,.finbar,.seg button{border-color:var(--line)}
-.filters input[type=search]{border:1px solid var(--line);background:var(--lacquer-2)}
 .mast p,.nowplaying,.kara,.status{font-family:var(--body)}
 .nowplaying{color:var(--muted)}
 .status{color:var(--cream);font-weight:500}
@@ -757,7 +800,6 @@ body:not(.inwork) .mast .logo{display:inline-block;position:relative}
 body:is(.start,.lobby):not(.inwork) .mast .logo svg{position:relative;z-index:-1}
 body.inwork .logo .alpha{position:static;display:inline-block;animation:none;transform:rotate(-5deg);margin-left:8px;font-size:9px;vertical-align:middle}
 @keyframes swing{0%,100%{transform:rotate(10deg)}50%{transform:rotate(24deg)}}
-.libcard .src{color:var(--muted);font-size:12px;opacity:.85}
 .legal{margin:26px 0 0;color:var(--muted);font-size:13px;line-height:1.5;text-align:center}
 .legal a{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;padding:8px 6px;color:inherit;white-space:nowrap}
 .legal a:hover{color:var(--cream)}
@@ -769,12 +811,7 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 .libcard{position:relative;background:var(--lacquer-2);border:1px solid var(--line);border-radius:20px;box-shadow:none;color:var(--cream);padding-bottom:16px;transition:transform .45s var(--ease),background .2s,border-color .2s}
 .libcard:hover{transform:translateY(-8px) scale(1.015);background:var(--lacquer-3);border-color:rgba(244,234,219,.36)}
 .libcard.rise{animation:rise .7s var(--ease) both}
-.libcard .shot{border-bottom:0;margin-bottom:10px}
-.libcard .kind{position:absolute;top:12px;left:12px;margin:0;background:rgba(14,12,11,.7);font-weight:600;padding:4px 11px}
-.libcard .t{font-size:20px;line-height:1.15;color:var(--cream)}
-.libcard .sc{color:var(--muted)}
-.libcard .role{color:var(--cinnabar);font-weight:600}
-.libcard .role b{color:inherit}
+/* карточка «Добавить своё»: стоит среди роликов, на неё же можно перетащить файл */
 /* экран ролика */
 .stage{border:1px solid var(--line);border-radius:20px}
 .flag{border:1px solid var(--line);background:rgba(14,12,11,.8);color:var(--cream)}
@@ -800,8 +837,6 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 @media (max-width:820px){
   .lib{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
   .libcard{border-radius:14px}
-  .libcard .t{font-size:15px}
-  .libcard .kind{top:8px;left:8px;font-size:10px}
   .stage{border-width:1px;border-radius:12px}
   .mast .logo{font-size:clamp(30px,9vw,44px)}
   .pc{gap:4px}
@@ -1179,11 +1214,10 @@ function fxIn(ctx,dest){
 function dropTakes(){segs.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);s.url=null;s.score=null;s.renv=null;s.guess=null;s.au=null;s.pre=0;s.post=0;s.gain=1})}
 
 /* ---------- загрузка ---------- */
-function setBg(src,name,blob){
+function setBg(src,blob){
   if(bgURL&&bgBlob&&bgURL!==src)URL.revokeObjectURL(bgURL);
   bgURL=src||null;bgBlob=!!blob;bgStop();bgPcm=null;
-  if(src){$('bg').src=src;$('bgNote').textContent='Фон подключён'+(name?': '+name:'')+'. Во время записи и в готовом дубляже под вашим голосом будут звучать музыка и шумы.'}
-  else{$('bg').removeAttribute('src');$('bgNote').textContent='Фон не подключён: на месте реплик будет тишина. Чтобы подключить фон, выберите ролик и файл фона одновременно.'}
+  if(src)$('bg').src=src;else $('bg').removeAttribute('src');
 }
 /* Картотека: папка «контент» рядом с файлом игры. library.js перечисляет папки отрывков, в каждой лежит settings.js. */
 const BASE='контент/';
@@ -1204,7 +1238,7 @@ function renderCats(all){
   // Кнопки пересоздаются, только если сменился набор разделов: иначе при нажатии обрывалась бы плавная подсветка.
   const want=[['','Все'],...has];if([...box.children].map(b=>b.dataset.v).join()!==want.map(([v])=>v).join()){box.textContent='';for(const [v,t] of want){const b=el('button',null,t);b.type='button';b.dataset.v=v;box.append(b)}}
   for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.v===filt.cat));
-  $('fBtnText').textContent=filt.cat?CATS.find(([v])=>v===filt.cat)[1]:'Фильтры';
+  const ft='Фильтры'+(filt.cat?': '+CATS.find(([v])=>v===filt.cat)[1]:'');$('fBtn').title=ft;$('fBtn').setAttribute('aria-label',ft);$('fBtn').classList.toggle('on',!!filt.cat);
   const few=has.every(([v])=>all.every(c=>inCat(c,v)));$('fBtn').hidden=few;if(few){$('fBox').hidden=true;$('fBtn').setAttribute('aria-expanded','false')}
 }
 // Семейный фильтр: прячет ролики с пометкой adult в settings.js. Ролик, который ещё не проверен (пометки нет), тоже скрыт.
@@ -1237,25 +1271,53 @@ function creditTo(box,c){
   if(!l)return;
   box.append('Оригинал: ',link(c.original||c.title,c.site),(c.authors?' © '+c.authors:'')+', лицензия ',link(l.name,l.url),'. '+(c.changes?c.changes+' ':'')+'Готовый дубляж можно публиковать с этой подписью.');
 }
+// Карточка «Своё видео»: одна на всё время, renderLib только ставит её на место, поэтому сообщение об ошибке переживает поиск и фильтры.
+const ownCard=(()=>{
+  const b=el('button','libcard own');b.type='button';b.title='Видео останется на вашем устройстве. Вместе с ним можно выбрать звук без голосов.';
+  b.innerHTML='<span class="plus"></span><span class="tags"><span class="t">Своё видео</span><span class="info">MP4 до 400&nbsp;МБ</span><span class="err" role="alert"></span></span>';
+  b.addEventListener('click',()=>{if(!busy&&!b.classList.contains('wait'))$('clipFile').click()});
+  return b;
+})();
+// Откроется ли файл: ошибка или пустая картинка (кодек не знаком браузеру) видны сразу. Если браузер молчит, решает экран ролика.
+function canShow(url){return new Promise(ok=>{const t=document.createElement('video');t.muted=true;t.playsInline=true;t.preload='metadata';
+  const end=r=>{clearTimeout(w);t.onloadedmetadata=t.onerror=null;t.removeAttribute('src');t.load();ok(r)},w=setTimeout(()=>end(true),8000);
+  t.onloadedmetadata=()=>end(t.videoWidth>0);t.onerror=()=>end(false);t.src=url})}
+async function openOwn(all){
+  const say=t=>{ownCard.querySelector('.err').textContent=t};
+  if(!all.length||busy||ownCard.classList.contains('wait'))return;say('');
+  const f=all.find(x=>x.type.startsWith('video/'))||all.find(x=>!x.type.startsWith('audio/')),bgFile=all.find(x=>x.type.startsWith('audio/'))||null;
+  const bg=()=>bgFile?{src:URL.createObjectURL(bgFile),blob:true}:null;
+  if(!f){ // только звук: это фон к своему ролику, который открывали последним
+    if(lastOpen&&lastOpen.file)openClip({...lastOpen,bgFile,bg:bg()});else say('Это только звук. Выберите вместе с ним видео.');return}
+  const src=URL.createObjectURL(f);ownCard.classList.add('wait');const ok=await canShow(src);ownCard.classList.remove('wait');
+  // Пока файл проверялся, игрок мог открыть другой ролик или уйти в комнату.
+  if(!ok||busy||!$('lib').offsetParent){URL.revokeObjectURL(src);if(!ok)say('«'+f.name+'» не открылся. Попробуйте MP4.');return}
+  openClip({src,blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile,bg:bg()});
+}
+// Кадрирование картинки под квадрат: [x, y, ширина, высота] в долях кадра, пятое число 1 ставит наклейки сверху, где лицо внизу.
+// Ключи те же, что у CUES (cueKey от id). Для нового ролика можно задать crop в settings.js, без него берётся середина.
+const CROPS={'15h3q7k':[0.438,0.0,0.562,1.0],'1rtr7oa':[0.02,0.0,0.8,1.0],'13wmdbt':[0.199,0.0,0.562,1.0,1],'12h1ls7':[0.119,0.0,0.562,1.0,1],'10fhmly':[0.079,0.0,0.562,1.0],'1wuxdl5':[0.191,0.128,0.419,0.744],'6dfrz8':[0.295,0.136,0.409,0.728],'xiaqwj':[0.145,0.0,0.75,1.0],'1aflrdm':[0.023,0.0,0.753,1.0],'1rh0lyi':[0.053,0.0,0.734,1.0],'dv1b5l':[0.107,0.0,0.747,1.0],'1l07g3e':[0.0,0.0,0.756,1.0],'122fxmr':[0.211,0.0,0.537,1.0],'a5jvqn':[0.56,0.125,0.42,0.747],'xfug86':[0.365,0.04,0.611,0.918],'fuhdny':[0.013,0.0,0.734,1.0],'1r5xnaj':[0.219,0.0,0.562,1.0],'1yf5cdu':[0.573,0.119,0.427,0.758,1],'1k5f2ot':[0.209,0.122,0.494,0.878],'10f4yfe':[0.059,0.0,0.562,1.0],'rvsuln':[0.438,0.0,0.562,1.0],'1cezlk8':[0.145,0.133,0.411,0.731],'1o6ukkx':[0.199,0.0,0.562,1.0,1],'1g54eu4':[0.147,0.0,0.666,1.0],'1o57ige':[0.259,0.0,0.562,1.0],'1gmp7mb':[0.241,0.0,0.419,1.0],'12rbdhy':[0.394,0.109,0.412,0.781],'13t65t2':[0.279,0.0,0.562,1.0],'1wr9811':[0.032,0.0,0.416,1.0],'tinv4r':[0.132,0.0,0.416,1.0],'1jv8cmg':[0.125,0.0,0.75,1.0],'ov13ix':[0.419,0.0,0.562,1.0],'1vhyxf7':[0.13,0.0,0.741,1.0],'gi5ej':[0.374,0.133,0.412,0.733],'ax3urm':[0.147,0.0,0.547,1.0],'b93xt6':[0.268,0.131,0.364,0.869],'pxt2dz':[0.079,0.0,0.562,1.0],'j7e3lf':[0.414,0.0,0.412,1.0],'b75u6u':[0.219,0.0,0.562,1.0],'508og1':[0.438,0.0,0.562,1.0],'13xbd5z':[0.34,0.0,0.559,1.0],'r65g7t':[0.169,0.0,0.562,1.0],'1bma11a':[0.005,0.0,0.809,1.0],'ylpwrv':[0.127,0.119,0.427,0.758,1],'14odw0b':[0.091,0.128,0.419,0.744],'kkpiz3':[0.067,0.133,0.459,0.613],'1c2lqyu':[0.139,0.0,0.562,1.0],'2svfh5':[0.0,0.0,0.75,1.0],'lap1sy':[0.172,0.131,0.416,0.739],'1ws37yk':[0.069,0.0,0.562,1.0],'jns0us':[0.311,0.128,0.417,0.742],'1ovr3nl':[0.119,0.0,0.562,1.0],'5msaiz':[0.398,0.257,0.203,0.485],'1vuof0d':[0.0,0.0,1.0,0.947],'1a8c49m':[0.0695,0.1655,0.341,0.6065],'tfxhnm':[0.231,0.0,0.537,1.0],'2cmaxh':[0.494,0.0,0.412,1.0],'1bb9grl':[0.33,0.0,0.659,1.0],'1dgzewm':[0.438,0.0,0.562,1.0],'qrlhuw':[0.271,0.128,0.419,0.744],'1tyloy':[0.131,0.0,0.419,1.0],'s53tt9':[0.219,0.0,0.562,1.0],'s894w9':[0.296,0.137,0.408,0.726,1],'15rcma0':[0.079,0.0,0.562,1.0],'48dvea':[0.393,0.133,0.414,0.736],'18p64yi':[0.399,0.0,0.562,1.0,1],'za2wgb':[0.361,0.0,0.419,1.0],'16ycyoi':[0.117,0.0,0.666,1.0],'83shc0':[0.258,0.0,0.544,1.0]};
 function renderLib(){
-  const box=$('lib');box.textContent='';
+  const box=$('lib');box.textContent='';box.append(ownCard); // всегда первая, при любом поиске и фильтре
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid;
   renderCats(all);
   const list=all.filter(c=>(!filt.cat||inCat(c,filt.cat))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
-  document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
-  if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
-  if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
+  $('mfind').hidden=!DUB.clips.length;$('qBtn').classList.toggle('on',!!q);
+  if(!DUB.clips.length){if(!WEB)box.append(el('div','empty','Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры.'));return}
+  if(!list.length){const e=el('div','empty','Ничего не нашлось. '),x=el('button','btn','Показать все');x.type='button';x.addEventListener('click',()=>{filt.cat='';findClose(true)});e.append(x);box.append(e);return}
   list.forEach((c,i)=>{
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
-    const shot=el('span','shot');if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
-    b.append(shot);if(catOf(c))b.append(el('span','kind',catOf(c)));
-    b.append(el('span','t',titleOf(c)));if(sceneOf(c))b.append(el('span','sc',sceneOf(c)));
-    if(c.role){const r=el('span','role','Вы озвучиваете: ');r.append(el('b',null,c.role));b.append(r);if(c.actor)b.append(el('span','meta',c.actor))}
-    if(c.director||c.year)b.append(el('span','meta',[c.director?'Режиссёр: '+c.director:'',c.year].filter(Boolean).join(' · ')));
-    b.append(el('span','meta',['реплик: '+(c.segs||[]).length,(n=>hard&&n?'пропусков: '+n:'')((c.segs||[]).filter(x=>x.gap).length)].filter(Boolean).join(' · ')));
-    if(srcOf(c))b.append(el('span','meta src',srcOf(c)));
+    const shot=el('span','shot'),cr=c.crop||CROPS[cueKey(c.id)],tags=el('span','tags');
+    if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
+    if(cr){const [x,y,w,h,up]=cr,at=(v,s)=>s<1?v/(1-s)*100+'%':'0';shot.style.backgroundSize=100/w+'% '+100/h+'%';shot.style.backgroundPosition=at(x,w)+' '+at(y,h);b.classList.toggle('up',!!up)}
+    b.append(shot);tags.append(el('span',titleOf(c).length>24?'t long':'t',titleOf(c)));
+    if(c.role)tags.append(el('span','role',c.role));
+    // Сцену подписываем, только если иначе две карточки не различить.
+    if(sceneOf(c)&&DUB.clips.some(o=>o!==c&&o.title===c.title&&o.role===c.role))tags.append(el('span','sc',sceneOf(c)));
+    b.append(tags);if(srcOf(c))b.append(el('span','src',srcOf(c)));
+    if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+c.role);
     b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:clipLabel(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
   });
@@ -1269,6 +1331,13 @@ $('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
+// Поиск: лупа раскрывается в строку. Пустая строка сворачивается сама; с текстом на телефоне остаётся лупа с красной точкой.
+function findOpen(on){$('find').classList.toggle('open',on);$('qBtn').setAttribute('aria-expanded',String(on))}
+function findClose(clear){if(clear){$('q').value='';filt.q='';renderLib()}findOpen(false);$('q').blur()}
+$('qBtn').addEventListener('click',()=>{findOpen(true);$('q').focus()});
+$('qClear').addEventListener('click',()=>findClose(true));
+$('q').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){findClose(true);$('qBtn').focus()}else if(e.key==='Enter')$('q').blur()});
+$('find').addEventListener('focusout',e=>{if(!$('find').contains(e.relatedTarget)&&(!$('q').value.trim()||matchMedia('(max-width:900px)').matches))setTimeout(()=>{if(!$('find').contains(document.activeElement))findOpen(false)},120)});
 // Порядок карточек по умолчанию: как в library.js (сначала самые известные), а ролики со свободной лицензией (license) всегда в самом конце.
 const freeLast=list=>list.sort((x,y)=>!!x.license-!!y.license);
 function sortLib(){const o=DUB.folders;DUB.clips.sort((x,y)=>o.indexOf(x.id)-o.indexOf(y.id));freeLast(DUB.clips)}
@@ -1277,11 +1346,14 @@ function sortLib(){const o=DUB.folders;DUB.clips.sort((x,y)=>o.indexOf(x.id)-o.i
   const done=()=>{if(--left<=0){sortLib();metaLoad();renderLib()}};
   DUB.folders.forEach(f=>{const sc=document.createElement('script');sc.src=BASE+f+'/settings.js';sc.onload=sc.onerror=done;document.head.append(sc)});
 })();
-$('clipFile').addEventListener('change',e=>{
-  const all=[...e.target.files],f=all.find(x=>x.type.startsWith('video/'))||all.find(x=>!x.type.startsWith('audio/')),bgf=all.find(x=>x.type.startsWith('audio/'));
-  if(!f){if(bgf&&clipURL)setBg(URL.createObjectURL(bgf),bgf.name,true);else $('loadNote').textContent='Выберите видеофайл с отрывком.';return}
-  openClip({src:URL.createObjectURL(f),blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile:bgf||null,bg:bgf?{src:URL.createObjectURL(bgf),name:bgf.name,blob:true}:null});
-});
+$('clipFile').addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';openOwn(all)});
+// Файлы можно бросить в любое место списка: подсвечивается карточка «Добавить своё».
+{
+  const can=e=>!busy&&$('lib').offsetParent&&[...e.dataTransfer.types].includes('Files'),over=on=>ownCard.classList.toggle('over',on);
+  addEventListener('dragover',e=>{if(!can(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';over(true)});
+  addEventListener('dragleave',e=>{if(!e.relatedTarget)over(false)});
+  addEventListener('drop',e=>{over(false);if(!can(e))return;e.preventDefault();openOwn([...e.dataTransfer.files])});
+}
 function monoOf(buf){const m=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/buf.numberOfChannels}return m}
 // Приметы голоса героя для оценки. У роликов картотеки они лежат в settings.js (voice); если их там нет,
 // считаем сами: из звука ролика вычитаем фон, и остаётся чистый голос. Без доступа к файлам (игра открыта с диска, папка не выбрана)
@@ -1308,7 +1380,7 @@ async function openClip(o){
   curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?fullTitle(o.entry):String(o.name).replace(/\.[^.]+$/,'')};
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
-  setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
+  setBg(o.bg&&o.bg.src,o.bg&&o.bg.blob);
   nameShow(o.name);$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
   face=faceOf(o.entry);
   $('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
