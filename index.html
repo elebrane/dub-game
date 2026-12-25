@@ -195,7 +195,6 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
 .cats button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--gold-soft);padding:9px 16px;cursor:pointer;font-weight:500}
 .cats button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--lacquer);font-weight:700}
 .pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
-.pick input[type=file]{max-width:100%}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
 .libcard{text-align:left;cursor:pointer;background:linear-gradient(180deg,#2a1f19,#1a1411);border:2px solid var(--gold);border-radius:14px;padding:0 0 14px;overflow:hidden;
   box-shadow:0 0 0 4px var(--lacquer),0 0 0 5px #7a5a22;display:flex;flex-direction:column;gap:6px;transition:transform .12s}
@@ -299,12 +298,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
   </div>
   <div class="lib" id="lib"></div>
   <!-- сюда сборка сайта вставляет промокод -->
-  <div class="pick">
-    <label for="clipFile" class="note" style="margin:0">Ролик не из картотеки:</label>
-    <input type="file" id="clipFile" accept="video/*,audio/*" multiple>
-    <span class="note" style="margin:0" id="loadNote">Ролик остаётся на вашем устройстве и никуда не отправляется.</span>
-  </div>
-  <p class="note" id="bgNote">У сцен из картотеки фон без голосов подключается сам. Для отдельного ролика выберите вместе с ним второй файл: звуковую дорожку без голоса. Без неё на месте реплик будет тишина.</p>
+  <input type="file" id="clipFile" accept="video/*,audio/*" multiple hidden>
   <footer class="legal">Видео принадлежат их авторам и правообладателям.</footer>
 </section>
 
@@ -769,6 +763,22 @@ body.inwork .mast{border-bottom:1px solid var(--line)}
 .libcard .sc{color:var(--muted)}
 .libcard .role{color:var(--cinnabar);font-weight:600}
 .libcard .role b{color:inherit}
+/* карточка «Добавить своё»: стоит среди роликов, на неё же можно перетащить файл */
+.libcard.own{border-style:dashed;border-color:rgba(244,234,219,.36)}
+.libcard.own .shot{display:grid;place-items:center;background:radial-gradient(circle closest-side,rgba(255,74,50,.3),transparent)}
+.libcard.own .plus{display:grid;place-items:center;height:56%;aspect-ratio:1;border-radius:50%;background:var(--cinnabar);color:#fff;transition:transform .45s var(--ease)}
+.libcard.own .plus svg{width:52%;height:52%}
+.libcard.own .t{margin-bottom:4px}
+.libcard.own .how{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:14px;line-height:1.35}
+.libcard.own .how svg{flex:none;width:18px;height:18px}
+.libcard.own .err{color:var(--cream);font-weight:600;border-left:3px solid var(--cinnabar);padding-left:10px;overflow-wrap:anywhere}
+.libcard.own .err:empty{display:none}
+.libcard.own:hover .plus{transform:rotate(90deg) scale(1.08)}
+.libcard.own.over{border-color:var(--cinnabar);background:var(--lacquer-3);transform:scale(1.03)}
+.libcard.own.over .plus{transform:scale(1.25)}
+.libcard.own.wait .plus{animation:ownwait 1s linear infinite}
+@keyframes ownwait{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.libcard.own .plus{transition:none}.libcard.own.wait .plus{animation:none;opacity:.5}}
 /* экран ролика */
 .stage{border:1px solid var(--line);border-radius:20px}
 .flag{border:1px solid var(--line);background:rgba(14,12,11,.8);color:var(--cream)}
@@ -1173,11 +1183,10 @@ function fxIn(ctx,dest){
 function dropTakes(){segs.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);s.url=null;s.score=null;s.renv=null;s.guess=null;s.au=null;s.pre=0;s.post=0;s.gain=1})}
 
 /* ---------- загрузка ---------- */
-function setBg(src,name,blob){
+function setBg(src,blob){
   if(bgURL&&bgBlob&&bgURL!==src)URL.revokeObjectURL(bgURL);
   bgURL=src||null;bgBlob=!!blob;bgStop();bgPcm=null;
-  if(src){$('bg').src=src;$('bgNote').textContent='Фон подключён'+(name?': '+name:'')+'. Во время записи и в готовом дубляже под вашим голосом будут звучать музыка и шумы.'}
-  else{$('bg').removeAttribute('src');$('bgNote').textContent='Фон не подключён: на месте реплик будет тишина. Чтобы подключить фон, выберите ролик и файл фона одновременно.'}
+  if(src)$('bg').src=src;else $('bg').removeAttribute('src');
 }
 /* Картотека: папка «контент» рядом с файлом игры. library.js перечисляет папки отрывков, в каждой лежит settings.js. */
 const BASE='контент/';
@@ -1231,15 +1240,43 @@ function creditTo(box,c){
   if(!l)return;
   box.append('Оригинал: ',link(c.original||c.title,c.site),(c.authors?' © '+c.authors:'')+', лицензия ',link(l.name,l.url),'. '+(c.changes?c.changes+' ':'')+'Готовый дубляж можно публиковать с этой подписью.');
 }
+// Карточка «Добавить своё»: одна на всё время, renderLib только ставит её на место, поэтому сообщение об ошибке переживает поиск и фильтры.
+const ownCard=(()=>{
+  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  const how=(d,t)=>'<span class="how">'+svg(d)+'<span>'+t+'</span></span>',b=el('button','libcard own');b.type='button';
+  b.innerHTML='<span class="shot"><span class="plus">'+svg('<path d="M12 4v16M4 12h16"/>')+'</span></span><span class="t">Добавить своё</span>'+
+    '<span class="err" role="alert"></span>'+
+    how('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>','Видео, лучше MP4 до 400&nbsp;МБ')+
+    how('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>','Вместе с ним можно выбрать музыку без голосов')+
+    how('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>','Останется на вашем устройстве');
+  b.addEventListener('click',()=>{if(!busy&&!b.classList.contains('wait'))$('clipFile').click()});
+  return b;
+})();
+// Откроется ли файл: ошибка или пустая картинка (кодек не знаком браузеру) видны сразу. Если браузер молчит, решает экран ролика.
+function canShow(url){return new Promise(ok=>{const t=document.createElement('video');t.muted=true;t.playsInline=true;t.preload='metadata';
+  const end=r=>{clearTimeout(w);t.onloadedmetadata=t.onerror=null;t.removeAttribute('src');t.load();ok(r)},w=setTimeout(()=>end(true),8000);
+  t.onloadedmetadata=()=>end(t.videoWidth>0);t.onerror=()=>end(false);t.src=url})}
+async function openOwn(all){
+  const say=t=>{ownCard.querySelector('.err').textContent=t};
+  if(!all.length||busy||ownCard.classList.contains('wait'))return;say('');
+  const f=all.find(x=>x.type.startsWith('video/'))||all.find(x=>!x.type.startsWith('audio/')),bgFile=all.find(x=>x.type.startsWith('audio/'))||null;
+  const bg=()=>bgFile?{src:URL.createObjectURL(bgFile),blob:true}:null;
+  if(!f){ // только звук: это фон к своему ролику, который открывали последним
+    if(lastOpen&&lastOpen.file)openClip({...lastOpen,bgFile,bg:bg()});else say('Это только звук. Выберите вместе с ним видео.');return}
+  const src=URL.createObjectURL(f);ownCard.classList.add('wait');const ok=await canShow(src);ownCard.classList.remove('wait');
+  // Пока файл проверялся, игрок мог открыть другой ролик или уйти в комнату.
+  if(!ok||busy||!$('lib').offsetParent){URL.revokeObjectURL(src);if(!ok)say('«'+f.name+'» не открылся. Попробуйте MP4.');return}
+  openClip({src,blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile,bg:bg()});
+}
 function renderLib(){
-  const box=$('lib');box.textContent='';
+  const box=$('lib');box.textContent='';box.append(ownCard); // всегда первая, при любом поиске и фильтре
   const q=filt.q.trim().toLowerCase();
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid;
   renderCats(all);
   const list=all.filter(c=>(!filt.cat||inCat(c,filt.cat))&&(!q||[c.title,c.scene,c.role,c.actor,c.director,c.year].join(' ').toLowerCase().includes(q)));
   document.querySelector('.filters').hidden=!DUB.clips.length&&!WEB;$('q').hidden=!DUB.clips.length;
-  if(!DUB.clips.length){box.append(el('div','empty',WEB?'В этой версии пока нет роликов. Можно озвучить свой: выберите видеофайл ниже, он останется на вашем устройстве.':'Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры. Здесь можно озвучить отдельный ролик.'));return}
+  if(!DUB.clips.length){if(!WEB)box.append(el('div','empty','Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры.'));return}
   if(!list.length){box.append(el('div','empty','Ничего не нашлось. Измените поиск или фильтры.'));return}
   list.forEach((c,i)=>{
     const dir=BASE+c.id+'/',b=el('button','libcard');b.type='button';if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
@@ -1271,11 +1308,14 @@ function sortLib(){const o=DUB.folders;DUB.clips.sort((x,y)=>o.indexOf(x.id)-o.i
   const done=()=>{if(--left<=0){sortLib();metaLoad();renderLib()}};
   DUB.folders.forEach(f=>{const sc=document.createElement('script');sc.src=BASE+f+'/settings.js';sc.onload=sc.onerror=done;document.head.append(sc)});
 })();
-$('clipFile').addEventListener('change',e=>{
-  const all=[...e.target.files],f=all.find(x=>x.type.startsWith('video/'))||all.find(x=>!x.type.startsWith('audio/')),bgf=all.find(x=>x.type.startsWith('audio/'));
-  if(!f){if(bgf&&clipURL)setBg(URL.createObjectURL(bgf),bgf.name,true);else $('loadNote').textContent='Выберите видеофайл с отрывком.';return}
-  openClip({src:URL.createObjectURL(f),blob:true,name:f.name,key:'dub:'+f.name+':'+f.size,file:f,bgFile:bgf||null,bg:bgf?{src:URL.createObjectURL(bgf),name:bgf.name,blob:true}:null});
-});
+$('clipFile').addEventListener('change',e=>{const all=[...e.target.files];e.target.value='';openOwn(all)});
+// Файлы можно бросить в любое место списка: подсвечивается карточка «Добавить своё».
+{
+  const can=e=>!busy&&$('lib').offsetParent&&[...e.dataTransfer.types].includes('Files'),over=on=>ownCard.classList.toggle('over',on);
+  addEventListener('dragover',e=>{if(!can(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';over(true)});
+  addEventListener('dragleave',e=>{if(!e.relatedTarget)over(false)});
+  addEventListener('drop',e=>{over(false);if(!can(e))return;e.preventDefault();openOwn([...e.dataTransfer.files])});
+}
 function monoOf(buf){const m=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/buf.numberOfChannels}return m}
 // Приметы голоса героя для оценки. У роликов картотеки они лежат в settings.js (voice); если их там нет,
 // считаем сами: из звука ролика вычитаем фон, и остаётся чистый голос. Без доступа к файлам (игра открыта с диска, папка не выбрана)
@@ -1302,7 +1342,7 @@ async function openClip(o){
   curClip={entry:o.entry||null,file:o.file||null,bgFile:o.bgFile||null,title:o.entry?fullTitle(o.entry):String(o.name).replace(/\.[^.]+$/,'')};
   lastOpen=o;if(clipURL&&clipBlob&&clipURL!==o.src)URL.revokeObjectURL(clipURL);
   clipURL=o.src;clipBlob=!!o.blob;clipKey=o.key;
-  setBg(o.bg&&o.bg.src,o.bg&&o.bg.name,o.bg&&o.bg.blob);
+  setBg(o.bg&&o.bg.src,o.bg&&o.bg.blob);
   nameShow(o.name);$('clipName').title=srcOf(o.entry);finCredit(o.entry);v.src=o.src;v.muted=false;env=null;lvl=null;hero=null;heroJob=null;segs=[];
   face=faceOf(o.entry);
   $('resetSegs').hidden=!(o.entry&&Array.isArray(o.entry.segs));
