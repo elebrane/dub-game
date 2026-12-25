@@ -281,7 +281,7 @@ body.inparty #setBtn,body.inparty #backMark,body.inparty #fin .total,body.inpart
 @media (max-width:620px){.duel{gap:8px}.duel>div{padding:14px 8px}}
 </style>
 <section class="panel" id="party" aria-live="polite">
-  <div class="head"><span id="partyTop"></span><button class="btn sm" id="partyExit" type="button">Закрыть комнату</button></div>
+  <div class="head"><span id="partyTop"></span><button class="btn sm ic" id="partyExit" type="button"></button></div>
   <div id="partyBody"></div>
 </section>
 <section class="panel" id="load">
@@ -550,6 +550,7 @@ label.row{flex-wrap:nowrap}label.row input{flex:none}
 <style>
 /* Экран работы: всё на одном экране без прокрутки. Слева ролик с кнопками внутри, справа панель шага. На телефоне панель уходит под ролик. */
 .btn.sm{padding:7px 14px;font-size:14px}
+.btn.ic{display:inline-grid;place-items:center;flex:none;width:58px;height:58px;padding:0;border-radius:50%}.btn.ic.sm{width:46px;height:46px}
 .xclose{position:absolute;right:10px;top:10px;width:38px;height:38px;font-size:22px;line-height:1}
 #topSet,#setBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(620px,94vw);max-height:88dvh;overflow:auto;margin:0;background:var(--lacquer-2);border:2px solid var(--gold);border-radius:14px;padding:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.68)}
 body.inwork{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
@@ -2645,6 +2646,11 @@ function setShow(on){ // вписанных здесь игроков приде
 const partyClips=()=>freeLast(DUB.clips.concat(party.own)).filter(c=>(c.segs||[]).length&&(!kids||c.adult===false));
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик:\u00a0'+c.segs.length].filter(Boolean).join(' · ');
+// Кнопки комнаты: значок вместо слова, само слово всплывает при наведении мышью и читается вслух.
+const icon=(d,o='')=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+o+'><path d="'+d+'"/></svg>';
+const PIC={close:icon('M6 6l12 12M18 6L6 18'),add:icon('M12 5v14M5 12h14'),next:icon('M4 12h15M13 5l7 7-7 7'),again:icon('M5 12a7 7 0 1 0 2-4.9M4.5 4v4.5H9'),play:icon('M8 5l12 7-12 7z',' style="fill:currentColor"'),
+  mix:icon('M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.7 0 2.9-1.2 3.9-2.7M13.4 9.6c1-1.5 2.3-2.6 4.1-2.6H21M18 4l3 3-3 3M18 14l3 3-3 3'),rec:'<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor"/><circle cx="12" cy="12" r="7.5" fill="var(--cinnabar)"/></svg>'};
+function picBtn(b,pic,say){b.classList.add('ic');b.innerHTML=PIC[pic];b.title=say;b.setAttribute('aria-label',say);return b}
 const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
@@ -2839,7 +2845,7 @@ function openTake(r,t,pan){
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
     box.append(el('h2',null,pName(R.who[t])),el('p','note',party.phase==='final'&&isBest(r,t)?'Лучший дубль':'Дубль '+(t+1)+' · «'+titleOf(c)+'»'));
-    const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';
+    const b=el('button','btn red',party.phase==='final'?'К итогам':last?(R.takes[0]&&R.takes[1]?'К голосованию':'Дальше'):'Следующий дубль');b.type='button';if(b.textContent==='Дальше'||b.textContent==='Следующий дубль')picBtn(b,'next',b.textContent);
     b.addEventListener('click',()=>{if(busy||exporting)return;goHome();if(party.phase==='final')partyDraw();else showNext()});box.append(b);
     ac();v.play().catch(()=>{});
   }
@@ -2896,7 +2902,7 @@ function partyDraw(){
       if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
     B.append(j,people(true));
     const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
-    const ab=el('button','btn','Добавить');ab.type='submit';add.append(inp,ab);
+    const ab=picBtn(el('button','btn sm'),'add','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
     const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;
     if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Этот компьютер только показывает'));B.append(w)}
@@ -2918,30 +2924,30 @@ function partyDraw(){
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
     for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,titleOf(x.clip)),el('b',null,x.who.map(pName).join(' и ')),el('span',null,sceneOf(x.clip)||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
-    const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),btn('Перемешать пары',makePairs));r.style.marginTop='18px';B.append(r);
+    const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),picBtn(btn('',makePairs),'mix','Перемешать пары'));r.style.marginTop='18px';B.append(r);
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
     B.append(el('h2',null,'Все записывают озвучку'),el('p','lead','Готово дублей: '+n+' из '+all.length+'.'));
     for(const p of actors()){
       const mine=all.filter(a=>a.id===p.id),d=mine.filter(a=>a.done).length,w=el('div','ptask');
       w.append(el('span',null,p.name),el('span','note',d===mine.length?'готово':(p.phone&&!p.conn?'нет связи · ':'')+(party.up[p.id]?'отправляет запись':'записано '+d+' из '+mine.length)));B.append(w);
-      if(!p.phone)for(const a of mine){const q=el('div','ptask');q.append(el('span','note','«'+a.x.clip.title+'»'+(a.x.clip.role?' · '+a.x.clip.role:'')),btn(a.done?'Переписать':'Записать',()=>openTake(a.r,a.t,'dub'),'sm'));B.append(q)}
+      if(!p.phone)for(const a of mine){const q=el('div','ptask');q.append(el('span','note','«'+a.x.clip.title+'»'+(a.x.clip.role?' · '+a.x.clip.role:'')),picBtn(btn('',()=>openTake(a.r,a.t,'dub'),'sm'),a.done?'again':'rec',a.done?'Переписать':'Записать'));B.append(q)}
     }
     const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow();faceRun()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
     const w=row(b,el('span','note','Если играете не рядом, перед показом включите трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='show'){
     B.append(el('h2',null,'Смотрим, что получилось'),el('p','lead','«'+titleOf(R.clip)+'». '+(R.takes[0]&&R.takes[1]?'Сначала '+pName(R.who[0])+', потом '+pName(R.who[1])+'.':'Озвучивает '+pName(R.who[party.t])+'.')));
-    B.append(row(btn('Включить',()=>openTake(party.r,party.t,'fin'),'red')));
+    B.append(row(picBtn(btn('',()=>openTake(party.r,party.t,'fin'),'red'),'play','Включить')));
   }else if(ph==='vote'){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length;
     B.append(el('h2',null,'Чей дубль лучше?'),el('p','lead','«'+titleOf(R.clip)+'». Проголосовали: '+done+' из '+vs.length+'.'));
     const d=el('div','duel');R.who.forEach((id,i)=>{const c=el('div');c.append(el('b',null,pName(id)),el('span','note','дубль '+(i+1)));d.append(c)});B.append(d);
     for(const p of vs.filter(q=>!q.phone&&!(q.id in R.votes))){const r=row(el('span',null,p.name+' голосует:'),...R.who.map((id,i)=>btn(pName(id),()=>setVote(p,party.r,i),'sm')));r.style.marginBottom='10px';B.append(r)}
-    B.append(row(btn(done?'Подвести итог':'Без голосования',endVote),btn('Посмотреть ещё раз',()=>{party.t=0;go('show');openTake(party.r,0,'fin')})));
+    B.append(row(btn(done?'Подвести итог':'Без голосования',endVote),picBtn(btn('',()=>{party.t=0;go('show');openTake(party.r,0,'fin')}),'again','Посмотреть ещё раз')));
   }else if(ph==='result'){
     const c=tally(R);B.append(el('h2',null,c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1])));
     const d=el('div','duel');R.who.forEach((id,i)=>{const x=el('div',c[i]>c[1-i]?'win':'');x.append(el('b',null,pName(id)),el('i',null,String(c[i])),el('span','note',plural(c[i],'голос','голоса','голосов')));d.append(x)});
-    B.append(d,row(btn(party.r<party.rounds.length-1?'Следующий ролик':'Итоги',nextRound,'red')));
+    B.append(d,row(party.r<party.rounds.length-1?picBtn(btn('',nextRound,'red'),'next','Следующий ролик'):btn('Итоги',nextRound,'red')));
   }else if(ph==='final'){
     const l=ranking(),o=el('ol','prank');B.append(el('h2',null,l[0].pts?l.filter(p=>p.pts===l[0].pts).length>1?'Победила дружба':'Победитель':'Игра окончена'));
     l.forEach(p=>{const i=el('li');i.append(el('span',null,p.name),el('span',null,p.pts+' '+plural(p.pts,'голос','голоса','голосов')));o.append(i)});B.append(o);
@@ -3224,7 +3230,7 @@ function albumDraw(){
   A.items.forEach((x,i)=>{
     const d=el('div','dub'+(x.best?' best':'')),n=el('div'),b=el('div','row'),name=el('b',null,x.who);if(x.best)name.append(el('i',null,'Лучший дубль'));
     n.append(name,el('span',null,['«'+titleOf(x.clip)+'»',voteText(x)].filter(Boolean).join(' · ')));
-    if(fin){const w=el('button','btn sm','Смотреть');w.type='button';w.id='dubSee'+i;w.addEventListener('click',()=>{if(!busy)openTake(x.r,x.t,'fin')});b.append(w)}
+    if(fin){const w=picBtn(el('button','btn sm'),'play','Смотреть');w.type='button';w.id='dubSee'+i;w.addEventListener('click',()=>{if(!busy)openTake(x.r,x.t,'fin')});b.append(w)}
     const s=el('button');s.type='button';s.id='dubGet'+i;dlFace(s,x.save?'wait':x.state==='err'?'err':x.saved?'ok':'',x.p,x.who+', «'+titleOf(x.clip)+'»');
     s.addEventListener('click',()=>{if(x.state==='ok'){saveFile(x.blob,x.name);x.saved=true;albumDraw();return}if(x.state==='err')x.state='';x.want=x.save=true;albumDraw();albumRun()});b.append(s);d.append(n,b);
     if(x.opus)d.append(el('p','note',OPUS.trim()));
@@ -3352,7 +3358,9 @@ function saveTake(R,i,k,lines,buf){
 $('partyBtn').addEventListener('click',partyOpen);
 $('soloBtn').addEventListener('click',()=>showStart(false));
 $('joinBtn').addEventListener('click',()=>{location.href=ROOM_URL});
-{let t=0;const b=$('partyExit');b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.textContent='Точно закрыть? Записи пропадут';t=setTimeout(()=>{t=0;b.textContent='Закрыть комнату'},3500);return}clearTimeout(t);t=0;b.textContent='Закрыть комнату';partyClose()})}
+// Во время игры крестик сначала переспрашивает словами: записи после закрытия не вернуть.
+{let t=0;const b=$('partyExit'),face=()=>{t=0;picBtn(b,'close','Закрыть комнату')};face();
+b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.classList.remove('ic');b.textContent=b.title='Закрыть? Записи пропадут';b.setAttribute('aria-label',b.title);t=setTimeout(face,3500);return}clearTimeout(t);face();partyClose()})}
 </script>
 <script>
 /* ---------- студия: запись дубля внутри страницы игрока (room.html) ----------
