@@ -331,8 +331,6 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .pshow{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}.pshow input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
 .padd{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .padd input{background:var(--lacquer);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--cream);min-width:0;flex:1;max-width:340px}
-.prow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
-.prow b{font-weight:600}.prow span{color:var(--muted)}
 .duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
 .duel>div{border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center;background:var(--lacquer)}
 .duel .win{border-color:var(--cinnabar)}
@@ -353,6 +351,23 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 #partyFin{text-align:center;margin-bottom:16px}#partyFin h2{overflow-wrap:anywhere}
 @media (max-width:720px){.pjoin{grid-template-columns:1fr}}
 @media (max-width:620px){.duel{gap:8px}.duel>div{padding:14px 8px}}
+/* Кто с кем: игроки друг против друга, под ними их ролики по порядку. Одинаково в index.html и room.html. */
+.vsall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}
+.vs{min-width:0;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--lacquer)}
+.vs.trio{grid-column:1/-1}
+.vs .heads{display:flex;justify-content:center;align-items:center;gap:clamp(4px,3%,24px)}
+.vs .heads div{flex:0 1 190px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.vs .zc{width:min(100%,150px);height:auto;aspect-ratio:15/14;translate:8.3% 0} /* справа на холсте место для облачка, голову возвращаем в середину */
+.vs .heads b{max-width:100%;font-family:var(--display);font-weight:400;font-size:clamp(17px,2vw,24px);line-height:1.15;overflow-wrap:anywhere}
+.vs .heads i{flex:none;font-style:normal;font-family:var(--display);font-size:clamp(24px,3.4vw,42px);line-height:1;color:var(--cinnabar);transform:rotate(-6deg)}
+.vs ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.vs.trio ol.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vs li{display:flex;flex-direction:column;gap:8px;min-width:0;text-align:center;overflow-wrap:anywhere}
+.vs .lib{display:block;margin:0}.vs .libcard{display:flex;width:100%;opacity:1;cursor:default;pointer-events:none}
+.vs .no{position:absolute;left:10px;top:10px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:20px;line-height:1}
+@media (max-width:720px){.vs{padding:14px 10px}.vs ol{gap:10px}}
+@media (max-width:560px){.vs.trio ol.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vsgo{position:sticky;bottom:0;z-index:2;margin-top:6px;padding:12px 0;background:var(--lacquer-2)}
 </style>
 <section class="panel" id="party" aria-live="polite">
   <div class="head"><span id="partyTop"></span><button class="btn sm ic" id="partyExit" type="button"></button></div>
@@ -1398,6 +1413,12 @@ function peekPlay(b,c,dir,cr){
 }
 // Что написано на карточке. Этот же набор хозяин комнаты отправляет игрокам: t название, r роль, s сцена, n реплик, d длина, cr кадрирование, o подпись об авторах.
 function cardOf(c){const sec=clipSec(c);return{t:titleOf(c),r:c.role||'',s:sceneOf(c),n:c.segs.length,d:sec?fmt(sec):'',cr:c.crop||CROPS[cueKey(c.id)],o:srcOf(c)}}
+// Картинка карточки: из картотеки с кадрированием или кадр своего видео.
+function cardPic(c,shot,cr){
+  if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(BASE+c.id+'/'+c.thumb)+'")';
+  else if(c.file)picOf(c,true).wait.then(r=>{if(r)shot.style.backgroundImage='url("'+r.url+'")'});
+  if(cr){const [x,y,w,h]=cr,at=(v,s)=>s<1?v/(1-s)*100+'%':'0';shot.style.backgroundSize=100/w+'% '+100/h+'%';shot.style.backgroundPosition=at(x,w)+' '+at(y,h)}
+}
 // Сама карточка, без картинки. Одинаковая в index.html и room.html, стили .libcard тоже.
 function cardFace(c){
   const b=el('button','libcard'),shot=el('span','shot'),tags=el('span','tags'),names=el('span','names'),foot=el('span','foot'),meta=el('span','meta');b.type='button';
@@ -1435,9 +1456,7 @@ function renderLib(){
   if(!list.length){if(P&&!all.length){libMarks();return}const e=el('div','empty','Ничего не нашлось. '),x=el('button','btn','Показать все');x.type='button';x.addEventListener('click',()=>{filt.cat='';qReset()});e.append(x);box.append(e);libMarks();return}
   list.forEach((c,i)=>{
     const dir=BASE+c.id+'/',f=cardOf(c),cr=f.cr,b=cardFace(f),shot=b.querySelector('.shot');b.dataset.id=c.id;if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
-    if(c.thumb)shot.style.backgroundImage='url("'+encodeURI(dir+c.thumb)+'")';
-    else if(c.file)picOf(c,true).wait.then(r=>{if(r)shot.style.backgroundImage='url("'+r.url+'")'});
-    if(cr){const [x,y,w,h]=cr,at=(v,s)=>s<1?v/(1-s)*100+'%':'0';shot.style.backgroundSize=100/w+'% '+100/h+'%';shot.style.backgroundPosition=at(x,w)+' '+at(y,h)}
+    cardPic(c,shot,cr);
     const play=()=>peekPlay(b,c,dir,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
     b.addEventListener('click',()=>{if(busy||performance.now()-peek.upAt<500)return;const p=picker();if(p){peekStop();setPick(p,c.id);return}
       openClip({src:dir+c.video,name:fullTitle(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
@@ -2979,7 +2998,8 @@ function viewFor(p){
   else if(ph==='pick'){
     o.kind='pick';o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
     o.clips=partyClips().map(c=>({id:c.id,...cardOf(c),i:clipInfo(c),q:[c.title,c.scene,c.find,c.role,c.actor,c.director,c.year].filter(Boolean).join(' '),k:CATS.filter(([v])=>inCat(c,v)).map(([v])=>v),p:hasPic(c)?1:0,x:actors().some(q=>q!==p&&q.clip===c.id)}));
-  }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')}))}
+  }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')})); // list: для страницы игрока, которая ещё не знает vs
+    const g=pairGroups().find(x=>x.ps.includes(p));if(g)o.vs={ps:[p,...g.ps.filter(q=>q!==p)].map(q=>({n:q.name,a:q.zoo})),clips:mine.map(r=>({id:r.clip.id,...cardOf(r.clip),w:g.ps.length>2?r.who.map(pName).join(' и '):''}))}}
   else if(ph==='record'){
     o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[sceneOf(x.clip),x.clip.role].filter(Boolean).join(' · '),done:!!x.takes[t]}]:[]));
     const left=o.tasks.some(x=>!x.done);o.head=left?'Ваша озвучка':'Всё записано!';o.text=left?'Наденьте наушники. На созвоне выключите микрофон, а если сидите рядом, записывайтесь по очереди.':'Ждём остальных, потом все вместе смотрим, что получилось.';
@@ -3009,10 +3029,12 @@ function setVote(p,r,i){
 }
 function go(phase){if(phase!=='pick')cueStop();party.phase=phase;partyDraw();window.scrollTo(0,0)}
 function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.redo=false;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();go('pick')}
-// Игроки встают в случайный круг, и каждый берёт вторым ролик соседа: у всех ровно две озвучки, а свой ролик дважды не достанется никому.
+// Игроки случайно делятся на пары, и двое озвучивают оба своих ролика: у всех ровно две озвучки, своя и чужая. При нечётном числе последние трое играют по кругу.
+// Ролики одной пары идут подряд, поэтому порядок на экране это и порядок показа. g: номер пары.
 function makePairs(){
-  const c=shuffle(actors()),clips=partyClips();
-  party.rounds=shuffle(c.map((p,i)=>({clip:clips.find(q=>q.id===p.clip),by:p.id,who:shuffle([p.id,c[(i+1)%c.length].id]),takes:[null,null],votes:{}})));
+  const c=shuffle(actors()),clips=partyClips(),groups=[];
+  while(c.length)groups.push(c.splice(0,c.length===3?3:2));
+  party.rounds=shuffle(groups).flatMap((l,g)=>shuffle(l.map((p,i)=>({g,clip:clips.find(q=>q.id===p.clip),by:p.id,who:shuffle([p.id,l[(i+1)%l.length].id]),takes:[null,null],votes:{}}))));
   party.r=0;party.t=0;go('pairs');
 }
 function freshSegs(c){
@@ -3065,6 +3087,15 @@ function partyClose(){
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 
 /* общий экран */
+// Кто с кем. ps: игроки {n имя, a животное}, list: ролики по порядку озвучки {b карточка, w чей это дубль, если игроков трое}. Одинаковая в index.html и room.html.
+function vsBox(ps,list){
+  const box=el('section','vs'+(ps.length>2?' trio':'')),h=el('div','heads'),l=el('ol',list.length>2?'n3':'');
+  ps.forEach((p,i)=>{if(i)h.append(el('i',null,'VS'));const d=el('div');d.append(zooEl(p.a,0,''),el('b',null,p.n));d.firstChild.setAttribute('aria-hidden','true');h.append(d)});
+  list.forEach((x,i)=>{const li=el('li'),w=el('div','lib');x.b.disabled=true;x.b.append(el('span','no',String(i+1)));w.append(x.b);li.append(w);if(x.w)li.append(el('span',null,x.w));l.append(li)});
+  box.append(h,l);return box;
+}
+// Пары по порядку показа: в каждой её игроки и их ролики.
+function pairGroups(){const l=[];for(const x of party.rounds)(l[x.g]=l[x.g]||[]).push(x);return l.map(rs=>({ps:[...new Set(rs.flatMap(x=>x.who))].map(pById).filter(Boolean),rs}))}
 // Список под экраном комнаты: перерисовываем, только если сменились игрок или сами ролики, иначе обновляем отметки и отрывок под мышкой не обрывается.
 function pickDraw(){
   const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);
@@ -3107,8 +3138,9 @@ function partyDraw(){
     B.append(r);const p=picker();if(p){const w=el('p','lead','Выбирает '+p.name);w.id='partyWho';w.style.cssText='margin:18px 0 0;scroll-margin-top:16px';B.append(w)}
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
-    for(const x of party.rounds){const d=el('div','prow');d.append(el('b',null,titleOf(x.clip)),el('b',null,x.who.map(pName).join(' и ')),el('span',null,sceneOf(x.clip)||x.clip.role||''),el('span',null,'выбор: '+pName(x.by)));B.append(d)}
-    const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),picBtn(btn('',makePairs),'mix','Перемешать пары'));r.style.marginTop='18px';B.append(r);
+    const all=el('div','vsall');B.append(all);
+    for(const {ps,rs} of pairGroups())all.append(vsBox(ps.map(p=>({n:p.name,a:p.zoo})),rs.map(x=>{const f=cardOf(x.clip),b=cardFace(f);cardPic(x.clip,b.querySelector('.shot'),f.cr);return{b,w:ps.length>2?x.who.map(pName).join(' и '):''}})));
+    const r=row(btn('Начать озвучку',()=>{partyCam=true;go('record')},'red'),picBtn(btn('',makePairs),'mix','Перемешать пары'));r.classList.add('vsgo');B.append(r);
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
     B.append(el('h2',null,'Все записывают озвучку'),el('p','lead','Готово дублей: '+n+' из '+all.length+'.'));
@@ -3491,7 +3523,7 @@ async function picMake(c,sq){
   }finally{if(t){t.removeAttribute('src');t.load()}else if(src)src.close()}
 }
 async function givePic(p,m){
-  const id=String(m.id||''),c=party.phase==='pick'&&!p.aud&&partyClips().find(q=>q.id===id);if(!c)return;
+  const id=String(m.id||''),c=!p.aud&&(party.phase==='pick'?partyClips():party.phase==='pairs'?party.rounds.filter(r=>r.who.includes(p.id)).map(r=>r.clip):[]).find(q=>q.id===id);if(!c)return;
   const r=hasPic(c)?await picOf(c,!!m.sq).wait:null;send(p,{t:'pic',id,data:r?r.data:null});
 }
 // Короткая копия фразы для карточки на телефоне. Нет копии: карточка там просто не оживает, целый ролик ради двух секунд не шлём.
