@@ -107,12 +107,11 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 #find:not([hidden]){width:100%;margin:0 auto 22px;transition:width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1),padding .28s cubic-bezier(.3,.8,.3,1)}
 #find>svg,#find button{transition:width .28s,opacity .2s}
 #find:has(+#fBox:not([hidden])){margin-bottom:12px}
-#find.small:not([hidden]){width:84px;height:36px;margin-bottom:38px;padding:0 0 0 31px;cursor:pointer}
-#find.small:has(#fBtn.on):not([hidden]){width:104px}
+#find.small:not([hidden]){width:44px;height:44px;margin-bottom:30px;padding:0 0 0 11px;cursor:pointer}
 #find.small.has:not([hidden]){width:min(230px,70%);padding:0 14px 0 14px}
-#find.small #fBtn.on{width:36px;height:36px}#find.small #fBtn.on svg{display:none}#find.small #fBtn.on::after{top:12px;right:12px}
+#find.small #fBtn.on{position:absolute;right:0;top:0;width:11px;height:11px;pointer-events:none}#find.small #fBtn.on svg{display:none}#find.small #fBtn.on::after{top:0;right:0}
 #find.small :is(#qClear,#fBtn:not(.on)){width:0;opacity:0;pointer-events:none;overflow:hidden}
-#find.small input{pointer-events:none;padding:0 0 0 8px;text-overflow:ellipsis}
+#find.small input{pointer-events:none;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{flex:none;padding:0}
 @media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
 #fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
 #fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
