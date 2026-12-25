@@ -1316,7 +1316,8 @@ function peekPlay(b,c,src,cr){
   const end=()=>{clearInterval(tick);peek.stop=null;e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;b.classList.remove('live');
     e.volume=0;e.pause();tick=setTimeout(()=>{if(e.parentNode===b&&!peek.stop){e.removeAttribute('src');e.load();e.remove()}},260)}; // картинка гаснет, потом убираем
   peek.stop=end;Object.assign(e.style,{left:pc(-x/w),top:pc(-y/h),width:pc(1/w),height:pc(1/h)});
-  e.muted=false;e.volume=0;b.prepend(e);
+  e.muted=false;e.volume=0;b.querySelector('.shot').after(e); // поверх картинки, под наклейками
+ 
   e.onerror=e.onended=end;e.onloadedmetadata=()=>{e.currentTime=a};
   e.onseeked=()=>{e.onseeked=null;if(peek.amp){ac();peek.amp.gain.value=g}
     const go=()=>{if(peek.stop!==end)return;b.classList.add('live');
