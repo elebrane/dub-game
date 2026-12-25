@@ -174,7 +174,7 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
     <div class="opt"><label title="Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край"><input type="checkbox" id="camOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4"/></svg><b>Снимать меня</b></label>
       <p class="note" id="camNote" hidden></p></div>
     <div class="opt" id="stickRow" hidden><label title="Герой говорит вашим лицом с камеры"><input type="checkbox" id="stickOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5c5 1.6 11 1.6 16 0v7.5c0 5-3.5 8.5-8 9.5-4.5-1-8-4.5-8-9.5z"/><path d="M7.8 10.2c.9-.9 2.1-.9 3 0M13.2 10.2c.9-.9 2.1-.9 3 0M8.5 14.5c2 2.2 5 2.2 7 0"/></svg><b>Моё лицо на герое</b></label></div>
-    <div class="opt"><label title="Текст реплики на экране, слова подсвечиваются по ходу фразы"><input type="checkbox" id="karaOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg><b>Караоке</b></label></div>
+    <div class="opt"><label title="Слова на экране, подсвечиваются по ходу фразы"><input type="checkbox" id="karaOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M6.5 15.5h6M16.5 15.5h1M6.5 11.5h1M11.5 11.5h6"/></svg><b>Текст реплик</b></label></div>
     <div class="opt"><label title="Часть слов в реплике заполняете по памяти"><input type="checkbox" id="hardOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h18M3 12h3.5M17.5 12h3.5M3 18.5h18M10.5 12h.01M13.5 12h.01"/></svg><b>Пропуски слов</b></label></div>
     <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.5 20.5L19.5 3.5" stroke="var(--lacquer-2)" stroke-width="6"/><path d="M4.5 20.5L19.5 3.5"/></svg><b>Без 18+</b></label>
       <p class="note" id="kidsNote" hidden></p></div>
@@ -414,7 +414,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
   </div>
   <p class="note" id="markNote">Перемотайте ролик к началу фразы и добавьте реплику, либо доверьте поиск игре.</p>
   <details class="more" id="moreMark">
-    <summary>Список реплик, текст для караоке и автопоиск</summary>
+    <summary>Список реплик, их текст и автопоиск</summary>
     <div class="row" style="margin-top:10px">
       <button class="btn sm" id="auto" type="button">Найти реплики автоматически</button>
       <button class="btn sm" id="resetSegs" type="button" hidden>Вернуть разметку из картотеки</button>
@@ -1358,7 +1358,7 @@ function renderSegs(){
     p.addEventListener('click',()=>{if(!busy)guard(()=>playRange(s.a,s.b,false))});
     const x=el('button',null,'×');x.type='button';x.setAttribute('aria-label','Удалить реплику '+(i+1));
     x.addEventListener('click',()=>{if(s.url)URL.revokeObjectURL(s.url);segs.splice(i,1);touch();renderSegs()});
-    const tx=el('input','txt');tx.type='text';tx.id='seg-t-'+i;tx.value=s.text||'';tx.placeholder='Текст реплики для караоке'+(s.gap?' (спрятанное слово возьмите в [скобки])':'');
+    const tx=el('input','txt');tx.type='text';tx.id='seg-t-'+i;tx.value=s.text||'';tx.placeholder='Текст реплики'+(s.gap?' (спрятанное слово возьмите в [скобки])':'');
     tx.setAttribute('aria-label','Текст реплики '+(i+1));tx.addEventListener('change',()=>{if(tx.value.trim()===(s.text||''))return;applyText(s,tx.value);dropTake(s);touch();renderSegs()});
     row.append(p,x,tx);box.append(row);
   });
