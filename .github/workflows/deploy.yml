@@ -48,6 +48,8 @@ jobs:
           for u in '' games.js dublyash/ dublyash/room/ dublyash/room.html dublyash/content/library.js; do check 200 "$u"; done
           check 200 dublyash/KTKB; check 404 dublyash/QWQW; check 302 dublyash/index.html
           for u in list.json proverka.mp4 proverka.txt .htaccess; do check 403 "dublyash/friends/$u"; done
+          to=$(curl -s -I -m 15 -o /dev/null -w '%{redirect_url}' "$s://partyv.ru/dublyash/index.html?zvuk" || true); echo "index.html -> $to"
+          case "$to" in 'https://partyv.ru/dublyash/?zvuk') ;; '') echo "::warning::Не удалось проверить переадресацию с index.html";; *) bad=1; echo "::error::index.html ведёт не туда";; esac
           exit $bad
       - name: Почему не вышло
         if: failure()
