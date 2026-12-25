@@ -1430,10 +1430,14 @@ function shrinkOnScroll(pinned,set){
     if(!d)return;run=d*run>0?run+d:d;if(run>12)set(true);else if(run<-12)set(false);
   },{passive:true});
 }
-const findSmall=on=>{const f=$('find');on=on&&!f.contains(document.activeElement)&&$('fBox').hidden;f.classList.toggle('has',!!$('q').value.trim());f.classList.toggle('small',on)};
+// Мышка на строке раскрывает её, ушла — строка снова такая, какой её оставила прокрутка (findWant).
+let findWant=false,findOver=false;
+const findSmall=on=>{const f=$('find');findWant=on;on=on&&!findOver&&!f.contains(document.activeElement)&&$('fBox').hidden;f.classList.toggle('has',!!$('q').value.trim());f.classList.toggle('small',on)};
 shrinkOnScroll(()=>{const f=$('find');return f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1},findSmall);
 $('find').addEventListener('focusin',()=>findSmall(false));
-$('find').addEventListener('click',e=>{if($('find').classList.contains('small')){findSmall(false);if(!e.target.closest('button'))$('q').focus({preventScroll:true})}});
+$('find').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){findOver=true;findSmall(findWant)}});
+$('find').addEventListener('pointerleave',()=>{findOver=false;findSmall(findWant)});
+$('find').addEventListener('click',e=>{findSmall(false);if(!e.target.closest('button'))$('q').focus({preventScroll:true})}); // и нажатие на лупу
 $('lib').addEventListener('touchmove',()=>{if(document.activeElement===$('q'))$('q').blur()},{passive:true}); // начали листать результаты: убираем клавиатуру
 // Список сменился, пока строка поиска закреплена: показываем его с начала, а не с того места, куда долистали.
 function libTop(){const f=$('fBox').hidden?$('find'):$('fBox'),d=$('lib').getBoundingClientRect().top-f.getBoundingClientRect().bottom-16;if(d<0)window.scrollBy(0,d)}
