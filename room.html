@@ -41,6 +41,7 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px calc(2
 h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8.4vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}
 p{margin:0}.mut{color:var(--muted)}
 input{width:100%;font:inherit;font-size:20px;color:var(--cream);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+input.q{padding-left:50px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a99c8d' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20.5 20.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:17px 50%;background-size:22px}
 #code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center;text-transform:uppercase}#code::placeholder{font-family:"Golos Text",system-ui,sans-serif;font-size:20px;letter-spacing:0;text-transform:none;color:var(--muted)}
 label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -597,7 +598,7 @@ function draw(){
   if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}main.append(u)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
-    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
+    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.className='q';s.setAttribute('aria-label','Поиск');s.value=query;
     const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
     s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
     const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
