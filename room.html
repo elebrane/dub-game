@@ -42,6 +42,10 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8.4vw,42px);l
 p{margin:0}.mut{color:var(--muted)}
 input{width:100%;font:inherit;font-size:20px;color:var(--cream);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 input.q{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:5;box-shadow:0 0 18px 14px var(--bg);padding-left:50px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a99c8d' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20.5 20.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:17px 50%;background-size:22px}
+input.q{height:58px;margin:0 auto;-webkit-appearance:none;appearance:none;transition:width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1),border-radius .28s}
+input.q.small{width:84px;height:40px;margin-bottom:18px;padding:0 10px 0 30px;border-radius:20px;background-position:31px 50%;font-size:16px;cursor:pointer}
+input.q.small.has{width:min(230px,70%);padding-left:42px;background-position:13px 50%;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){input.q{transition:none}}
 #code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center;text-transform:uppercase}#code::placeholder{font-family:"Golos Text",system-ui,sans-serif;font-size:20px;letter-spacing:0;text-transform:none;color:var(--muted)}
 label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -161,6 +165,23 @@ function searchRank(q,card,lines){
   const w=q.split(' ').map(x=>x.length<3?' '+x+' ':' '+(x.length<5?x:x.slice(0,x.length<7?-1:-2)));
   return lines.some(l=>w.every(x=>(' '+l+' ').includes(x)))?3:0;
 }
+// Как строка адреса на iPhone: листают вниз — строка поиска сжимается, вверх — раскрывается. Пока в неё пишут или открыты фильтры, она целая.
+// pinned() — закреплена ли строка сейчас, set(small) — как показать. Одинаковая в index.html и room.html.
+function shrinkOnScroll(pinned,set){
+  let y=scrollY,run=0;
+  addEventListener('scroll',()=>{
+    const max=document.documentElement.scrollHeight-innerHeight,now=Math.max(0,Math.min(max,scrollY)),d=now-y;y=now; // отскок у края страницы на iPhone не считается
+    if(!pinned()){run=0;set(false);return}
+    if(!d)return;run=d*run>0?run+d:d;if(run>12)set(true);else if(run<-12)set(false);
+  },{passive:true});
+}
+// Поле создаётся заново при каждом обновлении списка, поэтому сжато ли оно, помним здесь.
+let small=false;
+const qEl=()=>main.querySelector('input.q');
+function qSmall(on){const s=qEl();if(!s)return;small=on&&document.activeElement!==s;s.classList.toggle('has',!!s.value.trim());s.classList.toggle('small',small)}
+shrinkOnScroll(()=>{const s=qEl();return s&&!s.hidden&&s.getBoundingClientRect().top<=parseFloat(getComputedStyle(s).top)+1},qSmall);
+document.addEventListener('touchmove',e=>{const s=qEl();if(s&&document.activeElement===s&&e.target.closest('.cards'))s.blur()},{passive:true}); // начали листать: убираем клавиатуру
+
 // Реплики для поиска хозяин присылает один раз, отдельно от списка: список приходит заново после каждого чужого выбора.
 let lines={},linesAt=0;
 function askLines(){if(joined&&view&&view.kind==='pick'&&view.clips.some(c=>!lines[c.id])&&Date.now()-linesAt>6000){linesAt=Date.now();say({t:'lines'})}}
@@ -613,7 +634,7 @@ function draw(){
   if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}main.append(u)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
-    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.className='q';s.setAttribute('aria-label','Поиск');s.value=query;
+    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.className='q'+(small?' small':'')+(query.trim()?' has':'');s.addEventListener('focus',()=>qSmall(false));s.setAttribute('aria-label','Поиск');s.value=query;
     const fill=()=>{l.textContent='';const w=searchKey(query);o.clips.map(c=>[c,searchRank(w,searchKey(c.t+' '+c.s+' '+c.i+' '+(c.f||'')),lines[c.id]||[])]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
     s.addEventListener('input',()=>{query=s.value;fill();const d=l.getBoundingClientRect().top-s.getBoundingClientRect().bottom-14;if(d<0)scrollBy(0,d)});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
     const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));

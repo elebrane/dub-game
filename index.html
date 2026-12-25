@@ -103,6 +103,17 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 #find,#fBox{position:sticky;top:var(--pin);z-index:5;--veil:0 0 18px 14px var(--lacquer)}
 #find:not([hidden]){box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
 #find:focus-within{box-shadow:inset 0 0 0 1px var(--cream),var(--veil)}
+/* Сжатая строка: высота и отступ под ней в сумме прежние, поэтому карточки не прыгают. Отступ 22px тот же, что у .lib: соседние отступы схлопываются. */
+#find:not([hidden]){width:100%;margin:0 auto 22px;transition:width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1),padding .28s cubic-bezier(.3,.8,.3,1)}
+#find>svg,#find button{transition:width .28s,opacity .2s}
+#find:has(+#fBox:not([hidden])){margin-bottom:12px}
+#find.small:not([hidden]){width:84px;height:36px;margin-bottom:38px;padding:0 0 0 31px;cursor:pointer}
+#find.small:has(#fBtn.on):not([hidden]){width:104px}
+#find.small.has:not([hidden]){width:min(230px,70%);padding:0 14px 0 14px}
+#find.small #fBtn.on{width:36px;height:36px}#find.small #fBtn.on svg{display:none}#find.small #fBtn.on::after{top:12px;right:12px}
+#find.small :is(#qClear,#fBtn:not(.on)){width:0;opacity:0;pointer-events:none;overflow:hidden}
+#find.small input{pointer-events:none;padding:0 0 0 8px;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
 #fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
 #fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
 .lib .empty .btn{margin-left:10px}
@@ -1409,6 +1420,21 @@ function renderLib(){
   });
   renderLib.seen=1;
 }
+// Как строка адреса на iPhone: листают вниз — строка поиска сжимается, вверх — раскрывается. Пока в неё пишут или открыты фильтры, она целая.
+// pinned() — закреплена ли строка сейчас, set(small) — как показать. Одинаковая в index.html и room.html.
+function shrinkOnScroll(pinned,set){
+  let y=scrollY,run=0;
+  addEventListener('scroll',()=>{
+    const max=document.documentElement.scrollHeight-innerHeight,now=Math.max(0,Math.min(max,scrollY)),d=now-y;y=now; // отскок у края страницы на iPhone не считается
+    if(!pinned()){run=0;set(false);return}
+    if(!d)return;run=d*run>0?run+d:d;if(run>12)set(true);else if(run<-12)set(false);
+  },{passive:true});
+}
+const findSmall=on=>{const f=$('find');on=on&&!f.contains(document.activeElement)&&$('fBox').hidden;f.classList.toggle('has',!!$('q').value.trim());f.classList.toggle('small',on)};
+shrinkOnScroll(()=>{const f=$('find');return f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1},findSmall);
+$('find').addEventListener('focusin',()=>findSmall(false));
+$('find').addEventListener('click',e=>{if($('find').classList.contains('small')){findSmall(false);if(!e.target.closest('button'))$('q').focus({preventScroll:true})}});
+$('lib').addEventListener('touchmove',()=>{if(document.activeElement===$('q'))$('q').blur()},{passive:true}); // начали листать результаты: убираем клавиатуру
 // Список сменился, пока строка поиска закреплена: показываем его с начала, а не с того места, куда долистали.
 function libTop(){const f=$('fBox').hidden?$('find'):$('fBox'),d=$('lib').getBoundingClientRect().top-f.getBoundingClientRect().bottom-16;if(d<0)window.scrollBy(0,d)}
 $('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib();libTop()});
