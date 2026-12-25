@@ -98,6 +98,12 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 .find button:not([hidden]){position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--cream);cursor:pointer}
 .find button[aria-expanded=true]{background:var(--line)}
 .find input:placeholder-shown+#qClear{display:none}
+/* При прокрутке строка поиска и открытые под ней фильтры остаются наверху. Тень цвета фона видна только над карточками: они уходят под неё плавно. */
+#load{--pin:max(10px,env(safe-area-inset-top))}
+#find,#fBox{position:sticky;top:var(--pin);z-index:5;--veil:0 0 18px 14px var(--lacquer)}
+#find:not([hidden]){box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
+#find:focus-within{box-shadow:inset 0 0 0 1px var(--cream),var(--veil)}
+#fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
 #fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
 .lib .empty .btn{margin-left:10px}
 @media (max-width:720px){
@@ -1403,15 +1409,17 @@ function renderLib(){
   });
   renderLib.seen=1;
 }
-$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib()});
+// Список сменился, пока строка поиска закреплена: показываем его с начала, а не с того места, куда долистали.
+function libTop(){const f=$('fBox').hidden?$('find'):$('fBox'),d=$('lib').getBoundingClientRect().top-f.getBoundingClientRect().bottom-16;if(d<0)window.scrollBy(0,d)}
+$('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;renderLib();libTop()});
 $('kidsOn').checked=kids;
 $('kidsOn').addEventListener('change',e=>{kids=e.target.checked;try{localStorage.setItem('dub:kids',kids?'1':'0')}catch(err){}renderLib();renderResume();partyKids()});
 $('hardOn').checked=hard;
 $('hardOn').addEventListener('change',e=>{hard=e.target.checked;try{localStorage.setItem('dub:hard',hard?'1':'0')}catch(err){}renderLib();if(!busy&&!$('dub').hidden)renderDub()});
 $('topSetBtn').addEventListener('click',()=>{if(busy)return;const b=$('topSet');b.hidden=!b.hidden;$('topSetBtn').setAttribute('aria-expanded',String(!b.hidden))});
 $('fBtn').addEventListener('click',()=>{const b=$('fBox');b.hidden=!b.hidden;$('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
-$('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib()});
-function qReset(){$('q').value='';filt.q='';renderLib()}
+$('q').addEventListener('input',e=>{filt.q=e.target.value;renderLib();libTop()});
+function qReset(){$('q').value='';filt.q='';renderLib();libTop()}
 $('qClear').addEventListener('click',()=>{qReset();$('q').focus()});
 $('q').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')qReset();else if(e.key==='Enter')$('q').blur()});
 // Порядок карточек по умолчанию: как в library.js (сначала самые известные), а ролики со свободной лицензией (license) всегда в самом конце.
