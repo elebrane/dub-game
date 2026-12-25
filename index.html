@@ -2630,7 +2630,7 @@ $('again').addEventListener('click',()=>{dropTakes();cur=0;panel('dub');renderDu
    (если компания не рядом, он включает трансляцию). Кто играет за компьютером хозяина, записывает здесь же.
    Состояние живёт только здесь. Телефоны соединяются с этой страницей напрямую (WebRTC), сервер PeerJS лишь помогает им найти друг друга.
    Ролики уходят со страницы только тем двоим, кто их озвучивает. */
-const ROOM_URL='https://partyv.ru/dublyash/room.html',MINP=3,MAXP=10;
+const ROOM_URL='https://partyv.ru/dublyash/room/',MINP=3,MAXP=10;
 const party={on:false,phase:'',code:'',players:[],rounds:[],r:0,t:0,peer:null,net:'',pickFor:null,q:'',best:null,openedAt:0,copied:0,up:{},own:[],album:null,show:false,benched:[]};
 const pById=id=>party.players.find(p=>p.id===id),pName=id=>(pById(id)||{name:'?'}).name;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

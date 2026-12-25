@@ -9,12 +9,17 @@ for(const f of ['index.html','games.js'])fs.copyFileSync(path.join(here,f),path.
 fs.cpSync(path.join(here,'shots'),path.join(out,'shots'),{recursive:true});
 const swap=(s,a,b,n)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(`«${a}»: найдено ${k}, ожидалось ${n}`);return s.replaceAll(a,()=>b)};
 let g=fs.readFileSync(path.join(repo,'index.html'),'utf8'),r=fs.readFileSync(path.join(repo,'room.html'),'utf8');
-g=swap(g,"ROOM_URL='https://partyv.ru/dublyash/room.html'","ROOM_URL=new URL('room.html',location.href).href",1);
+g=swap(g,"ROOM_URL='https://partyv.ru/dublyash/room/'","ROOM_URL=new URL('room/',location.href).href",1);
 g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
 g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
-r=swap(r,'src="контент/_сеть/','src="content/_net/',1);
+// Страница игрока лежит в room/index.html, чтобы в ссылке не было «.html»: пути к соседним файлам идут на уровень выше.
+r=swap(r,'src="контент/_сеть/','src="../content/_net/',1);
+r=swap(r,'href="icon-','href="../icon-',2);
+r=swap(r,"frame.src='index.html#studio'","frame.src='../index.html#studio'",1);
+r=swap(r,"back.href='index.html'","back.href='../'",1);
+if(/['"](index\.html|icon-|контент\/|content\/)/.test(r))throw new Error('В room/ остался путь без ../');
 // Картотека для друзей: лежит в friends/, сервер отдаёт её только с верным кодом (см. friends.htaccess).
 const F=f=>fs.readFileSync(path.join(here,f),'utf8');
 g=swap(g,"const dir=BASE+c.id+'/'","const dir=dirOf(c)",1);
@@ -29,7 +34,16 @@ g=swap(g,'  <!-- сюда сборка сайта вставляет промо�
 if(/BASE\+c\.id/.test(g))throw new Error('Остался путь мимо dirOf');
 if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый адрес');
 for(const f of ['icon-32.png','icon-180.png'])fs.copyFileSync(path.join(repo,f),path.join(game,f));
-fs.writeFileSync(path.join(game,'index.html'),g);fs.writeFileSync(path.join(game,'room.html'),r);
+fs.writeFileSync(path.join(game,'index.html'),g);
+fs.mkdirSync(path.join(game,'room'));fs.writeFileSync(path.join(game,'room','index.html'),r);
+// Прежний адрес из старых ссылок и QR-кодов: переводит на новый, код комнаты после # сохраняется. Превью в мессенджерах остаётся.
+const og=r.match(/<meta (?:property="og:|name="twitter:)[^>]*>/g).join('\n');
+fs.writeFileSync(path.join(game,'room.html'),`<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Дубляшь! Комната</title>
+${og}
+<script>location.replace('room/'+location.search+location.hash)</script>
+</head><body><a href="room/">Войти в комнату</a></body></html>
+`);
 // Картотека для друзей живёт только на хостинге: обычная сборка папку friends/ не создаёт, поэтому обновление не трогает ни ролики, ни промокоды.
 // Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.
 if(process.env.DUB_CODES){
