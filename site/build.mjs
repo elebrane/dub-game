@@ -28,7 +28,7 @@ const F=f=>fs.readFileSync(path.join(here,f),'utf8');
 g=swap(g,"const dir=BASE+c.id+'/'","const dir=dirOf(c)",1);
 g=swap(g,"dir=BASE+c.id+'/',key=takeKey","dir=dirOf(c),key=takeKey",1);
 g=swap(g,"fetch(BASE+c.id+'/'+n)","fetch(dirOf(c)+n)",2);
-g=swap(g,"encodeURI(BASE+c.id+'/'+c.thumb)","encodeURI(dirOf(c)+c.thumb)",1);
+g=swap(g,"encodeURI(BASE+c.id+'/'+c.thumb)","encodeURI(dirOf(c)+c.thumb)",2);
 g=swap(g,"encodeURI(BASE+c.id+'/'+c.video)","encodeURI(dirOf(c)+c.video)",1);
 g=swap(g,"(function loadLib(){",F('promo.js').trimEnd()+"\n(function loadLib(){",1);
 g=swap(g,"metaLoad();renderLib()}};","metaLoad();renderLib();promoStart()}};",1);
