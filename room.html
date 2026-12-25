@@ -41,11 +41,6 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px calc(2
 h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,8.4vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}
 p{margin:0}.mut{color:var(--muted)}
 input{width:100%;font:inherit;font-size:20px;color:var(--cream);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-input.q{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:5;box-shadow:0 0 18px 14px var(--bg);padding-left:50px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a99c8d' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20.5 20.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:17px 50%;background-size:22px}
-input.q{height:58px;margin:0 auto;-webkit-appearance:none;appearance:none;transition:width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1),border-radius .28s}
-input.q.small{width:44px;height:44px;margin-bottom:14px;padding:0;border-radius:22px;background-position:50% 50%;caret-color:transparent;font-size:16px;cursor:pointer}
-input.q.small.has{width:min(230px,70%);padding:0 10px 0 42px;background-position:13px 50%;text-overflow:ellipsis}
-@media (prefers-reduced-motion:reduce){input.q{transition:none}}
 #code{font-family:var(--display);font-size:34px;letter-spacing:.14em;text-align:center;text-transform:uppercase}#code::placeholder{font-family:"Golos Text",system-ui,sans-serif;font-size:20px;letter-spacing:0;text-transform:none;color:var(--muted)}
 label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -55,9 +50,100 @@ form{display:flex;flex-direction:column;gap:14px}
 .opt{width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .opt small{display:block;color:var(--muted);font-size:14px}
 .opt[aria-pressed=true]{border-color:var(--red)}.opt:disabled{opacity:.4}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards>p{grid-column:1/-1}
-.card{display:flex;flex-direction:column;padding:0 0 10px;overflow:hidden;font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}.card>span,.card>small{padding:0 10px}.card>span{padding-top:9px}.card>small{font-size:13px;font-weight:400;margin-top:3px}
-.pic{display:block;flex:none;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+:root{--lacquer:var(--bg);--lacquer-2:var(--bg2);--lacquer-3:#241e1b;--cinnabar:var(--red);--ease:cubic-bezier(.22,1,.36,1)}
+/* Выбор ролика: поиск, фильтры и карточки те же, что в одиночной игре. Стили до «конец карточек» взяты из index.html, менять в обоих файлах. */
+.picking{overflow-anchor:none}.picking main{max-width:1120px}#pickHead{position:relative;z-index:6;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+@media (max-width:720px){.picking main{padding-inline:12px}#pickHead .big{align-self:stretch}}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;margin-top:22px}
+.libcard{position:relative;display:flex;flex-direction:column;text-align:left;cursor:pointer;overflow:hidden;border-radius:20px;color:var(--cream);transition:transform .45s var(--ease),background .2s}
+.libcard:hover{transform:translateY(-8px) scale(1.015)}
+.libcard:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.fbox{margin-top:12px;padding:14px;border:1px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--cream);padding:9px 16px;font-weight:500;transition:background .2s,transform .35s var(--ease)}
+.cats button:hover{background:var(--lacquer-3);transform:scale(1.04)}
+.cats button[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--lacquer);font-weight:700}
+.empty{grid-column:1/-1;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.empty .btn{border:1px solid var(--line);border-radius:999px;background:none;color:var(--cream);padding:10px 18px;font-weight:600}
+@media (max-width:720px){.lib{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.libcard{border-radius:14px}}
+.find:not([hidden]){display:flex;align-items:center;height:52px;padding:0 4px 0 18px;border-radius:999px;background:var(--lacquer-2);box-shadow:inset 0 0 0 1px var(--line)}
+.find:focus-within{box-shadow:inset 0 0 0 1px var(--cream)}
+.find>svg{flex:none;color:var(--muted)}
+.find input{flex:1;width:0;min-width:0;height:100%;padding:0 12px;border:0;background:none;color:var(--cream);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
+.find input::-webkit-search-cancel-button{display:none}
+.find input::placeholder{color:var(--muted)}
+.find button:not([hidden]){position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--cream);cursor:pointer}
+.find button[aria-expanded=true]{background:var(--line)}
+.find input:placeholder-shown+#qClear{display:none}
+/* При прокрутке строка поиска и открытые под ней фильтры остаются наверху. Тень цвета фона видна только над карточками: они уходят под неё плавно. */
+#pick{--pin:max(10px,env(safe-area-inset-top))}
+#find,#fBox{position:sticky;top:var(--pin);z-index:5;--veil:0 0 18px 14px var(--lacquer)}
+#find:not([hidden]){box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
+#find:focus-within{box-shadow:inset 0 0 0 1px var(--cream),var(--veil)}
+/* Сжатая строка: высота и отступ под ней в сумме прежние, поэтому карточки не прыгают. Отступ 22px тот же, что у .lib: соседние отступы схлопываются. */
+#find:not([hidden]){width:100%;margin:0 auto 22px;transition:width .28s cubic-bezier(.3,.8,.3,1),height .28s cubic-bezier(.3,.8,.3,1),margin-bottom .28s cubic-bezier(.3,.8,.3,1),padding .28s cubic-bezier(.3,.8,.3,1)}
+#find>svg,#find button{transition:width .28s,opacity .2s}
+#find:has(+#fBox:not([hidden])){margin-bottom:12px}
+#find.small:not([hidden]){width:44px;height:44px;margin-bottom:30px;padding:0 0 0 11px;cursor:pointer}
+#find.small.has:not([hidden]){width:min(230px,70%);padding:0 14px 0 14px}
+#find.small #fBtn.on{position:absolute;right:0;top:0;width:11px;height:11px;pointer-events:none}#find.small #fBtn.on svg{display:none}#find.small #fBtn.on::after{top:0;right:0}
+#find.small :is(#qClear,#fBtn:not(.on)){width:0;opacity:0;pointer-events:none;overflow:hidden}
+#find.small:focus-within{box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
+#find.small input{pointer-events:none;caret-color:transparent;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{position:absolute;left:0;top:0;width:44px;padding:0;opacity:0}
+@media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
+#fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
+#fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
+.lib .empty .btn{margin-left:10px}
+/* Карточка ролика: кадр на весь квадрат, внизу подписи. Кадрирование в таблице CROPS или в поле crop.
+   Главное название, под ним красная роль; сцена и метка в нижней строке приглушены, поэтому подписи на всех карточках стоят на одном месте. */
+.lib .libcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
+.libcard .shot{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat}
+.libcard .shot.up{bottom:var(--up);top:calc(0px - var(--up));-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)} /* лицо внизу кадра: кадр поднят */
+.lib .libcard:not(.own)::after{content:"";position:absolute;inset:52% 0 0;z-index:-1;pointer-events:none;background:linear-gradient(transparent,rgba(14,12,11,.42) 50%,rgba(14,12,11,.78) 80%);transition:opacity .3s}
+.lib .libcard.live::after{opacity:0}
+.libcard .tags{width:100%;padding:0 12px 12px}
+.libcard .names{display:flex;flex-direction:column;align-items:flex-start;transform:rotate(-2.5deg);transform-origin:80px 100%}
+.libcard .peek{position:absolute;z-index:-1;max-width:none;object-fit:cover;pointer-events:none;background:none;border:0;border-radius:0;opacity:0;transition:opacity .2s}
+.libcard.live .peek{opacity:1}
+.libcard .tags{transition:translate .5s var(--ease)}
+.libcard.live .tags{translate:0 130%}
+.libcard .tags span{border-radius:3px;max-width:100%;overflow-wrap:anywhere}
+.libcard .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:22px;margin-top:8px}
+.libcard .meta{flex:none;margin-left:auto;display:flex;color:rgba(244,234,219,.8);font-weight:500;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
+.libcard .meta .num{position:relative;z-index:1;min-width:9px;padding:4px 7px;border-radius:5px;background:#4b433c;color:var(--cream);text-align:center}
+.libcard .meta .num::after{content:"";position:absolute;left:5px;top:100%;margin-top:-1px;width:6px;height:5px;background:inherit;clip-path:polygon(0 0,100% 0,0 100%)}
+.libcard .meta .len{margin-left:-6px;padding:4px 7px 4px 13px;border-radius:5px;background:#1f1b18} /* заходит под облачко, чтобы у его скруглений не было просвета */
+.libcard .t{position:relative;z-index:1;background:var(--cream);color:var(--lacquer);font-family:var(--display);font-size:19px;line-height:1.12;padding:6px 11px 8px}
+.libcard .role{background:var(--cinnabar);color:#fff;font-weight:600;font-size:15px;line-height:1.3;padding:5px 10px;margin:-1px 0 0 10px}
+.libcard .sc{min-width:0;margin-bottom:1px;color:rgba(244,234,219,.9);text-shadow:0 1px 3px rgba(14,12,11,.8);font-size:14px;line-height:1.25;text-wrap:balance}
+.libcard .src{position:absolute;inset:0 0 auto;padding:8px 12px;font-size:11px;line-height:1.35;color:var(--cream);background:rgba(14,12,11,.72)}
+.lib .libcard.own{background:var(--cinnabar)}
+.lib .libcard.own:hover{background:#f03d26}
+/* В комнате: ролик, который уже взяли, и свой выбор */
+.libcard .mark{position:absolute;left:10px;top:10px;padding:5px 10px;border-radius:999px;background:var(--cream);color:var(--lacquer);font-weight:600;font-size:13px;line-height:1.3}
+.libcard .mark svg{display:block}
+.lib .libcard[aria-pressed=true]{box-shadow:0 0 0 4px var(--cinnabar)}
+.libcard[aria-pressed=true] .mark{padding:6px;background:var(--cinnabar);color:#fff}
+.own .plus{position:absolute;z-index:-1;width:92cqw;height:92cqw;left:60%;top:34%;translate:-50% -50%;transform:rotate(-14deg);color:var(--cream);transition:transform .6s var(--ease);background:linear-gradient(currentColor,currentColor) center/100% 24% no-repeat,linear-gradient(currentColor,currentColor) center/24% 100% no-repeat}
+.own:hover .plus{transform:rotate(76deg)}
+.own .tags{padding-bottom:42px}
+.own .t{background:var(--lacquer);color:var(--cream)}
+.own .info{background:var(--cream);color:var(--lacquer);font-weight:600;font-size:14px;line-height:1.3;padding:4px 10px;margin:-1px 0 0 -4px}
+.own .err{background:var(--lacquer);color:var(--cream);font-weight:600;font-size:14px;line-height:1.3;padding:6px 10px;margin-top:4px}
+.own .err:empty{display:none}
+.lib .libcard.own.over{transform:scale(1.03);box-shadow:0 0 0 4px var(--cream)}
+.own.over .plus{transform:rotate(-14deg) scale(1.15)}
+.own.wait .plus{animation:ownwait 1.2s linear infinite}
+@keyframes ownwait{to{transform:rotate(346deg)}}
+@media (max-width:720px){
+  .libcard .meta{font-size:11.5px}.libcard .meta .num{padding:3px 5px}.libcard .meta .len{padding:3px 5px 3px 11px}.libcard .foot{gap:5px;min-height:18px;margin-top:6px;padding-left:2px}
+  .libcard .tags{padding:0 7px 8px}.own .tags{padding-bottom:32px}
+  .libcard .t{font-size:14px;padding:4px 8px 6px}.libcard .t.long{font-size:12px}
+  .libcard .role{font-size:12px;padding:4px 8px;margin-left:5px}
+  .libcard .sc{font-size:12px;line-height:1.2}.own .info,.own .err{font-size:12px;padding:3px 8px}
+}
+@media (prefers-reduced-motion:reduce){.own .plus,.libcard .tags{transition:none}.own.wait .plus{animation:none;opacity:.5}}
+/* конец карточек */
 .vote .opt{font-family:var(--display);font-size:26px;padding:30px 18px;text-align:center;overflow-wrap:anywhere}
 .vote,.list{display:flex;flex-direction:column;gap:10px}
 .turn main{justify-content:center;text-align:center}.turn{background:var(--red)}.turn .mut,.turn header span{color:#fff}
@@ -101,7 +187,7 @@ function pageFull(b,doc){
   b.hidden=false;draw();
 }
 pageFull($('pageFull'),document);
-let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,query='',buzz='',found=false,micAt=0,micStream=null;
+let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,buzz='',found=false,micAt=0,micStream=null;
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Сами коды в списке CODES в index.html, здесь набор букв шире.
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
 const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
@@ -175,40 +261,149 @@ function shrinkOnScroll(pinned,set){
     if(!d)return;run=d*run>0?run+d:d;if(run>12)set(true);else if(run<-12)set(false);
   },{passive:true});
 }
-// Поле создаётся заново при каждом обновлении списка, поэтому сжато ли оно, помним здесь.
-// Мышка раскрывает строку на время, потом она такая, какой её оставила прокрутка (qWant), а пустая сжимается. qLeft — мышка ушла, и курсор в поле больше не держит его открытым.
-let small=false,qWant=false,qLeft=false;
-const qEl=()=>main.querySelector('input.q');
-const qPinned=()=>{const s=qEl();return !!s&&!s.hidden&&s.getBoundingClientRect().top<=parseFloat(getComputedStyle(s).top)+1};
-function qSmall(on){const s=qEl();if(!s)return;qWant=on;small=on&&(qLeft||document.activeElement!==s)&&!s.matches('.over');s.classList.toggle('has',!!s.value.trim());s.classList.toggle('small',small)}
-const qRest=()=>{const s=qEl();if(s)qSmall(qPinned()&&(qWant||!s.value.trim()))};
-shrinkOnScroll(qPinned,qSmall);
-document.addEventListener('wheel',e=>{if(e.target.closest('.cards'))qLeft=true},{passive:true});
-document.addEventListener('touchmove',e=>{const s=qEl();if(s&&document.activeElement===s&&e.target.closest('.cards'))s.blur()},{passive:true}); // начали листать: убираем клавиатуру
-
 // Реплики для поиска хозяин присылает один раз, отдельно от списка: список приходит заново после каждого чужого выбора.
 let lines={},linesAt=0;
 function askLines(){if(joined&&view&&view.kind==='pick'&&view.clips.some(c=>!lines[c.id])&&Date.now()-linesAt>6000){linesAt=Date.now();say({t:'lines'})}}
 setInterval(askLines,700);
 
-/* картинки роликов присылает хозяин: сначала те, что сейчас на экране, потом остальные. Один и тот же img живёт на все обновления списка, поэтому картинки не мигают. */
+/* картинки роликов присылает хозяин: сначала те, что сейчас на экране, потом остальные. Они уже кадрированы под квадрат карточки. */
 const pics={};
-function picEl(id){
-  const x=pics[id]=pics[id]||{at:0,done:false,img:null};if(x.done&&!x.img.src)return null;
-  if(!x.img){x.img=el('img','pic');x.img.alt='';x.img.style.visibility='hidden'}return x.img;
-}
+function picShow(id,shot){const x=pics[id]=pics[id]||{at:0,done:false,url:''};x.shot=shot;if(x.url)shot.style.backgroundImage='url("'+x.url+'")'}
 function onPic(m){
   const x=pics[m.id];if(!x||x.done)return;x.done=true;
-  if(m.data){x.img.onload=()=>{x.img.style.visibility=''};x.img.onerror=()=>{x.img.removeAttribute('src');x.img.remove()};x.img.src=URL.createObjectURL(new Blob([m.data],{type:'image/jpeg'}))}else x.img.remove();
+  if(m.data){x.url=URL.createObjectURL(new Blob([m.data],{type:'image/jpeg'}));picShow(m.id,x.shot)}
   askPics();
 }
 function askPics(){
   if(!joined||!view||view.kind!=='pick'||!conn||!conn.open)return;
-  const now=Date.now(),l=Object.keys(pics).filter(k=>!pics[k].done&&pics[k].img&&pics[k].img.isConnected);let busy=l.filter(k=>now-pics[k].at<6000).length;if(busy>=6)return;
-  const far=k=>{const r=pics[k].img.getBoundingClientRect();return r.bottom<-200||r.top>innerHeight+400?1:0};
-  for(const [k] of l.filter(k=>now-pics[k].at>=6000).map(k=>[k,far(k)]).sort((a,b)=>a[1]-b[1])){if(busy++>=6)break;pics[k].at=now;say({t:'pic',id:k})}
+  const now=Date.now(),l=Object.keys(pics).filter(k=>!pics[k].done&&pics[k].shot.isConnected);let busy=l.filter(k=>now-pics[k].at<6000).length;if(busy>=6)return;
+  const far=k=>{const r=pics[k].shot.getBoundingClientRect();return r.bottom<-200||r.top>innerHeight+400?1:0};
+  for(const [k] of l.filter(k=>now-pics[k].at>=6000).map(k=>[k,far(k)]).sort((a,b)=>a[1]-b[1])){if(busy++>=6)break;pics[k].at=now;say({t:'pic',id:k,sq:1})}
 }
 setInterval(askPics,700); // связь пропадала: просим недостающее снова
+
+/* выбор ролика: поиск, фильтры и карточки как в одиночной игре. Блок живёт всё время, при обновлениях от хозяина меняются только отметки,
+   поэтому прокрутка, набранный текст и отрывок под пальцем не сбиваются. */
+const CATS=[['Мем','Мемы'],['Советское','Советское'],['Русское','Русское'],['Зарубежное','Зарубежное'],['Мультфильм','Мультфильмы']];
+const filt={q:'',cat:''},cards=new Map(),pickBox=el('div'),pickHead=el('div');pickBox.id='pick';pickHead.id='pickHead';
+pickBox.innerHTML=`  <div class="find" id="find" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg><input type="search" id="q" placeholder=" " aria-label="Поиск" enterkeyhint="search" autocomplete="off"><button id="qClear" type="button" aria-label="Сбросить поиск" title="Сбросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="fBtn" type="button" aria-label="Фильтры" title="Фильтры" aria-expanded="false" aria-controls="fBox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></div>
+  <div class="fbox" id="fBox" hidden>
+    <div class="cats" id="fCat" role="group" aria-label="Какие ролики показать"></div>
+  </div>
+  <div class="lib" id="lib"></div><input type="file" id="ownFile" accept="video/*" hidden>`;
+// Элементы блока ищем в нём самом: пока идёт не выбор, его нет на странице.
+const pk=id=>pickBox.querySelector('#'+id);
+// Сама карточка, без картинки. Одинаковая в index.html и room.html, стили .libcard тоже.
+function cardFace(c){
+  const b=el('button','libcard'),shot=el('span','shot'),tags=el('span','tags'),names=el('span','names'),foot=el('span','foot'),meta=el('span','meta');b.type='button';
+  if(c.cr&&c.cr[4]){shot.classList.add('up');shot.style.setProperty('--up',c.cr[4]*100+'%')}
+  names.append(el('span',c.t.length>24?'t long':'t',c.t));if(c.r)names.append(el('span','role',c.r));
+  if(c.s)foot.append(el('span','sc',c.s));
+  if(c.n){meta.append(el('span','num',c.n));if(c.d)meta.append(el('span','len',c.d));foot.append(meta)}
+  tags.append(names,foot);b.append(shot,tags);if(c.o)b.append(el('span','src',c.o));
+  b.setAttribute('aria-label',c.t+(c.s?', '+c.s:'')+(c.r?'. Вы озвучиваете: '+c.r:'')+(c.d?' · '+c.d:'')+(c.n?' · реплик:\u00a0'+c.n:''));
+  return b;
+}
+// Отметка на карточке в комнате: ролик занят другим или выбран этим игроком. Одинаковая в index.html и room.html.
+function cardMark(b,taken,mine){
+  const old=b.querySelector('.mark'),k=mine?'mine':taken?'taken':'';if((b.dataset.mark||'')===k)return;b.dataset.mark=k;if(old)old.remove();
+  b.disabled=!!taken&&!mine;b.setAttribute('aria-pressed',String(!!mine));if(!k)return;
+  const m=el('span','mark',mine?'':'Занят');if(mine)m.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';b.append(m);
+}
+const ownCard=el('button','libcard own');ownCard.type='button';ownCard.id='own';
+ownCard.innerHTML='<span class="plus"></span><span class="tags names"><span class="t">Своё видео</span><span class="info"></span><span class="err" id="ownErr" role="alert"></span></span>';
+ownCard.addEventListener('click',()=>{if(!ownCard.classList.contains('wait'))pk('ownFile').click()});
+pk('ownFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendOwn(f)});
+function cardFor(c){
+  let b=cards.get(c.id);if(b)return b;b=cardFace(c);cards.set(c.id,b);b.dataset.id=c.id;if(c.p)picShow(c.id,b.querySelector('.shot'));
+  const play=()=>peekPlay(b,c);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play,()=>cueGet(c.id));
+  b.addEventListener('click',()=>{if(performance.now()-peek.upAt<500)return;say({t:'pick',clip:c.id})});return b;
+}
+function pickCats(all){
+  const box=pk('fCat'),has=CATS.filter(([v])=>all.some(c=>(c.k||[]).includes(v)));if(!has.some(([v])=>v===filt.cat))filt.cat='';
+  const want=[['','Все'],...has];if([...box.children].map(b=>b.dataset.v).join()!==want.map(([v])=>v).join()){box.textContent='';for(const [v,t] of want){const b=el('button',null,t);b.type='button';b.dataset.v=v;box.append(b)}}
+  for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.v===filt.cat));
+  const f=pk('fBtn'),ft='Фильтры'+(filt.cat?': '+CATS.find(([v])=>v===filt.cat)[1]:'');f.title=ft;f.setAttribute('aria-label',ft);f.classList.toggle('on',!!filt.cat);
+  const few=has.every(([v])=>all.every(c=>(c.k||[]).includes(v)));f.hidden=few;if(few){pk('fBox').hidden=true;f.setAttribute('aria-expanded','false')}
+}
+function pickList(){
+  const all=view.clips,w=searchKey(filt.q),lib=pk('lib');pickCats(all);pk('find').hidden=all.length<4;
+  const list=all.filter(c=>!filt.cat||c.k.includes(filt.cat)).map(c=>[c,searchRank(w,searchKey(c.q||[c.t,c.s,c.i,c.f].join(' ')),lines[c.id]||[])]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const want=[ownCard,...list.map(cardFor)];list.forEach((c,i)=>cardMark(want[i+1],c.x,c.id===view.mine));
+  if(!list.length&&all.length){const e=el('div','empty','Ничего не нашлось. '),x=el('button','btn','Показать все');x.type='button';x.addEventListener('click',()=>{filt.cat='';qReset()});e.append(x);want.push(e)}
+  if(want.length!==lib.children.length||want.some((b,i)=>b!==lib.children[i])){peekStop();lib.replaceChildren(...want)}
+  askPics();
+}
+
+/* отрывок на карточке: мышь задержалась или палец держит её. Короткую копию фразы присылает хозяин, она остаётся в памяти страницы. */
+const peek={el:null,ctx:null,amp:null,stop:null,wait:0,warm:0,touch:null,held:false,upAt:-1e9},cueGot={};
+function peekStop(){clearTimeout(peek.wait);clearTimeout(peek.warm);if(peek.stop)peek.stop()}
+function cueGet(id){
+  const old=cueGot[id];if(old&&(old.done||Date.now()-old.at<8000))return old.job;
+  const x=cueGot[id]={at:Date.now(),done:false};x.job=new Promise(ok=>{x.ok=ok;setTimeout(()=>ok(null),8000)});say({t:'cue',id});return x.job;
+}
+function onCue(m){const x=cueGot[m.id];if(!x||x.done)return;x.done=true;const r=m.data?{url:URL.createObjectURL(new Blob([m.data],{type:'video/mp4'})),g:+m.g||1,len:+m.len||2}:null;x.job=Promise.resolve(r);x.ok(r)}
+function peekEl(){
+  if(peek.el)return peek.el;const e=peek.el=el('video','peek');e.playsInline=true;e.disablePictureInPicture=true;e.preload='auto';e.setAttribute('aria-hidden','true');
+  const C=window.AudioContext||window.webkitAudioContext;if(C&&/^https?:$/.test(location.protocol)){const c=peek.ctx=new C();peek.amp=c.createGain();c.createMediaElementSource(e).connect(peek.amp);peek.amp.connect(c.destination)}
+  return e;
+}
+// Удержание для Safari не считается нажатием, и звук он не даст. Поэтому проигрыватель заранее будит обычное нажатие, например «Войти».
+document.addEventListener('click',()=>{
+  if(!navigator.maxTouchPoints||peek.el||!joined)return;const e=peekEl();if(peek.ctx)peek.ctx.resume();
+  e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
+});
+// Палец: держит 0,35 с на месте, играет отрывок; сдвинулся раньше, это прокрутка; отпустил после отрывка, ролик не открывается.
+function peekTouch(b,play,warm){ // warm: заранее попросить отрывок у хозяина
+  b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;peekStop();peek.held=false;peek.touch=null;if(!e.isPrimary)return;if(warm)peek.warm=setTimeout(warm,150);
+    peek.touch=[e.clientX,e.clientY];peek.wait=setTimeout(()=>{peek.held=true;play()},350)});
+  b.addEventListener('pointermove',e=>{const t=peek.touch;if(t&&e.isPrimary&&!peek.held&&Math.hypot(e.clientX-t[0],e.clientY-t[1])>10){clearTimeout(peek.wait);clearTimeout(peek.warm);peek.touch=null}});
+  for(const n of['pointerup','pointercancel'])b.addEventListener(n,e=>{if(e.pointerType==='mouse')return;if(peek.held)peek.upAt=performance.now();peek.held=false;peek.touch=null;peekStop()});
+  b.addEventListener('contextmenu',e=>{if(peek.touch||peek.held)e.preventDefault()});
+}
+pk('lib').addEventListener('touchmove',e=>{if(peek.held&&e.cancelable)e.preventDefault()},{passive:false}); // пока идёт отрывок, список под пальцем не едет
+function peekPlay(b,c){
+  let tick=0,e=null;const seen=()=>b.isConnected&&!document.hidden&&(!frame||frame.hidden);if(!seen())return;
+  const end=()=>{clearInterval(tick);peek.stop=null;if(!e)return;e.onloadeddata=e.onerror=e.onended=null;b.classList.remove('live');e.volume=0;e.pause();
+    tick=setTimeout(()=>{if(e.parentNode===b&&!peek.stop){e.removeAttribute('src');e.load();e.remove()}},260)}; // картинка гаснет, потом убираем
+  peek.stop=end;
+  cueGet(c.id).then(q=>{
+    if(peek.stop!==end)return;if(!q||!seen()){end();return}
+    e=peekEl();const [x,y,w,h]=c.cr||[0,0,1,1],pc=v=>v*100+'%',top=peek.amp?1:Math.min(1,q.g);
+    Object.assign(e.style,{left:pc(-x/w),top:pc(-y/h),width:pc(1/w),height:pc(1/h)});e.muted=false;e.volume=0;b.querySelector('.shot').after(e);
+    if(peek.amp){peek.ctx.resume();peek.amp.gain.value=q.g}
+    e.onended=e.onerror=end;
+    e.onloadeddata=()=>{e.onloadeddata=null;const go=()=>{if(peek.stop!==end)return;b.classList.add('live');
+        tick=setInterval(()=>{const t=e.currentTime;if(t>=q.len||!seen()){end();return}e.volume=top*Math.max(0,Math.min(1,t/.08,(q.len-t)/.15))},20)};
+      Promise.resolve(e.play()).then(go,()=>{if(peek.stop!==end)return;e.muted=true;Promise.resolve(e.play()).then(go,end)})}; // звук без нажатия запрещён: показываем молча
+    e.src=q.url;e.load();
+  });
+}
+
+// Мышка на строке раскрывает её, ушла — строка снова такая, какой её оставила прокрутка (findWant), а пустая сжимается.
+// Курсор при этом остаётся в поле: начнут печатать — строка раскроется. findLeft — мышка ушла со строки, и курсор в ней больше не держит её открытой.
+let findWant=false,findOver=false,findLeft=false;
+const findPinned=()=>{const f=pk('find');return !!f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1};
+const findSmall=on=>{const f=pk('find');findWant=on;on=on&&!findOver&&(findLeft||!f.contains(document.activeElement))&&pk('fBox').hidden;f.classList.toggle('has',!!pk('q').value.trim());f.classList.toggle('small',on)};
+const findRest=()=>findSmall(findPinned()&&(findWant||!pk('q').value.trim()));
+shrinkOnScroll(findPinned,findSmall);
+pk('find').addEventListener('focusin',()=>{findLeft=false;findSmall(false)});
+pk('find').addEventListener('focusout',e=>{if(!pk('find').contains(e.relatedTarget)&&document.hasFocus()){findLeft=true;findRest()}});
+// Печатают в сжатой строке: раскрываем сразу, без плавности. Пока поле уже своих отступов, Chrome ставит курсор в начало и буквы идут задом наперёд.
+pk('q').addEventListener('input',()=>{const f=pk('find');findLeft=false;f.style.transition='none';findSmall(false);f.getBoundingClientRect();f.style.transition=''});
+pk('lib').addEventListener('wheel',()=>{findLeft=true},{passive:true}); // напечатали и листают результаты: строке пора сжаться
+pk('find').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){findOver=true;findSmall(findWant)}});
+pk('find').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){findOver=false;findLeft=true;findRest()}});
+pk('find').addEventListener('click',e=>{findSmall(false);if(!e.target.closest('button'))pk('q').focus({preventScroll:true})}); // и нажатие на лупу
+pk('lib').addEventListener('touchmove',()=>{if(document.activeElement===pk('q'))pk('q').blur()},{passive:true}); // начали листать результаты: убираем клавиатуру
+// Список сменился, пока строка поиска закреплена: показываем его с начала, а не с того места, куда долистали.
+function libTop(){const f=pk('fBox').hidden?pk('find'):pk('fBox'),d=pk('lib').getBoundingClientRect().top-f.getBoundingClientRect().bottom-16;if(d<0)scrollBy(0,d)}
+pk('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt.cat=b.dataset.v;pickList();libTop()});
+pk('fBtn').addEventListener('click',()=>{const b=pk('fBox');b.hidden=!b.hidden;pk('fBtn').setAttribute('aria-expanded',String(!b.hidden))});
+pk('q').addEventListener('input',e=>{filt.q=e.target.value;pickList();libTop()});
+function qReset(){pk('q').value='';filt.q='';pickList();libTop()}
+pk('qClear').addEventListener('click',()=>{qReset();pk('q').focus()});
+pk('q').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')qReset();else if(e.key==='Enter')pk('q').blur()});
 
 /* запись у себя: ролики качаем кусками, записи отправляем тоже кусками и ждём подтверждения */
 const CHUNK=256*1024,clips={},jobs={};let frame=null,frameReady=false,waitAck=null;
@@ -219,7 +414,8 @@ function onData(m){
   if(m.t==='dub'){onDub(m);return}
   if(m.t==='face'){onFace(m);return}
   if(m.t==='pic'){onPic(m);return}
-  if(m.t==='lines'){lines=m.of||{};if(query&&view&&view.kind==='pick')draw();return}
+  if(m.t==='cue'){onCue(m);return}
+  if(m.t==='lines'){lines=m.of||{};if(filt.q&&view&&view.kind==='pick')pickList();return}
   const c=clips[m.r];if(!c||c.ready)return;c.last=Date.now();
   if(m.t==='noclip'){c.err='Хозяин не смог отправить ролик. Попросите его подключить папку «контент».';paint();return}
   if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';ask(c)}
@@ -275,7 +471,7 @@ function sendOwn(f){
 }
 function paintOwn(){
   const b=$('own'),e=$('ownErr');if(!b)return;const j=Object.values(jobs).find(x=>x.own);if(j&&view.mine!==j.was)delete jobs[j.k];
-  const on=j&&jobs[j.k]&&j.state!=='late';b.disabled=!!on;b.textContent=!on?'Своё видео с устройства':j.state==='wait'?'Отправляю видео: '+share(j):'Ищу реплики…';e.hidden=!ownErr;e.textContent=ownErr;
+  const on=j&&jobs[j.k]&&j.state!=='late';b.classList.toggle('wait',!!on);b.querySelector('.info').textContent=!on?'До 3\u00a0минут и 80\u00a0МБ':j.state==='wait'?'Отправляю: '+share(j):'Ищу реплики…';e.textContent=ownErr;
 }
 const REC='<svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><circle cx="36" cy="36" r="33" stroke="currentColor" stroke-width="4"/><circle cx="36" cy="36" r="26" fill="var(--red)"/></svg>',
   REDO='<svg viewBox="-12 -12 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="22" stroke="var(--line)" stroke-width="1.5"/><path d="M5 12a7 7 0 1 0 2-4.9M4.5 4v4.5H9"/></svg>';
@@ -633,19 +829,17 @@ function draw(){
   const addDubs=()=>{if(!album||view.kind==='vote')return;const d=el('div','dubs');d.id='dubs';main.append(d);paintDubs()};
   if(view.kind!=='record'&&frame&&!frame.hidden){studio(false);toFrame({t:'stop'})}
   winPlay(view.win);
-  const o=view,q=main.querySelector('input[type=search]'),foc=q&&document.activeElement===q,y=scrollY;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');
-  homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';main.textContent='';if(o.lobby)lobbyLogo();main.append(el('h1',null,o.head));if(o.text)main.append(el('p',o.lobby?'':'mut',o.text));if(o.note)main.append(el('p','mut',o.note));
-  if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}main.append(u)}
+  const o=view,y=scrollY,stay=o.kind==='pick'&&pickBox.isConnected,y0=stay?pickBox.getBoundingClientRect().top:0,to=o.kind==='pick'?pickHead:main;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');
+  homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';if(stay){if($('dubs'))$('dubs').remove()}else{peekStop();main.textContent=''}pickHead.textContent='';if(o.lobby)lobbyLogo();to.append(el('h1',null,o.head));if(o.text)to.append(el('p',o.lobby?'':'mut',o.text));if(o.note)to.append(el('p','mut',o.note));
+  if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}to.append(u)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
-    const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.className='q'+(small?' small':'')+(query.trim()?' has':'');s.addEventListener('focus',()=>{if(!foc||!small){qLeft=false;qSmall(false)}});s.addEventListener('blur',()=>{if(s.isConnected&&document.hasFocus()){qLeft=true;qRest()}});s.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){s.classList.add('over');qSmall(qWant)}});s.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){s.classList.remove('over');qLeft=true;qRest()}});s.addEventListener('click',()=>{qLeft=false;qSmall(false)});s.setAttribute('aria-label','Поиск');s.value=query;
-    const fill=()=>{l.textContent='';const w=searchKey(query);o.clips.map(c=>[c,searchRank(w,searchKey(c.t+' '+c.s+' '+c.i+' '+(c.f||'')),lines[c.id]||[])]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
-    s.addEventListener('input',()=>{query=s.value;qLeft=false;s.style.transition='none';qSmall(false);s.getBoundingClientRect();s.style.transition='';fill();const d=l.getBoundingClientRect().top-s.getBoundingClientRect().bottom-14;if(d<0)scrollBy(0,d)});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
-    const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
-    const ow=el('button','opt'),oe=el('p'),of=el('input');ow.id='own';ow.type='button';ow.style.textAlign='center';oe.id='ownErr';oe.style.color='#ff8d7c';of.type='file';of.accept='video/*';of.hidden=true;
-    ow.addEventListener('click',()=>of.click());of.addEventListener('change',()=>{if(of.files[0])sendOwn(of.files[0])});
-    fill();main.append(r,ow,of,oe,el('p','mut','Своё видео: до 3 минут и 80 МБ. Реплики игра найдёт сама.'),s,l);paint();if(foc){s.focus();s.setSelectionRange(query.length,query.length)}scrollTo(0,y);
-  }else query='';
+    const r=el('button','big','Выбрать за меня'),free=o.clips.filter(c=>!c.x&&c.id!==o.mine),m=o.clips.find(c=>c.id===o.mine);
+    if(m)pickHead.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
+    r.type='button';r.hidden=!free.length;r.addEventListener('click',()=>say({t:'pick',clip:free[Math.floor(Math.random()*free.length)].id}));pickHead.append(r);
+    if(!stay){main.append(pickHead,pickBox);findSmall(false)}
+    pickList();paint();if(stay){const dy=pickBox.getBoundingClientRect().top-y0;if(y0<0&&dy)scrollBy(0,dy)} // подпись сверху стала длиннее, список под пальцем не сдвигаем
+  }else if(filt.q||filt.cat){filt.q=filt.cat='';pk('q').value=''}
   if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
   if(o.kind==='record'){const l=el('div','list');l.id='tasks';main.append(l);paint()}
   if(o.list){const l=el('div');o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
