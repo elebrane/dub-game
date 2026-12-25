@@ -109,7 +109,7 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 
 /* Карточка ролика: кадр на весь квадрат, внизу подписи. Кадрирование в таблице CROPS или в поле crop.
    Главное название, под ним красная роль; сцена и метка в нижней строке приглушены, поэтому подписи на всех карточках стоят на одном месте. */
-.lib .libcard{container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
+.lib .libcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;container-type:inline-size;isolation:isolate;aspect-ratio:1;padding:0;border:0;gap:0;justify-content:flex-end;align-items:flex-start;background:var(--lacquer-2)}
 .libcard .shot{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat}
 .libcard .shot.up{bottom:var(--up);top:calc(0px - var(--up));-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)} /* лицо внизу кадра: кадр поднят */
 .lib .libcard:not(.own)::after{content:"";position:absolute;inset:52% 0 0;z-index:-1;pointer-events:none;background:linear-gradient(transparent,rgba(14,12,11,.42) 50%,rgba(14,12,11,.78) 80%);transition:opacity .3s}
@@ -1296,15 +1296,36 @@ async function openOwn(all){
 // Кадрирование картинки под квадрат: [x, y, ширина, высота] в долях кадра, пятое поднимает кадр на эту долю карточки, чтобы подписи не закрыли лицо внизу кадра.
 // Ключи те же, что у CUES (cueKey от id). Для нового ролика можно задать crop в settings.js, без него берётся середина.
 const CROPS={'15h3q7k':[0.438,0,0.562,1],'1rtr7oa':[0.02,0,0.8,1],'13wmdbt':[0.199,0,0.562,1,0.3],'12h1ls7':[0.119,0,0.562,1,0.2],'10fhmly':[0.079,0,0.562,1],'1wuxdl5':[0.191,0.128,0.419,0.744,0.13],'6dfrz8':[0.295,0.136,0.409,0.728],xiaqwj:[0.145,0,0.75,1],'1aflrdm':[0.023,0,0.753,1],'1rh0lyi':[0.053,0,0.734,1],dv1b5l:[0.107,0,0.747,1,0.13],'1l07g3e':[0,0,0.756,1],'122fxmr':[0.211,0,0.537,1,0.1],a5jvqn:[0.56,0.125,0.42,0.747],xfug86:[0.365,0.04,0.611,0.918],fuhdny:[0.013,0,0.734,1,0.15],'1r5xnaj':[0.219,0,0.562,1],'1yf5cdu':[0.573,0.119,0.427,0.758,0.2],'1k5f2ot':[0.209,0.122,0.494,0.878,0.1],'10f4yfe':[0.059,0,0.562,1],rvsuln:[0.438,0,0.562,1],'1cezlk8':[0.145,0.133,0.411,0.731,0.2],'1o6ukkx':[0.199,0,0.562,1,0.2],'1g54eu4':[0.147,0,0.666,1],'1o57ige':[0.259,0,0.562,1],'1gmp7mb':[0.241,0,0.419,1],'12rbdhy':[0.394,0.109,0.412,0.781],'13t65t2':[0.279,0,0.562,1],'1wr9811':[0.032,0,0.416,1],tinv4r:[0.132,0,0.416,1],'1jv8cmg':[0.125,0,0.75,1],ov13ix:[0.419,0,0.562,1,0.08],'1vhyxf7':[0.13,0,0.741,1],gi5ej:[0.374,0.133,0.412,0.733],ax3urm:[0.147,0,0.547,1],b93xt6:[0.268,0.131,0.364,0.869,0.08],pxt2dz:[0.079,0,0.562,1],j7e3lf:[0.414,0,0.412,1,0.15],b75u6u:[0.219,0,0.562,1],'508og1':[0.438,0,0.562,1],'13xbd5z':[0.34,0,0.559,1],r65g7t:[0.169,0,0.562,1],'1bma11a':[0.005,0,0.809,1],ylpwrv:[0.127,0.119,0.427,0.758,0.2],'14odw0b':[0.091,0.128,0.419,0.744],kkpiz3:[0.067,0.133,0.459,0.613],'1c2lqyu':[0.139,0,0.562,1,0.14],'2svfh5':[0,0,0.75,1],lap1sy:[0.172,0.131,0.416,0.739,0.25],'1ws37yk':[0.069,0,0.562,1,0.1],jns0us:[0.311,0.128,0.417,0.742],'1ovr3nl':[0.119,0,0.562,1],'5msaiz':[0.398,0.257,0.203,0.485],'1vuof0d':[0,0,1,0.947,0.1],'1a8c49m':[0.0695,0.1655,0.341,0.6065],tfxhnm:[0.231,0,0.537,1],'2cmaxh':[0.494,0,0.412,1],'1bb9grl':[0.33,0,0.659,1],'1dgzewm':[0.438,0,0.562,1],qrlhuw:[0.271,0.128,0.419,0.744,0.12],'1tyloy':[0.131,0,0.419,1],s53tt9:[0.219,0,0.562,1,0.15],s894w9:[0.296,0.137,0.408,0.726,0.2],'15rcma0':[0.079,0,0.562,1,0.08],'48dvea':[0.393,0.133,0.414,0.736],'18p64yi':[0.399,0,0.562,1,0.3],za2wgb:[0.361,0,0.419,1],'16ycyoi':[0.117,0,0.666,1],'83shc0':[0.258,0,0.544,1,0.2]};
-// Мышь задержалась на карточке: наклейки уезжают, и в ней один раз со звуком играет ключевая фраза (cueOf, та же, что в комнате).
-// Проигрыватель один на весь список. Видео грузим только после паузы, чтобы быстрый проход мышью ничего не запускал.
-const peek={el:null,amp:null,stop:null,wait:0};
+// Мышь задержалась на карточке или палец её держит: наклейки уезжают, и в ней один раз со звуком играет ключевая фраза (cueOf, та же, что в комнате).
+// Проигрыватель один на весь список. Видео грузим только после паузы, чтобы быстрый проход мышью или прокрутка пальцем ничего не запускали.
+const peek={el:null,amp:null,stop:null,wait:0,touch:null,held:false,upAt:-1e9};
 function peekStop(){clearTimeout(peek.wait);if(peek.stop)peek.stop()}
+// Звуковой движок на iPhone после микрофона создаётся заново (micFree), проигрыватель к старому привязан намертво: тогда нужен новый.
+function peekEl(){
+  if(peek.el&&(!peek.amp||peek.amp.context===actx))return peek.el;
+  const e=peek.el=el('video','peek');e.playsInline=true;e.disablePictureInPicture=true;e.preload='auto';e.setAttribute('aria-hidden','true');
+  if(WEB){peek.amp=ac().createGain();ac().createMediaElementSource(e).connect(peek.amp);peek.amp.connect(ac().destination)} // как в cueWake: с диска Web Audio даёт тишину
+  return e;
+}
+// Удержание для Safari не считается нажатием, и звук он не даст. Поэтому проигрыватель заранее будит обычное нажатие, которое открыло список.
+function peekWake(){
+  if(!navigator.maxTouchPoints||busy||peek.stop||!$('lib').offsetParent)return;
+  const was=peek.el,e=peekEl();if(e===was)return;
+  e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
+}
+document.addEventListener('click',peekWake);
+// Палец: держит 0,35 с на месте, играет отрывок; сдвинулся раньше, это прокрутка; отпустил после отрывка, ролик не открывается.
+function peekTouch(b,play){
+  b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;peekStop();peek.held=false;peek.touch=null;if(!e.isPrimary)return;
+    peek.touch=[e.clientX,e.clientY];peek.wait=setTimeout(()=>{peek.held=true;play()},350)});
+  b.addEventListener('pointermove',e=>{const t=peek.touch;if(t&&e.isPrimary&&!peek.held&&Math.hypot(e.clientX-t[0],e.clientY-t[1])>10){clearTimeout(peek.wait);peek.touch=null}});
+  for(const n of['pointerup','pointercancel'])b.addEventListener(n,e=>{if(e.pointerType==='mouse')return;if(peek.held)peek.upAt=performance.now();peek.held=false;peek.touch=null;peekStop()});
+  b.addEventListener('contextmenu',e=>{if(peek.touch||peek.held)e.preventDefault()});
+}
+$('lib').addEventListener('touchmove',e=>{if(peek.held&&e.cancelable)e.preventDefault()},{passive:false}); // пока идёт отрывок, список под пальцем не едет
 function peekPlay(b,c,src,cr){
   const r=cueOf(c);if(!r||busy||!b.offsetParent)return;
-  let e=peek.el;
-  if(!e){e=peek.el=el('video','peek');e.playsInline=true;e.disablePictureInPicture=true;e.preload='auto';e.setAttribute('aria-hidden','true');
-    if(WEB){peek.amp=ac().createGain();ac().createMediaElementSource(e).connect(peek.amp);peek.amp.connect(ac().destination)}} // как в cueWake: с диска Web Audio даёт тишину
+  const e=peekEl();
   const a=Math.max(0,r[0]-.06),z=r[1]+.15,g=cueGain(c,r),top=peek.amp?1:Math.min(1,g),[x,y,w,h]=cr||[0,0,1,1],pc=v=>v*100+'%';let tick=0;
   const end=()=>{clearInterval(tick);peek.stop=null;e.onloadedmetadata=e.onseeked=e.onerror=e.onended=null;b.classList.remove('live');
     e.volume=0;e.pause();tick=setTimeout(()=>{if(e.parentNode===b&&!peek.stop){e.removeAttribute('src');e.load();e.remove()}},260)}; // картинка гаснет, потом убираем
@@ -1342,8 +1363,8 @@ function renderLib(){
     foot.append(meta);tags.append(names,foot);b.append(shot,tags);
     if(srcOf(c))b.append(el('span','src',srcOf(c)));
     if(c.role)b.setAttribute('aria-label',titleOf(c)+(sceneOf(c)?', '+sceneOf(c):'')+'. Вы озвучиваете: '+clipInfo(c));
-    b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(()=>peekPlay(b,c,dir+c.video,cr),220)});b.addEventListener('pointerleave',peekStop);
-    b.addEventListener('click',()=>{if(busy)return;openClip({src:dir+c.video,name:clipLabel(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
+    const play=()=>peekPlay(b,c,dir+c.video,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
+    b.addEventListener('click',()=>{if(busy||performance.now()-peek.upAt<500)return;openClip({src:dir+c.video,name:clipLabel(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
   });
   renderLib.seen=1;
