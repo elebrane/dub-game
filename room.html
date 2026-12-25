@@ -411,13 +411,14 @@ function peekPlay(b,c){
 
 // Мышка на строке раскрывает её, ушла — строка снова такая, какой её оставила прокрутка (findWant), а пустая сжимается.
 // Курсор при этом остаётся в поле: начнут печатать — строка раскроется. findLeft — мышка ушла со строки, и курсор в ней больше не держит её открытой.
-let findWant=false,findOver=false,findLeft=false;
+let findWant=false,findOver=false,findLeft=false,findWait=0;
 const findPinned=()=>{const f=pk('find');return !!f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1};
 const findSmall=on=>{const f=pk('find');findWant=on;on=on&&!findOver&&(findLeft||!f.contains(document.activeElement))&&pk('fBox').hidden;f.classList.toggle('has',!!pk('q').value.trim());f.classList.toggle('small',on)};
 const findRest=()=>findSmall(findPinned()&&(findWant||!pk('q').value.trim()));
 shrinkOnScroll(findPinned,findSmall);
-pk('find').addEventListener('focusin',()=>{findLeft=false;findSmall(false)});
-pk('find').addEventListener('focusout',e=>{if(!pk('find').contains(e.relatedTarget)&&document.hasFocus()){findLeft=true;findRest()}});
+pk('find').addEventListener('focusin',()=>{clearTimeout(findWait);findLeft=false;findSmall(false)});
+// Safari не даёт кнопкам фокус: при касании фильтров поле сначала теряет курсор, и только потом приходит нажатие. Сожмись строка сразу, кнопка исчезла бы из-под пальца, поэтому ждём.
+pk('find').addEventListener('focusout',e=>{if(!pk('find').contains(e.relatedTarget)&&document.hasFocus()){clearTimeout(findWait);findWait=setTimeout(()=>{findLeft=true;findRest()},350)}});
 // Печатают в сжатой строке: раскрываем сразу, без плавности. Пока поле уже своих отступов, Chrome ставит курсор в начало и буквы идут задом наперёд.
 pk('q').addEventListener('input',()=>{const f=pk('find');findLeft=false;f.style.transition='none';findSmall(false);f.getBoundingClientRect();f.style.transition=''});
 pk('lib').addEventListener('wheel',()=>{findLeft=true},{passive:true}); // напечатали и листают результаты: строке пора сжаться
