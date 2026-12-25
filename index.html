@@ -111,7 +111,8 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 #find.small.has:not([hidden]){width:min(230px,70%);padding:0 14px 0 14px}
 #find.small #fBtn.on{position:absolute;right:0;top:0;width:11px;height:11px;pointer-events:none}#find.small #fBtn.on svg{display:none}#find.small #fBtn.on::after{top:0;right:0}
 #find.small :is(#qClear,#fBtn:not(.on)){width:0;opacity:0;pointer-events:none;overflow:hidden}
-#find.small input{pointer-events:none;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{flex:none;padding:0}
+#find.small:focus-within{box-shadow:inset 0 0 0 1px var(--line),var(--veil)}
+#find.small input{pointer-events:none;caret-color:transparent;padding:0 0 0 8px;text-overflow:ellipsis}#find.small:not(.has) input{position:absolute;left:0;top:0;width:44px;padding:0;opacity:0}
 @media (prefers-reduced-motion:reduce){#find:not([hidden]),#find>svg,#find button{transition:none}}
 #fBox{top:calc(var(--pin) + 64px);z-index:4;background:var(--lacquer);box-shadow:var(--veil)}
 #fBtn.on::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px var(--lacquer-2)}
@@ -1429,13 +1430,20 @@ function shrinkOnScroll(pinned,set){
     if(!d)return;run=d*run>0?run+d:d;if(run>12)set(true);else if(run<-12)set(false);
   },{passive:true});
 }
-// Мышка на строке раскрывает её, ушла — строка снова такая, какой её оставила прокрутка (findWant).
-let findWant=false,findOver=false;
-const findSmall=on=>{const f=$('find');findWant=on;on=on&&!findOver&&!f.contains(document.activeElement)&&$('fBox').hidden;f.classList.toggle('has',!!$('q').value.trim());f.classList.toggle('small',on)};
-shrinkOnScroll(()=>{const f=$('find');return f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1},findSmall);
-$('find').addEventListener('focusin',()=>findSmall(false));
+// Мышка на строке раскрывает её, ушла — строка снова такая, какой её оставила прокрутка (findWant), а пустая сжимается.
+// Курсор при этом остаётся в поле: начнут печатать — строка раскроется. findLeft — мышка ушла со строки, и курсор в ней больше не держит её открытой.
+let findWant=false,findOver=false,findLeft=false;
+const findPinned=()=>{const f=$('find');return !!f.offsetParent&&f.getBoundingClientRect().top<=parseFloat(getComputedStyle(f).top)+1};
+const findSmall=on=>{const f=$('find');findWant=on;on=on&&!findOver&&(findLeft||!f.contains(document.activeElement))&&$('fBox').hidden;f.classList.toggle('has',!!$('q').value.trim());f.classList.toggle('small',on)};
+const findRest=()=>findSmall(findPinned()&&(findWant||!$('q').value.trim()));
+shrinkOnScroll(findPinned,findSmall);
+$('find').addEventListener('focusin',()=>{findLeft=false;findSmall(false)});
+$('find').addEventListener('focusout',e=>{if(!$('find').contains(e.relatedTarget)&&document.hasFocus()){findLeft=true;findRest()}});
+// Печатают в сжатой строке: раскрываем сразу, без плавности. Пока поле уже своих отступов, Chrome ставит курсор в начало и буквы идут задом наперёд.
+$('q').addEventListener('input',()=>{const f=$('find');findLeft=false;f.style.transition='none';findSmall(false);f.getBoundingClientRect();f.style.transition=''});
+$('lib').addEventListener('wheel',()=>{findLeft=true},{passive:true}); // напечатали и листают результаты: строке пора сжаться
 $('find').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){findOver=true;findSmall(findWant)}});
-$('find').addEventListener('pointerleave',()=>{findOver=false;findSmall(findWant)});
+$('find').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){findOver=false;findLeft=true;findRest()}});
 $('find').addEventListener('click',e=>{findSmall(false);if(!e.target.closest('button'))$('q').focus({preventScroll:true})}); // и нажатие на лупу
 $('lib').addEventListener('touchmove',()=>{if(document.activeElement===$('q'))$('q').blur()},{passive:true}); // начали листать результаты: убираем клавиатуру
 // Список сменился, пока строка поиска закреплена: показываем его с начала, а не с того места, куда долистали.
