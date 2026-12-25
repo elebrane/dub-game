@@ -14,12 +14,12 @@ g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
 g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
-// Страница игрока лежит в room/index.html, чтобы в ссылке не было «.html»: пути к соседним файлам идут на уровень выше.
-r=swap(r,'src="контент/_сеть/','src="../content/_net/',1);
-r=swap(r,'href="icon-','href="../icon-',2);
-r=swap(r,"frame.src='index.html#studio'","frame.src='../index.html#studio'",1);
-r=swap(r,"HOME='index.html'","HOME='../'",1);
-if(/['"](index\.html|icon-|контент\/|content\/)/.test(r))throw new Error('В room/ остался путь без ../');
+// Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/dublyash/KTKB та же страница открывается уровнем выше (game.htaccess): пути к соседним файлам полные.
+r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',1);
+r=swap(r,'href="icon-','href="/dublyash/icon-',2);
+r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/index.html#studio'",1);
+r=swap(r,"HOME='index.html'","HOME='/dublyash/'",1);
+if(/['"](index\.html|icon-|контент\/|content\/)/.test(r))throw new Error('В room/ остался неполный путь');
 // Картотека для друзей: лежит в friends/, сервер отдаёт её только с верным кодом (см. friends.htaccess).
 const F=f=>fs.readFileSync(path.join(here,f),'utf8');
 g=swap(g,"const dir=BASE+c.id+'/'","const dir=dirOf(c)",1);
@@ -36,6 +36,7 @@ if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый
 for(const f of ['icon-32.png','icon-180.png'])fs.copyFileSync(path.join(repo,f),path.join(game,f));
 fs.writeFileSync(path.join(game,'index.html'),g);
 fs.mkdirSync(path.join(game,'room'));fs.writeFileSync(path.join(game,'room','index.html'),r);
+fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
 // Прежний адрес из старых ссылок и QR-кодов: переводит на новый, код комнаты после # сохраняется. Превью в мессенджерах остаётся.
 const og=r.match(/<meta (?:property="og:|name="twitter:)[^>]*>/g).join('\n');
 fs.writeFileSync(path.join(game,'room.html'),`<!doctype html>

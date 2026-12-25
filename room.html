@@ -101,14 +101,16 @@ let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
 const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
 const codeOk=c=>c.length===4&&[...c].every(x=>CODE_ABC.includes(x));
-function hashCode(){let c='';try{c=readCode(decodeURIComponent(location.hash.slice(1)))}catch(e){}return codeOk(c)?c:''}
+// Код из ссылки partyv.ru/dublyash/KTKB (или …/room/#KTKB).
+const asCode=x=>{let c='';try{c=readCode(decodeURIComponent(x))}catch(e){}return codeOk(c)?c:''};
+const pathCode=()=>asCode(location.pathname.replace(/\/$/,'').split('/').pop()),linkCode=()=>pathCode()||asCode(location.hash.slice(1));
 // Домой ведут стрелка и название, но только пока игрок не в комнате: случайное касание не должно выбрасывать из игры.
 const HOME='index.html';
 function homeOn(on){$('back').hidden=!on;for(const i of['back','home'])if(on)$(i).href=HOME;else $(i).removeAttribute('href')}
 function form(err){
   joined=false;homeOn(true);document.body.className='';$('top').textContent='';main.textContent='';
   const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
-  c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||hashCode();
+  c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||linkCode();
   n.id='name';n.maxLength=20;n.required=true;n.autocomplete='nickname';n.value=name;lc.append(c);ln.append(n);b.type='submit';
   const e=el('p',null,err||'');e.id='err';e.hidden=!err;f.append(el('h1',null,'Присоединиться к\u00a0комнате'),lc,ln,e,b);
   f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;micAt=0;wait('Подключаюсь…');connect()});
@@ -593,7 +595,7 @@ function draw(){
   const o=view,q=main.querySelector('input[type=search]'),foc=q&&document.activeElement===q,y=scrollY;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');
   homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';main.textContent='';if(o.lobby)lobbyLogo();main.append(el('h1',null,o.head));if(o.text)main.append(el('p',o.lobby?'':'mut',o.text));if(o.note)main.append(el('p','mut',o.note));
   if(Array.isArray(o.zoo)){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}main.append(u)}
-  if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',location.pathname);form()});main.append(b);addDubs();return}
+  if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
     const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.placeholder='Поиск: фильм, сцена, роль';s.setAttribute('aria-label','Поиск ролика');s.value=query;
     const fill=()=>{l.textContent='';const w=query.trim().toLowerCase();o.clips.filter(c=>!w||(c.t+' '+c.s+' '+c.i).toLowerCase().includes(w)).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};

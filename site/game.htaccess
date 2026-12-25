@@ -1,0 +1,8 @@
+# «Дубляшь!»: короткая ссылка на комнату, partyv.ru/dublyash/KTKB. Файл приходит из репозитория elebrane/dub-game (site/game.htaccess), правки на хостинге затрёт обновление.
+# Только четыре буквы из набора кодов, русские или латинские, любого регистра. Настоящие файлы и папки главнее.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(?:[ABEKMHOPCTYXabekmhopctyx]|А|В|Е|К|М|Н|О|Р|С|Т|У|Х|а|в|е|к|м|н|о|р|с|т|у|х){4}/?$ room/index.html [L]
+</IfModule>

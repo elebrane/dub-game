@@ -5,7 +5,7 @@
 set -euo pipefail
 site=$(cd "$1" && pwd)
 if [ -e "$site/dublyash/friends" ]; then echo "В сборке не должно быть папки friends"; exit 1; fi
-if find "$site" -name '.ht*' | grep -q .; then echo "В сборке не должно быть .htaccess"; exit 1; fi
+if find "$site" -name '.ht*' ! -path "$site/dublyash/.htaccess" | grep -q .; then echo "Лишний .htaccess в сборке: можно только в dublyash/"; exit 1; fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 printf '#!/bin/sh\nprintf "%%s\\n" "$JINO_PASSWORD"\n' > "$tmp/ask"; chmod 700 "$tmp/ask"
 cd "$site"
