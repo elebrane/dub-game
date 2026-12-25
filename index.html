@@ -70,14 +70,13 @@ button,input,select{font:inherit;color:inherit}
 .mast .mright{position:absolute;right:16px;top:22px;display:flex;gap:8px}
 .topset h2{font-size:22px;color:var(--gold);margin-bottom:12px}
 .topset h2{padding-right:48px}
-.opt{padding:12px 0;border-top:1px solid var(--line)}
-.opt:first-child{border-top:0;padding-top:0}.opt:last-child{padding-bottom:0}
-.opt label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.opt{border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.opt label{display:grid;grid-template-columns:22px 28px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;padding:8px 0;cursor:pointer}
 .opt input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
-.opt b,.opt small{display:block;overflow-wrap:anywhere}
-.opt b{font-weight:600;line-height:22px}
-.opt small{color:var(--muted);font-size:14px;line-height:1.4;margin-top:3px}
-.opt .note{margin:6px 0 0 34px}
+.opt i{font-style:normal;font-size:24px;line-height:1;text-align:center}
+.opt b{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.opt .note{margin:-4px 0 12px 74px}
 .opt label:has(input:disabled){cursor:default}
 .mast button.logo{background:none;border:0;padding:0;cursor:pointer;display:inline-block}
 .mast .logo{font-family:var(--display);font-size:clamp(34px,8vw,66px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #6b4a12,0 0 28px rgba(226,176,74,.35)}
@@ -173,14 +172,15 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
   <button class="icon xclose" type="button" data-close="topSet" aria-label="Закрыть">×</button>
   <h2>Настройки игры</h2>
   <div class="opts">
-    <div class="opt"><label><input type="checkbox" id="hardOn"><span><b>Играть с пропусками</b><small>Часть слов в реплике заполняете по памяти</small></span></label></div>
-    <div class="opt"><label><input type="checkbox" id="karaOn"><span><b>Караоке</b><small>Текст реплики на экране, слова подсвечиваются по ходу фразы</small></span></label></div>
-    <div class="opt"><label><input type="checkbox" id="camOn"><span><b>Снимать видео с камеры</b><small>Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край</small></span></label>
+    <div class="opt"><label title="Вы в кружке во время записи и в готовом ролике. Кружок можно двигать и растягивать за край"><input type="checkbox" id="camOn"><i aria-hidden="true">🎥</i><b>Снимать меня</b></label>
       <p class="note" id="camNote" hidden></p></div>
-    <div class="opt" id="stickRow" hidden><label><input type="checkbox" id="stickOn"><span><b>Моё лицо вместо лица героя</b><small>Герой говорит вашим лицом с камеры</small></span></label></div>
-    <div class="opt" id="kidsRow"><label><input type="checkbox" id="kidsOn"><span><b>Детский фильтр</b><small>Скрыть ролики 18+: секс, мат, насилие</small></span></label>
+    <div class="opt" id="stickRow" hidden><label title="Герой говорит вашим лицом с камеры"><input type="checkbox" id="stickOn"><i aria-hidden="true">🎭</i><b>Моё лицо на герое</b></label></div>
+    <div class="opt"><label title="Текст реплики на экране, слова подсвечиваются по ходу фразы"><input type="checkbox" id="karaOn"><i aria-hidden="true">🎤</i><b>Караоке</b></label></div>
+    <div class="opt"><label title="Часть слов в реплике заполняете по памяти"><input type="checkbox" id="hardOn"><i aria-hidden="true">🧩</i><b>Пропуски слов</b></label></div>
+    <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><i aria-hidden="true">🧸</i><b>Без 18+</b></label>
       <p class="note" id="kidsNote" hidden></p></div>
-    <div class="opt" id="dirRow"><label><input type="checkbox" id="dirOn"><span><b>Сохранять правки в папку игры</b><small id="dirNote"></small></span></label></div>
+    <div class="opt" id="dirRow"><label><input type="checkbox" id="dirOn"><i aria-hidden="true">💾</i><b>Сохранять правки</b></label>
+      <p class="note" id="dirNote" hidden></p></div>
   </div>
 </section>
 
@@ -2291,7 +2291,8 @@ async function readDir(h){
 }
 function dirUI(){
   const on=!!libDir,can=!!window.showDirectoryPicker;$('dirRow').hidden=WEB;$('dirOn').checked=on;$('dirOn').disabled=!can;
-  $('dirNote').textContent=on?'Папка «'+libDir.name+'» подключена, правки реплик и текста видны в любом браузере':can?'Сейчас правки реплик и текста хранятся только в этом браузере. Выберите папку «контент» рядом с игрой':'Этот браузер не умеет записывать в папку игры. Откройте игру в Chrome';
+  $('dirOn').parentNode.title=on?'Папка «'+libDir.name+'» подключена, правки реплик и текста видны в любом браузере':can?'Сейчас правки реплик и текста хранятся только в этом браузере. Выберите папку «контент» рядом с игрой':'';
+  $('dirNote').hidden=can;$('dirNote').textContent='Этот браузер не умеет записывать в папку игры. Откройте игру в Chrome';
 }
 $('dirOn').addEventListener('change',async e=>{
   if(e.target.checked){afterPick=()=>{};await pickFolder()}
