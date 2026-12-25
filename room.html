@@ -152,6 +152,20 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined&&micAt!==1&&(!conn||!conn.open||Date.now()-last>7000))connect()});
 const say=m=>{if(conn&&conn.open)conn.send(m)};
 
+const searchKey=t=>String(t).toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Место в выдаче: 1 — совпало с карточкой, 2 — фраза из реплик подряд, 3 — все слова в одной реплике, можно в другом порядке и с другим окончанием, 0 — мимо.
+// По одной-двум буквам реплики не ищем: подошли бы почти все ролики. Одинаковая в index.html и room.html.
+function searchRank(q,card,lines){
+  if(!q||card.includes(q))return 1;if(q.length<3)return 0;
+  if((' '+lines.join(' ')).includes(' '+q))return 2;
+  const w=q.split(' ').map(x=>x.length<3?' '+x+' ':' '+(x.length<5?x:x.slice(0,x.length<7?-1:-2)));
+  return lines.some(l=>w.every(x=>(' '+l+' ').includes(x)))?3:0;
+}
+// Реплики для поиска хозяин присылает один раз, отдельно от списка: список приходит заново после каждого чужого выбора.
+let lines={},linesAt=0;
+function askLines(){if(joined&&view&&view.kind==='pick'&&view.clips.some(c=>!lines[c.id])&&Date.now()-linesAt>6000){linesAt=Date.now();say({t:'lines'})}}
+setInterval(askLines,700);
+
 /* картинки роликов присылает хозяин: сначала те, что сейчас на экране, потом остальные. Один и тот же img живёт на все обновления списка, поэтому картинки не мигают. */
 const pics={};
 function picEl(id){
@@ -180,6 +194,7 @@ function onData(m){
   if(m.t==='dub'){onDub(m);return}
   if(m.t==='face'){onFace(m);return}
   if(m.t==='pic'){onPic(m);return}
+  if(m.t==='lines'){lines=m.of||{};if(query&&view&&view.kind==='pick')draw();return}
   const c=clips[m.r];if(!c||c.ready)return;c.last=Date.now();
   if(m.t==='noclip'){c.err='Хозяин не смог отправить ролик. Попросите его подключить папку «контент».';paint();return}
   if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';ask(c)}
@@ -599,7 +614,7 @@ function draw(){
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
     const s=el('input'),l=el('div','cards'),r=el('button','big','Выбрать за меня');s.type='search';s.className='q';s.setAttribute('aria-label','Поиск');s.value=query;
-    const fill=()=>{l.textContent='';const searchKey=t=>t.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim(),w=searchKey(query);o.clips.filter(c=>!w||searchKey(c.t+' '+c.s+' '+c.i+' '+(c.f||'')).includes(w)).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
+    const fill=()=>{l.textContent='';const w=searchKey(query);o.clips.map(c=>[c,searchRank(w,searchKey(c.t+' '+c.s+' '+c.i+' '+(c.f||'')),lines[c.id]||[])]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).forEach(c=>{const b=el('button','opt card'),pic=c.p?picEl(c.id):null;if(pic)b.append(pic);b.append(el('span',null,c.t));b.type='button';b.setAttribute('aria-pressed',String(c.id===o.mine));b.disabled=c.x;if(c.s)b.append(el('small',null,c.s));b.append(el('small',null,c.x?'уже занят':c.i));b.addEventListener('click',()=>say({t:'pick',clip:c.id}));l.append(b)});if(!l.children.length)l.append(el('p','mut',o.clips.length?'Ничего не нашлось.':'Готовых роликов здесь пока нет, возьмите своё видео.'));askPics()};
     s.addEventListener('input',()=>{query=s.value;fill()});r.type='button';r.hidden=!o.clips.some(c=>!c.x&&c.id!==o.mine);s.hidden=o.clips.length<4;r.addEventListener('click',()=>{const f=o.clips.filter(c=>!c.x&&c.id!==o.mine);if(f.length)say({t:'pick',clip:f[Math.floor(Math.random()*f.length)].id})});
     const m=o.clips.find(c=>c.id===o.mine);if(m)main.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
     const ow=el('button','opt'),oe=el('p'),of=el('input');ow.id='own';ow.type='button';ow.style.textAlign='center';oe.id='ownErr';oe.style.color='#ff8d7c';of.type='file';of.accept='video/*';of.hidden=true;

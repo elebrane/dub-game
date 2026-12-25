@@ -1251,6 +1251,19 @@ let kids=false;try{kids=localStorage.getItem('dub:kids')==='1'}catch(e){}
 // У мема сцена уже названа в заголовке, поэтому показываем её только у кино. Два мема с одним названием различаем по роли.
 // Для поиска: без знаков, регистра и разницы между е и ё. find в settings.js: другие слова, по которым ролик тоже ищут.
 const searchKey=t=>String(t).toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Место в выдаче: 1 — совпало с карточкой, 2 — фраза из реплик подряд, 3 — все слова в одной реплике, можно в другом порядке и с другим окончанием, 0 — мимо.
+// По одной-двум буквам реплики не ищем: подошли бы почти все ролики. Одинаковая в index.html и room.html.
+function searchRank(q,card,lines){
+  if(!q||card.includes(q))return 1;if(q.length<3)return 0;
+  if((' '+lines.join(' ')).includes(' '+q))return 2;
+  const w=q.split(' ').map(x=>x.length<3?' '+x+' ':' '+(x.length<5?x:x.slice(0,x.length<7?-1:-2)));
+  return lines.some(l=>w.every(x=>(' '+l+' ').includes(x)))?3:0;
+}
+const linesOf=c=>(c.segs||[]).map(s=>searchKey(String(s.text||'').replace(/[\[\]]/g,''))).filter(Boolean); // скобки пропуска бывают посреди слова
+function searchClips(list,text){
+  const q=searchKey(text);if(!q)return list;
+  return list.map(c=>[c,searchRank(q,searchKey([c.title,c.scene,c.find,c.role,c.actor,c.director,c.year].join(' ')),linesOf(c))]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+}
 const sceneOf=c=>c.kind==='Мем'?'':c.scene||'';
 const titleOf=c=>c.kind==='Мем'&&c.role&&DUB.clips.some(x=>x.id!==c.id&&x.kind==='Мем'&&x.title===c.title)?c.title+': '+c.role:c.title;
 const fullTitle=c=>titleOf(c)+(sceneOf(c)?' — '+sceneOf(c):'');
@@ -1365,11 +1378,10 @@ function peekPlay(b,c,dir,cr){
 function renderLib(){
   peekStop();
   const box=$('lib');box.textContent='';box.append(ownCard); // всегда первая, при любом поиске и фильтре
-  const q=searchKey(filt.q);
   const all=DUB.clips.filter(c=>!kids||c.adult===false),hid=DUB.clips.length-all.length;
   $('kidsRow').hidden=!DUB.clips.length;$('kidsNote').hidden=!hid;$('kidsNote').textContent='Скрыто роликов: '+hid;
   renderCats(all);
-  const list=all.filter(c=>(!filt.cat||inCat(c,filt.cat))&&(!q||searchKey([c.title,c.scene,c.find,c.role,c.actor,c.director,c.year].join(' ')).includes(q)));
+  const list=searchClips(all.filter(c=>!filt.cat||inCat(c,filt.cat)),filt.q);
   $('find').hidden=!DUB.clips.length;
   if(!DUB.clips.length){if(!WEB)box.append(el('div','empty','Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры.'));return}
   if(!list.length){const e=el('div','empty','Ничего не нашлось. '),x=el('button','btn','Показать все');x.type='button';x.addEventListener('click',()=>{filt.cat='';qReset()});e.append(x);box.append(e);return}
@@ -2797,6 +2809,7 @@ function onPhone(conn,m){
   if(m.t==='get'){giveClip(p,m);return}
   if(m.t==='dub'){giveDub(p,m);return}
   if(m.t==='pic'){givePic(p,m);return}
+  if(m.t==='lines'){send(p,{t:'lines',of:Object.fromEntries(partyClips().map(c=>[c.id,linesOf(c)]))});return}
   if(m.t==='take'||m.t==='own'){gotHead(p,m);return}
   if(m.t==='chunk'){gotChunk(p,m);return}
   if(m.t==='pick')setPick(p,String(m.clip||''));
@@ -3018,7 +3031,7 @@ function partyDraw(){
       const w=el('div','ppick'),i=el('input'),o=el('div','opts');w.style.marginTop='18px';i.id='partyQ';i.type='search';i.placeholder='Поиск';i.setAttribute('aria-label','Поиск ролика');i.value=party.q;
       i.addEventListener('input',()=>{party.q=i.value;partyDraw()});const own=el('input'),ob=btn(party.up[p.id]?'Ищу реплики…':'Своё видео с компьютера',()=>own.click(),'sm');own.type='file';own.accept='video/*';own.hidden=true;own.id='partyOwn';ob.disabled=!!party.up[p.id];
       own.addEventListener('change',()=>{const f=own.files[0];if(f)ownFor(p,f)});const top1=row(i,ob,own);w.append(el('p','lead','Выбирает '+p.name),top1);if(p.ownErr)w.append(el('p','note',p.ownErr));w.append(o);
-      const q=searchKey(party.q);partyClips().filter(c=>!q||searchKey([c.title,c.scene,c.find,c.role].join(' ')).includes(q)).forEach(c=>{const b=el('button');b.type='button';if(hasPic(c)){const i=el('i'),x=picOf(c),put=()=>{if(x.ok)i.style.backgroundImage='url("'+x.ok.url+'")';else i.remove()};if(x.ok)put();else x.wait.then(put);b.append(i)}b.append(el('span',null,titleOf(c)));if(sceneOf(c))b.append(el('small',null,sceneOf(c)));b.append(el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
+      searchClips(partyClips(),party.q).forEach(c=>{const b=el('button');b.type='button';if(hasPic(c)){const i=el('i'),x=picOf(c),put=()=>{if(x.ok)i.style.backgroundImage='url("'+x.ok.url+'")';else i.remove()};if(x.ok)put();else x.wait.then(put);b.append(i)}b.append(el('span',null,titleOf(c)));if(sceneOf(c))b.append(el('small',null,sceneOf(c)));b.append(el('small',null,clipInfo(c)));b.disabled=actors().some(x=>x!==p&&x.clip===c.id);b.addEventListener('click',()=>{party.q='';setPick(p,c.id)});o.append(b)});
       B.append(w);o.scrollTop=top;
     }
   }else if(ph==='pairs'){
