@@ -258,13 +258,13 @@ function connect(){
 // Микрофон всё равно понадобится для записи, поэтому просим его раньше, но только когда обычное соединение не вышло. Запись держим до соединения и сразу выключаем.
 const micOff=()=>{if(micStream)for(const t of micStream.getTracks())t.stop();micStream=null};
 function askMic(){
-  micAt=1;drop();$('top').textContent='';wait('Не вижу компьютер','Разрешите микрофон: так телефон найдёт его в Wi\u2011Fi. Для записи он тоже понадобится.');
+  micAt=1;drop();$('top').textContent='';wait('Не вижу устройство хозяина','Разрешите микрофон: так телефон найдёт его в Wi\u2011Fi. Для записи он тоже понадобится.');
   const b=el('button','big','Разрешить');b.type='button';main.append(b);
   b.addEventListener('click',async()=>{b.disabled=true;try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}micAt=2;tries=1;wait('Подключаюсь…');connect()});
 }
 function giveUp(){
   drop();micOff();
-  form(found?'Комната есть, но связь с компьютером не проходит. Подключитесь к одному Wi\u2011Fi, а VPN включите или выключите на обоих устройствах.':'Сервер комнат не отвечает. Проверьте интернет. Если VPN выключен, попробуйте включить.');
+  form(found?'Комната есть, но связь с устройством хозяина не проходит. Подключитесь к одному Wi\u2011Fi, а VPN включите или выключите на обоих устройствах.':'Сервер комнат не отвечает. Проверьте интернет. Если VPN выключен, попробуйте включить.');
 }
 setInterval(()=>{
   if(!joined||micAt===1)return;const now=Date.now();if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}
@@ -569,7 +569,7 @@ function paintDubs(){
   let to=box;const now=album.now||gone;
   if(now)box.append(el('h2',null,gone?'Скачанные дубли':'Все дубли'));
   else{to=el('details','dubs');to.open=dubsOpen;const s=el('summary',null,'Дубли прошлой партии');s.id='dubsSum';to.append(s);to.addEventListener('toggle',()=>{dubsOpen=to.open});box.append(to)}
-  if(!gone)to.append(el('p','mut','Видео приходят с компьютера хозяина: скачайте их, пока он не закрыл комнату.'));
+  if(!gone)to.append(el('p','mut','Видео приходят с устройства хозяина: скачайте их, пока он не закрыл комнату.'));
   for(const [x,i,d] of items){
     const c=el('div','dub'+(x.best?' best':'')),n=el('b',null,x.w),b=el('button'),h=el('div','top'),tx=el('div'),st=d&&d.state;if(x.best)n.append(el('i',null,'Лучший дубль'));
     tx.append(n,el('small',null,['«'+x.t+'»',x.v].filter(Boolean).join(' · ')));b.type='button';b.id='get'+i;
