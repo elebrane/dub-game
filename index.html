@@ -1542,6 +1542,8 @@ $('q').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')qR
 const freeLast=list=>list.sort((x,y)=>!!x.license-!!y.license);
 function sortLib(){const o=DUB.folders;DUB.clips.sort((x,y)=>o.indexOf(x.id)-o.indexOf(y.id));freeLast(DUB.clips)}
 (function loadLib(){
+  // Ждём, пока выполнятся все скрипты страницы: список рисуют и функции из следующих блоков, а settings.js из кеша успевал загрузиться раньше них, и список оставался пустым.
+  if(document.readyState==='loading'){addEventListener('DOMContentLoaded',()=>loadLib(),{once:true});return}
   let left=DUB.folders.length;if(!left){renderLib();return}
   const done=()=>{if(--left<=0){sortLib();metaLoad();renderLib()}};
   DUB.folders.forEach(f=>{const sc=document.createElement('script');sc.src=BASE+f+'/settings.js';sc.onload=sc.onerror=done;document.head.append(sc)});
