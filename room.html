@@ -163,6 +163,10 @@ form{display:flex;flex-direction:column;gap:14px}
 .task.pic{flex-direction:row;align-items:center;gap:16px;border-radius:20px;padding:14px}.task.pic .lib{display:block;flex:0 0 52%;max-width:220px;margin:0}.task.pic .libcard{display:flex;width:100%;opacity:1;cursor:default;pointer-events:none}
 .task.pic .side{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.task.pic .side b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1}
 .vote .opt{font-family:var(--display);font-size:26px;padding:30px 18px;text-align:center;overflow-wrap:anywhere}
+/* Верх экрана итогов: сюда после анимации встаёт пьедестал (winAnim). --rows: ряды с местами после третьего. Одинаково в index.html и room.html. */
+.wstage{position:relative;--h:100vh;height:calc(clamp(400px,var(--h) - var(--cut,270px),660px) + var(--rows,0)*56px);border-radius:20px;background:var(--bg2);margin:0 0 26px}.wstage.flat{border-radius:20px 20px 0 0}
+@supports (height:100svh){.wstage{--h:100svh}}
+.sr{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .vote,.list{display:flex;flex-direction:column;gap:10px}
 .turn main{justify-content:center;text-align:center}.turn{background:var(--red)}.turn .mut,.turn header span{color:#fff}
 .item{border-top:1px solid var(--line);padding:12px 0}.item small{display:block;color:var(--muted)}
@@ -642,11 +646,13 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
     x.translate(0,-17.5+y);x.rotate(u<0?0:.16*spring(u,3.2,5));x.scale(.34,.34);x.lineWidth=15;x.stroke(STICK);x.fillStyle='#f4eadb';x.fill(STICK);x.restore();
   }
 }
-// Объявление победителя перед итогами: игроки падают на свои места, у каждого без звука крутится его лицо с записи. Последним мячик
-// встаёт на первое место, палка прибивает его, и точкой «!» оказывается лицо победителя. Код одинаковый в index.html и room.html.
+// Объявление победителя: игроки падают на свои места, у каждого без звука крутится его лицо с записи. Последним мячик
+// встаёт на первое место, палка прибивает его, и точкой «!» оказывается лицо победителя. Потом пьедестал сжимается в верх экрана итогов
+// (блок .wstage, его передают в put) и живёт там дальше. Код одинаковый в index.html и room.html.
 // w: h и b — строка и крупное слово, id, t — сколько секунд уже прошло у хозяина, ps — игроки по местам {n имя, p место, s голоса, f ключ лица, a номер животного, me}.
+// still: сразу готовый пьедестал в итогах, для тех, кто вернулся позже.
 // pic(ключ) даёт картинку с кадрами 5×4 или null, тогда в кружке говорящее животное. Всё считается от времени, поэтому на всех экранах идёт одинаково.
-function winAnim(w,pic,done){
+function winAnim(w,pic,done,still){
   const RED='#e5351f',DARK='#0e0c0b',CREAM='#f4eadb',BLOCK='#241e1b',BIG='"Dela Gothic One","Golos Text",Arial,sans-serif',TXT='"Golos Text",system-ui,Arial,sans-serif';
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,box=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d');
   box.setAttribute('role','status');box.style.cssText='position:fixed;inset:0;z-index:90;background:'+DARK+';touch-action:none;cursor:pointer';
@@ -659,7 +665,7 @@ function winAnim(w,pic,done){
   rest.slice().reverse().forEach(p=>{at.set(p,T);T+=step});if(rest.length)T+=.45;
   side.slice().reverse().forEach(p=>{at.set(p,T);T+=.95});
   T+=.15;const WHOP=[.5,.46,.22],LOSE=[.4,.26,.12],CT=.05;win.forEach((p,i)=>at.set(p,T+i*.07));
-  const SLAM=T+(K-1)*.07+WHOP.reduce((a,b)=>a+b+CT,0)+.16,END=SLAM+4.6,OUT=.5,FADE=.35;
+  const SLAM=T+(K-1)*.07+WHOP.reduce((a,b)=>a+b+CT,0)+.16,END=SLAM+4.6,MOVE=.75;
   // падение с высоты y0 на y1 и отскоки заданной длины; g выходит из первого падения
   function drop(t,y0,y1,d,k){
     const g=2*(y1-y0)/d[0]**2;if(t<d[0])return{y:y0+g*t*t/2,s:1+.16*clamp(t/d[0])};
@@ -670,16 +676,18 @@ function winAnim(w,pic,done){
   }
   // раскладка: пьедестал из трёх мест, остальные рядом ниже; несколько победителей стоят на одной высоте, а если их много, то сеткой
   let L=null;const font=(s,f,b)=>{x.font=(b||400)+' '+s+'px '+f};
-  function layout(W,H){
-    const phone=W<620,l=L={W,H,at:new Map(),blocks:[]},m=Math.min(W*.04,40),cap=phone?5:10,rows=Math.ceil(rest.length/cap),rd=Math.min(phone?54:78,H*.085),rh=rd+Math.max(34,rd*.5),floor=H-(rows?rows*rh+H*.025:0);
+  // k: 0 на весь экран, 1 на месте в итогах. Там ступени выше: на низком блоке на них должны поместиться имя и голоса
+  const capOf=W=>W<620?5:10,mix=(a,b,k)=>a+(b-a)*k;
+  function layout(W,H,k){
+    const phone=W<620,l=L={W,H,k,at:new Map(),blocks:[]},m=Math.min(W*.04,40),cap=capOf(W),rows=Math.ceil(rest.length/cap),rd=mix(Math.min(phone?54:78,H*.085),phone?46:58,k),rh=rd+Math.max(42,rd*.55),floor=H-(rows?rows*rh+H*.025:0);
     l.t1=Math.max(15,Math.min(H*.028,26));l.y1=H*.045+l.t1;l.big=Math.min(H*.105,W*.17);font(100,BIG);
     l.big=Math.min(l.big,(W-m*2)/x.measureText(w.b).width*100);l.y2=l.y1+l.t1*.5+Math.min(H*.105,W*.17)*.95;
     const top=l.y2+H*.03,put=(p,cx,y,d,b)=>l.at.set(p,{x:cx,y,d,b});
     const col=(p,cx,cw,bh,d)=>{const b={p,x:cx-cw/2,y:floor-bh,w:cw,h:bh+(rows?0:4),r:Math.min(18,cw*.12)};l.blocks.push(b);put(p,cx,b.y-d/2,d,b)};
-    const h1=Math.max(92,Math.min(floor*.25,230)),fit=(cw,free)=>Math.min(cw*.96,free/2.5);
+    const h1=mix(Math.max(92,Math.min(floor*.25,230)),Math.max(140,Math.min(floor*.34,210)),k),fit=(cw,free)=>Math.min(cw*.96,free/2.5);
     if(K===1){
       const S=Math.min(W-m*2,H*1.05),cw=S*.37,sw=S*.305,d=fit(cw,floor-h1-top);
-      col(win[0],W/2,cw,h1,d);side.forEach((p,i)=>col(p,W/2+(i?1:-1)*(cw+sw+8)/2,sw,h1*(p.p===2?.76:.58),Math.min(sw*.82,d*.8)));
+      col(win[0],W/2,cw,h1,d);side.forEach((p,i)=>col(p,W/2+(i?1:-1)*(cw+sw+8)/2,sw,h1*(p.p===2?mix(.76,.84,k):mix(.58,.7,k)),Math.min(sw*.82,d*.8)));
     }else if(K<=(phone?3:5)){
       const cw=Math.min((W-m*2)/K-8,H*.36),d=fit(cw,floor-h1*.8-top);win.forEach((p,i)=>col(p,W/2+(i-(K-1)/2)*(cw+8),cw,h1*.8,d));
     }else{
@@ -703,7 +711,7 @@ function winAnim(w,pic,done){
   const STICK=new Path2D('M-12.5 -87.5Q-19.9 -87.5 -19.9 -80.4Q-19.7 -50 -16.9 -24.9L-15 -5.6Q-14 0 -7.9 0L7.9 0Q14 0 15.2 -6.4L16.9 -24.9Q19.7 -50 19.9 -80.2Q19.6 -87.5 12.5 -87.5Z');
   let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,bits=Array.from({length:84},()=>({a:-Math.PI*(.04+.92*rnd()),v:.55+rnd()*.95,r:rnd()*6,q:rnd()*12-6,z:.6+rnd()*.8,dot:rnd()<.4,c:rnd()<.62?CREAM:DARK,k:Math.floor(rnd()*K)}));
   const letters=Array.from(w.b);
-  function draw(t,q){
+  function draw(t){
     const{W,H}=L,u=t-SLAM;x.globalAlpha=1;x.fillStyle=DARK;x.fillRect(0,0,W,H);
     x.save();x.translate(0,calm?0:H*.012*spring(u,7,12));
     if(u>0){ // красный заливает экран из-под победителя, по нему медленно идут лучи
@@ -724,10 +732,10 @@ function winAnim(w,pic,done){
     // дальние места падают позади пьедестала
     const land=p=>{const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)return;const o=calm?{y:c.y,s:1}:drop(v,-c.d,c.y,LOSE,.24);face(p,c.x,o.y,c.d,v+3,o.s,CREAM)};
     rest.forEach(land);
-    for(const p of rest){const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)continue;if(v>LOSE[0]||calm){const ts=Math.max(11,Math.min(14,c.d*.24));font(ts,TXT,600);x.fillStyle=CREAM;text(p.p+'. '+p.n,c.x,c.y+c.d/2+ts*1.35,c.d*1.95)}}
+    for(const p of rest){const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)continue;if(v>LOSE[0]||calm){const ts=Math.max(11,Math.min(14,c.d*.24));font(ts,TXT,600);x.fillStyle=CREAM;text(p.p+'. '+p.n,c.x,c.y+c.d/2+ts*1.35,c.d*1.95);x.globalAlpha=.75;font(ts*.92,TXT,400);text(p.s,c.x,c.y+c.d/2+ts*2.6,c.d*1.95);x.globalAlpha=1}}
     for(const b of L.blocks){ // ступени выезжают снизу
       const p=b.p,k=calm?1:out((t-.15-(p.p-1)*.08)/.5),y=b.y+(H-b.y+10)*(1-k),here=calm||(p.p===1?u>0:t>at.get(p)+LOSE[0]),c=b.x+b.w/2,press=here&&!calm?b.h*.05*Math.max(0,spring(p.p===1?u:t-at.get(p)-LOSE[0],4,9)):0;
-      x.fillStyle=u>0?DARK:BLOCK;x.beginPath();x.moveTo(b.x,H+20);x.lineTo(b.x,y+press+b.r);x.arcTo(b.x,y+press,b.x+b.r,y+press,b.r);x.arcTo(b.x+b.w,y+press,b.x+b.w,y+press+b.r,b.r);x.lineTo(b.x+b.w,rest.length?L.y0:H+20);x.lineTo(b.x,rest.length?L.y0:H+20);x.fill();
+      x.fillStyle=u>0?L.k&&!rest.length?ground:DARK:BLOCK;x.beginPath();x.moveTo(b.x,H+20);x.lineTo(b.x,y+press+b.r);x.arcTo(b.x,y+press,b.x+b.r,y+press,b.r);x.arcTo(b.x+b.w,y+press,b.x+b.w,y+press+b.r,b.r);x.lineTo(b.x+b.w,rest.length?L.y0:H+20);x.lineTo(b.x,rest.length?L.y0:H+20);x.fill();
       const ns=Math.min(b.w*.4,b.h*.36,64),ts=Math.max(12,Math.min(17,b.w*.115)),two=K>1||p.p>1;font(ns,BIG);x.fillStyle=p.p===1?RED:CREAM;text(String(p.p),c,y+press+ns*1.12);
       if(here){let ty=y+press+ns*1.12+ts*1.5;font(ts,TXT,600);x.fillStyle=CREAM;if(two){text(p.n,c,ty,b.w-12);ty+=ts*1.3}if(ty<b.y+b.h-ts*.4){font(ts*(two?.9:1.05),TXT,400);x.globalAlpha=.75;text(p.s,c,ty,b.w-8);x.globalAlpha=1}if(p.me&&p.p===1&&!two){font(ts*1.05,TXT,600);text('Это вы!',c,ty+ts*1.4,b.w-8)}}
     }
@@ -742,37 +750,55 @@ function winAnim(w,pic,done){
       if(n>-.13||calm){x.save();x.translate(c.x,calm?STAND:e);x.rotate(calm||n<.06?0:.08*spring(n-.06,3.2,5));x.scale(k*.74,k*sy*(calm?1:n<.06?.9:1+.09*spring(n-.06,5,9)));x.fillStyle=CREAM;x.fill(STICK);x.restore()}
     });
     x.restore();
-    if(q>0){const k=clamp(q/OUT);x.fillStyle=DARK;x.beginPath();x.arc(L.cx,L.cy,Math.hypot(W,H)*k*k*k,0,7);x.fill()} // точка растёт и закрывает экран
   }
-  const t0=performance.now()-(w.t||0)*1000;let exit=0,over=false,raf=0,timer=0;
+  let t0=performance.now()-Math.max(w.t||0,still?SLAM+4:0)*1000,exit=0,docked=!!still,over=false,raf=0,timer=0,stage=null,ground=DARK;
   const now=()=>(performance.now()-t0)/1000,told=()=>{if(!say.textContent)say.textContent=w.h+': '+win.map(p=>p.n).join(', ')};
-  function stop(){if(over)return;over=true;cancelAnimationFrame(raf);clearTimeout(timer);removeEventListener('keydown',key,true);box.remove();done&&done()}
-  function leave(){if(exit||over)return;exit=now();clearTimeout(timer);timer=setTimeout(stop,(calm?0:OUT+FADE)*1000+400);if(calm)stop()}
+  const halt=()=>{cancelAnimationFrame(raf);clearTimeout(timer);removeEventListener('keydown',key,true)};
+  function stop(){if(over)return;over=true;halt();box.remove();if(!docked&&done)done()}
+  // Конец показа. Нажали раньше удара: сразу удар, чтобы в итоги уехал уже полный пьедестал.
+  function leave(){if(exit||docked||over)return;t0-=Math.max(0,SLAM-.13-now())*1000;exit=performance.now();clearTimeout(timer);timer=setTimeout(settle,MOVE*1000+400);if(calm)settle()}
+  function settle(){
+    if(docked||over)return;halt();docked=true;t0-=Math.max(0,SLAM+1-now())*1000;box.remove();if(stage)attach();if(done)done();
+  }
+  function attach(){ // дальше это просто верх страницы: её можно листать, имена и голоса рядом есть текстом
+    box.removeAttribute('role');say.remove();box.style.cssText='position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none';stage.append(box);halt();tick();
+  }
+  function put(el){ // итоги перерисованы: пьедестал переезжает в новый блок
+    if(over)return;stage=el;ground=getComputedStyle(el).getPropertyValue('--ground').trim()||DARK;el.classList.toggle('flat',!rest.length);
+    el.style.setProperty('--rows',Math.ceil(rest.length/capOf(el.clientWidth||innerWidth)));if(docked)attach();
+  }
   function key(e){if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Shift')return;e.preventDefault();e.stopPropagation();if(now()>.5)leave()}
   function tick(){
-    if(over)return;const t=now(),W=box.clientWidth,H=box.clientHeight;if(!W||!H){raf=requestAnimationFrame(tick);return}
-    if(!L||L.W!==W||L.H!==H){const r=Math.min(devicePixelRatio||1,2,Math.sqrt(5e6/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
-    if(t>SLAM)told();if(!exit&&t>=(calm?5:END))leave();if(over)return;
-    const q=exit?t-exit:0;draw(calm?SLAM+3:t,q);
-    if(q>OUT){box.style.opacity=Math.max(0,1-(q-OUT)/FADE);if(q>OUT+FADE)return stop()}
-    raf=requestAnimationFrame(tick);
+    if(over)return;let k=docked?1:0;
+    if(exit&&!docked){
+      const v=clamp((performance.now()-exit)/1000/MOVE),r=stage&&stage.isConnected?stage.getBoundingClientRect():null;if(v>=1||!r||!r.width)return settle();
+      k=v<.5?4*v**3:1-(2-2*v)**3/2;const y=box.style;y.inset='auto';y.left=r.left*k+'px';y.top=r.top*k+'px';y.width=mix(innerWidth,r.width,k)+'px';y.height=mix(innerHeight,r.height,k)+'px';y.overflow='hidden';y.borderRadius=20*k+'px '+20*k+'px '+(rest.length?20*k+'px '+20*k+'px':'0 0');
+    }
+    const t=now(),W=box.clientWidth,H=box.clientHeight,b=docked&&W?box.getBoundingClientRect():null;
+    if(!W||!H||b&&(b.bottom<0||b.top>innerHeight)){if(docked)timer=setTimeout(tick,300);else raf=requestAnimationFrame(tick);return} // не видно: не рисуем
+    if(!L||L.W!==W||L.H!==H||L.k!==k){const r=Math.min(devicePixelRatio||1,2,Math.sqrt((k?3e6:5e6)/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,k);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
+    if(t>SLAM&&!docked)told();if(!exit&&!docked&&t>=(calm?5:END))leave();if(over||docked&&!b)return;
+    draw(calm?SLAM+3:t);
+    if(docked)timer=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?1000:25);else raf=requestAnimationFrame(tick); // в итогах около 30 кадров в секунду
   }
-  box.addEventListener('click',()=>{if(now()>.5)leave()});addEventListener('keydown',key,true);
-  timer=setTimeout(leave,Math.max(0,(END-(w.t||0))*1000+1500)); // вкладка скрыта и кадры не идут: итоги всё равно откроются
-  document.body.append(box);
   for(const f of['400 40px "Dela Gothic One"','600 16px "Golos Text"'])try{document.fonts.load(f,w.b+w.h+'Итоги1234567890').catch(()=>{})}catch(e){}
-  tick();return{stop,SLAM,END};
+  if(!docked){
+    box.addEventListener('click',()=>{if(now()>.5)leave()});addEventListener('keydown',key,true);
+    timer=setTimeout(leave,Math.max(0,(END-(w.t||0))*1000+1500)); // вкладка скрыта и кадры не идут: итоги всё равно откроются
+    document.body.append(box);tick();
+  }
+  return{stop,put,SLAM,END};
 }
-// Лица приходят заранее, пока идёт показ. Анимация играет один раз за партию; кто вернулся позже, сразу видит итоги.
+// Лица приходят заранее, пока идёт показ. Анимация играет один раз за партию; кто вернулся позже, сразу видит готовый пьедестал.
 const faces={};let winId=0,winNow=null;
 function onFace(m){
   const k=String(m.k||''),d=m.data;if(!/^\d+:\d+$/.test(k)||!d)return;const game=k.split(':')[0];for(const q in faces)if(q.split(':')[0]!==game)delete faces[q];
   const i=new Image(),u=URL.createObjectURL(new Blob([d],{type:'image/jpeg'}));i.src=u;i.decode().then(()=>{faces[k]=i}).catch(()=>{}).finally(()=>URL.revokeObjectURL(u));
 }
 function winPlay(w){
-  if(!w){if(winNow)winNow.stop();return}
-  if(w.id===winId)return;winId=w.id;if(!(w.t<4)||!Array.isArray(w.ps))return;
-  winNow=winAnim(w,k=>faces[k]||null,()=>{winNow=null});
+  if(!w){if(winNow)winNow.stop();winNow=null;return}
+  if(w.id===winId&&winNow||!Array.isArray(w.ps))return;const seen=w.id===winId;winId=w.id;
+  if(winNow)winNow.stop();winNow=winAnim(w,k=>faces[k]||null,null,seen||!(w.t<4));
 }
 // Логотип живёт по кругу, пока on() истинно: мячик дважды отскакивает от букв, падает за словом, палка прибивает его, и выходит «!».
 // Потом название стоит целым, точка срывается вниз, за ней палка, и всё сначала. Код одинаковый в index.html и room.html.
@@ -896,7 +922,9 @@ function draw(){
   if(view.kind!=='record'&&frame&&!frame.hidden){studio(false);toFrame({t:'stop'})}
   winPlay(view.win);
   const o=view,y=scrollY,stay=o.kind==='pick'&&pickBox.isConnected,y0=stay?pickBox.getBoundingClientRect().top:0,to=o.kind==='pick'?pickHead:main;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');
-  homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';if(stay){if($('dubs'))$('dubs').remove()}else{peekStop();main.textContent=''}pickHead.textContent='';if(o.lobby)lobbyLogo();to.append(el('h1',null,o.head));if(o.text)to.append(el('p',o.lobby?'':'mut',o.text));if(o.note)to.append(el('p','mut',o.note));
+  homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';if(stay){if($('dubs'))$('dubs').remove()}else{peekStop();main.textContent=''}pickHead.textContent='';if(o.lobby)lobbyLogo();
+  if(o.win&&winNow){const g=el('div','wstage');main.append(g);winNow.put(g)}
+  to.append(el('h1',o.win?'sr':null,o.head));if(o.text)to.append(el('p',o.lobby?'':'mut',o.text));if(o.note)to.append(el('p','mut',o.note));
   if(Array.isArray(o.zoo)&&o.kind!=='pick'){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}to.append(u)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
@@ -908,7 +936,7 @@ function draw(){
   }else if(filt.q||filt.cat){filt.q=filt.cat='';pk('q').value=''}
   if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
   if(o.kind==='record'){const l=el('div','list');l.id='tasks';main.append(l);paint()}
-  if(o.list){const l=el('div');o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
+  if(o.list&&(o.win||!o.list.every(x=>/^0/.test(x.s)))){const l=el('div',o.win?'sr':null);o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
   addDubs();if(y&&o.kind==='final')scrollTo(0,y);
   const k=o.kind+o.head;if((o.kind==='turn'||o.kind==='vote')&&k!==buzz&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}buzz=k;
 }
