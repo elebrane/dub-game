@@ -1980,7 +1980,7 @@ function camBox(W,H,min){
   if(!camPos){const d=Math.max(min||0,m*part);return{d,cx:m*.04+d/2,cy:H-m*.04-d/2}}
   const d=lim(m*.12,camPos.d*m,m);return{d,cx:lim(d/2,camPos.x*W,W-d/2),cy:lim(d/2,camPos.y*H,H-d/2)};
 }
-let camHeld=false,camView=null; // где кружок сейчас на экране: картинка ролика (ox, oy, w, h) и сам кружок
+let camHeld=false,camDrawn=0,camFrom=null,camView=null; // где кружок сейчас на экране: картинка ролика (ox, oy, w, h) и сам кружок
 function drawCam(x,put,iw,ih,cx,cy,d,o){
   const n=Math.min(iw,ih),lw=Math.max(2,d*.025),r=d/2;if(!n)return;
   x.save();x.beginPath();x.arc(cx,cy,r-lw/2,0,Math.PI*2);x.save();x.clip();if(o&&o.mirror){x.translate(cx*2,0);x.scale(-1,1)}
@@ -2011,11 +2011,12 @@ let airA=1,airT=0,airLost=0;
   const ox=(W-dw)/2,oy=(H-dh)/2,q=camBox(dw,dh,84),d=Math.round(q.d),dpr=Math.min(2,window.devicePixelRatio||1),px=Math.round(d*dpr);
   // На стандартном месте кружок приподнимается, чтобы не закрывать кнопки плеера; выбранное игроком место не меняем.
   let cx=ox+q.cx,cy=oy+q.cy;if(!camPos&&!st.classList.contains('idle'))cy=Math.max(d/2+4,Math.min(cy,H-62-d/2));
-  if(pic&&c.width!==px)c.width=c.height=px;
+  // Камера даёт 30 кадров в секунду, а экран обновляется до 120 раз: место кружка меняем каждый раз, картинку перерисовываем вслед за камерой.
+  const redo=c.hidden||c.width!==px||camFrom!==e||now-camDrawn>28;if(pic&&c.width!==px)c.width=c.height=px;
   const css=c.style;css.width=css.height=d+'px';css.left=cx-d/2+'px';css.top=cy-d/2+'px';
   grip.style.left=cx+d*.354+'px';grip.style.top=cy+d*.354+'px';grip.hidden=false;c.classList.toggle('auto',!camPos);grip.classList.toggle('auto',!camPos);
   camView={ox,oy,w:dw,h:dh,cx,cy,d};
-  if(!pic)return;const x=c.getContext('2d');x.clearRect(0,0,px,px);drawCam(x,putEl(e),e.videoWidth,e.videoHeight,px/2,px/2,px,{mirror:live,rec:live&&camRec});c.hidden=false;
+  if(!pic||!redo)return;camDrawn=now;camFrom=e;const x=c.getContext('2d');x.clearRect(0,0,px,px);drawCam(x,putEl(e),e.videoWidth,e.videoHeight,px/2,px/2,px,{mirror:live,rec:live&&camRec});c.hidden=false;
 })();
 // Кружок двигается мышью или пальцем; за край или точку на краю меняется размер. Место запоминается для всех роликов.
 {
@@ -2294,11 +2295,15 @@ function renderResume(){
 }
 // Вход в игру: три кнопки. Картотека одиночной игры открывается с него, «назад» и логотип возвращают сюда.
 function showStart(on){document.body.classList.toggle('start',on);$('backTop').hidden=on;window.scrollTo(0,0)}
+// Ушли с ролика: записи остаются, а раскодированный звук и видео кружков выгружаем, иначе за вечер их копятся десятки. Понадобятся, прочитаются заново.
+function takesRest(q){for(const s of q){if(s.au)s.au.pause();s.au=s.pcm=null;const c=s.cam;if(c&&c.el){c.el.remove();c.el.removeAttribute('src');c.el.load();URL.revokeObjectURL(c.src);c.el=c.src=null}}}
+// Микрофон закрываем, только если браузер запомнил разрешение, чтобы не спрашивать его на каждом ролике.
+async function micRest(){if(!stream||party.on)return;try{if((await navigator.permissions.query({name:'microphone'})).state==='granted'&&$('work').hidden&&!busy)micOff()}catch(e){}}
 function goHome(){
   if(studio.on){if(!busy&&!exporting)studioSay({t:'back'});return}
   if(busy||exporting)return;if($('work').hidden&&!party.on){closeModals();showStart(true);return}finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
-  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;camSync();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
+  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;camSync();takesRest(segs);micRest();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
@@ -2355,7 +2360,7 @@ function finTick(){
   });
   bgTick(t,cur>=0&&playing);
   const sk=$('finSeek');if(+sk.max!==d&&d)sk.max=d;if(document.activeElement!==sk||playing)sk.value=t;
-  $('finTime').textContent=fmt(t)+' / '+fmt(d);
+  finClock(t,d);
   $('icoPlay').toggleAttribute('hidden',playing);$('icoPause').toggleAttribute('hidden',!playing);
   flag(cur<0?'':actx&&actx.state!=='running'?'Коснитесь экрана, чтобы включить звук':'Ваш голос');
   requestAnimationFrame(finTick);
@@ -2399,11 +2404,13 @@ let idleT=0;
 function poke(){stageEl.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!v.paused||busy)stageEl.classList.add('idle')},2600)}
 for(const ev of['pointermove','pointerdown','focusin'])stageEl.addEventListener(ev,poke);
 stageEl.addEventListener('click',e=>{if(e.target.closest('.pc'))return;if(!busy&&!exporting)$('finPlay').click();poke()});
+// Одинаковый текст не переписываем: иначе страница пересчитывается на каждом кадре.
+function finClock(t,d){const q=fmt(t)+' / '+fmt(d),e=$('finTime');if(e.textContent!==q)e.textContent=q}
 (function uiTick(){
   workFrame(uiTick);if($('work').hidden)return;
   const t=v.currentTime||0,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended,sk=$('finSeek');
   if(d&&+sk.max!==d)sk.max=d;if(document.activeElement!==sk||playing||busy)sk.value=t;
-  $('finTime').textContent=fmt(t)+' / '+fmt(d);
+  finClock(t,d);
   $('icoPlay').toggleAttribute('hidden',playing);$('icoPause').toggleAttribute('hidden',!playing);
   if(v.paused&&!busy)stageEl.classList.remove('idle');
   if(!$('mark').hidden){const h=$('tlHead'),x=t*tlPps;h.style.transform='translateX('+x+'px)';
@@ -3235,7 +3242,7 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 // a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
 // reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. pin: {list кадры, step мс на кадр}, выбранный отрывок:
 // он без звука крутится над головой в рамке, а «!» тогда стоит под рамкой. Код одинаковый в index.html и room.html.
-const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
+const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0;
 function zooEl(a,m,label,reel,pin,key=a){ // key: второй рисунок того же животного на том же экране
   let z=zooAll.get(key);const now=performance.now()/1000;
   if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={a,c,m,at:m===2?-9:now};zooAll.set(key,z)}
@@ -3251,9 +3258,9 @@ function whoEl(w,p){
   w.parentNode.style.setProperty('--who',w.offsetWidth+'px');
 }
 function zooLoop(ms){
-  zooRaf=0;let on=false;const go=ms-zooTick>30;if(go)zooTick=ms;
-  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(go&&z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
-  if(on)zooRaf=requestAnimationFrame(zooLoop);
+  zooRaf=0;let on=false;
+  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
+  if(on)zooRaf=setTimeout(()=>requestAnimationFrame(zooLoop),25); // около 30 кадров в секунду: между ними страница отдыхает
 }
 function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
   const big=z.reel,W=big?170:120,H=big?152:112,hx=big?58:50,hy=big?106:66,c=z.c,w=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2)),h=Math.round(w*H/W);if(c.width!==w||c.height!==h){c.width=w;c.height=h}

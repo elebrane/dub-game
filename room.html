@@ -602,7 +602,7 @@ function zooHead(x,k,t,m){ // m: 1 задумался и смотрит ввер
 // a: номер животного, m: 0 просто говорит, 1 думает, 2 выбрал. У каждого животного один холст на все перерисовки экрана, поэтому движение не сбивается.
 // reel: кадры роликов, тогда рисунок крупный и в облачке вместо точек листаются они. pin: {list кадры, step мс на кадр}, выбранный отрывок:
 // он без звука крутится над головой в рамке, а «!» тогда стоит под рамкой. Код одинаковый в index.html и room.html.
-const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0,zooTick=0;
+const zooAll=new Map(),zooCalm=matchMedia('(prefers-reduced-motion:reduce)');let zooRaf=0,zooNext=0;
 function zooEl(a,m,label,reel,pin,key=a){ // key: второй рисунок того же животного на том же экране
   let z=zooAll.get(key);const now=performance.now()/1000;
   if(!z){const c=document.createElement('canvas');c.className='zc';c.setAttribute('role','img');z={a,c,m,at:m===2?-9:now};zooAll.set(key,z)}
@@ -618,9 +618,9 @@ function whoEl(w,p){
   w.parentNode.style.setProperty('--who',w.offsetWidth+'px');
 }
 function zooLoop(ms){
-  zooRaf=0;let on=false;const go=ms-zooTick>30;if(go)zooTick=ms;
-  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(go&&z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
-  if(on)zooRaf=requestAnimationFrame(zooLoop);
+  zooRaf=0;let on=false;
+  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
+  if(on)zooRaf=setTimeout(()=>requestAnimationFrame(zooLoop),25); // около 30 кадров в секунду: между ними страница отдыхает
 }
 function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
   const big=z.reel,W=big?170:120,H=big?152:112,hx=big?58:50,hy=big?106:66,c=z.c,w=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2)),h=Math.round(w*H/W);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
