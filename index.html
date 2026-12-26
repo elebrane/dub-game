@@ -334,7 +334,8 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .cuebox video{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}.cuebox i{position:absolute;left:var(--tx);top:100%;margin:3px 0 0 -13px;border:13px solid transparent;border-top:18px solid var(--cream);border-bottom:0;transform:scale(var(--ts,1));transform-origin:50% 0}.cuebox.under i{top:auto;bottom:100%;margin:0 0 3px -13px;border-top:0;border-bottom:18px solid var(--cream)}
 .cuebox.on i{transition:left .3s,transform .3s}.cuebox.on.back i{transition-timing-function:cubic-bezier(.4,0,.2,1)}
 @media(prefers-reduced-motion:reduce){.cuebox.on,.cuebox.on i{transition:none}}
-.plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
+.plist .btn{margin-top:8px}
+.plist .kick{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
 .pshow{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}.pshow input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
@@ -3490,7 +3491,7 @@ function people(lobby){
     const li=el('li',(p.phone&&!p.conn?'off ':'')+(p.zoo!=null?'zoo':!lobby&&p.clip?'ok':''));if(p.zoo!=null)li.append(zooEl(p.zoo,zooMood(p),lobby?'в комнате':p.clip?'видео выбрано':'выбирает видео',rl,p.clip&&p.pin));li.append(el('span',null,p.name));
     if(p.phone&&!p.conn)li.append(el('small',null,'нет связи'));
     if(p.aud)li.append(el('small',null,'зритель'));
-    else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>pickOpen(p));li.append(b)}}
+    else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button','btn sm'+(p.clip?'':' primary'),p.clip?'Изменить':'Выбрать');b.type='button';b.setAttribute('aria-label',b.textContent+' видео: '+p.name);b.addEventListener('click',()=>pickOpen(p));li.append(b)}}
     if(lobby){const x=el('button','kick','×');x.type='button';x.setAttribute('aria-label','Убрать игрока '+p.name);x.addEventListener('click',()=>{send(p,{t:'view',kind:'end',head:'Хозяин убрал вас из комнаты',text:''});party.players=party.players.filter(q=>q!==p);partyDraw()});li.append(x)}
     u.append(li)}
   return u;
