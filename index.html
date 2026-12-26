@@ -2904,16 +2904,16 @@ function picBtn(b,pic,say){b.classList.add('ic');b.innerHTML=PIC[pic];b.title=sa
 const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
-/* Таймер выбора видео. Рисунки на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
+/* Таймер выбора видео: хлопушка с цифрами. Рисунок на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
 const pickArt=(()=>{
-// поле 240×200, центр в нуле. p: доля оставшегося времени, L: мс до конца (после нуля отрицательные), t: секунды
-const CR='#f4eadb',RED='#e5351f',DK='#0e0c0b',BG='#1a1614',LN='rgba(244,234,219,.22)';
+// поле 240×200, центр в нуле. p: доля оставшегося времени, L: мс до конца (после нуля отрицательные)
+const CR='#f4eadb',RED='#e5351f',DK='#0e0c0b';
 const said=L=>{const s=Math.max(0,Math.ceil(L/1000));return s>10?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
 function put(x,txt,k,cx,cy,c){x.font='400 '+k+'px "Dela Gothic One","Golos Text",Arial,sans-serif';x.fillStyle=c;x.textAlign='left';x.textBaseline='alphabetic';const m=x.measureText(txt);x.fillText(txt,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
 const beat=L=>!zooCalm.matches&&L>0&&L<=10000?1+.16*Math.pow((L%1000||1000)/1000,5):1; // последние 10 с цифра бьётся
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
-const T={};
-T.clap=(x,p,L,t)=>{
+// хлопушка: планка опускается всё время выбора, перед нулём замахивается и хлопает
+const clap=(x,p,L)=>{
   const stick=(w,h)=>{x.save();rr(x,0,-h,w,h,5);x.fillStyle=CR;x.fill();x.clip();x.fillStyle=DK;for(let i=-1;i<8;i++){x.beginPath();x.moveTo(i*34+8,0);x.lineTo(i*34+25,0);x.lineTo(i*34+39,-h);x.lineTo(i*34+22,-h);x.fill()}x.restore()};
   let a=5+16*p;if(L<800)a=L>110?5+17*Math.sin((1-(L-110)/690)*Math.PI/2):L>0?22*L/110:0;
   const e=L<0?Math.min(1,-L/420):0,sh=e?Math.sin(e*22)*5*(1-e):0;x.save();x.translate(0,sh);
@@ -2921,31 +2921,9 @@ T.clap=(x,p,L,t)=>{
   x.save();x.translate(-94,-13);x.rotate(-a*Math.PI/180);x.translate(-2,0);stick(188,22);x.restore();
   x.fillStyle=RED;x.beginPath();x.arc(-85,-12,7,0,7);x.fill();
   const s=said(L);put(x,s,(L>10000?54:66)*beat(L),0,55,L<=10000?RED:DK);
-  if(e&&e<1){x.strokeStyle=RED;x.lineWidth=6*(1-e)+1;x.lineCap='round';for(const [i,g] of [[-1.05,0],[-.75,0],[-.45,0]]){const q=26+40*e;x.beginPath();x.moveTo(92+Math.cos(i)*q*.3,-24+Math.sin(i)*q*.6);x.lineTo(92+Math.cos(i)*q*.8,-24+Math.sin(i)*q*1.5);x.stroke()}}
+  if(e&&e<1){x.strokeStyle=RED;x.lineWidth=6*(1-e)+1;x.lineCap='round';for(const i of [-1.05,-.75,-.45]){const q=26+40*e;x.beginPath();x.moveTo(92+Math.cos(i)*q*.3,-24+Math.sin(i)*q*.6);x.lineTo(92+Math.cos(i)*q*.8,-24+Math.sin(i)*q*1.5);x.stroke()}}
   x.restore()};
-T.reel=(x,p,L,t)=>{
-  const R=52,y=-45,rad=q=>Math.sqrt(15*15+(46*46-15*15)*q);
-  const reel=(cx,q,c)=>{const r=rad(q);x.save();x.translate(cx,y);x.fillStyle='#2a231f';x.beginPath();x.arc(0,0,R,0,7);x.fill();x.fillStyle=c;x.beginPath();x.arc(0,0,r,0,7);x.fill();
-    x.rotate(-(L>0?t*46/r*1.3:0));x.strokeStyle=CR;x.lineWidth=4;x.beginPath();x.arc(0,0,R-2,0,7);x.stroke();x.lineWidth=7;for(let i=0;i<3;i++){x.rotate(Math.PI*2/3);x.beginPath();x.moveTo(0,8);x.lineTo(0,R-4);x.stroke()}x.fillStyle=CR;x.beginPath();x.arc(0,0,13,0,7);x.fill();x.fillStyle=DK;x.beginPath();x.arc(0,0,5,0,7);x.fill();x.restore();return r};
-  const a=rad(p),b=rad(1-p);x.strokeStyle=RED;x.lineWidth=4;x.lineJoin='round';x.beginPath();x.moveTo(-64-a,y);x.lineTo(-92,20);x.lineTo(92,20);x.lineTo(64+b,y);x.stroke();
-  reel(-64,p,RED);reel(64,1-p,RED);x.fillStyle=CR;for(const c of[-90,90]){x.beginPath();x.arc(c,18,8,0,7);x.fill()}rr(x,-15,9,30,20,5);x.fill();
-  put(x,said(L),54*beat(L),0,68,L<=3000?RED:CR)};
-T.lead=(x,p,L,t)=>{
-  const R=94,a=-Math.PI/2+(1-p)*Math.PI*2;x.fillStyle='#2a231f';x.beginPath();x.arc(0,0,R,0,7);x.fill();
-  if(p>0){x.fillStyle=L<=10000?RED:'#6b6057';x.beginPath();x.moveTo(0,0);x.arc(0,0,R-3,a,Math.PI*1.5);x.fill()}
-  x.strokeStyle=LN;x.lineWidth=1.5;x.beginPath();x.moveTo(-118,0);x.lineTo(118,0);x.moveTo(0,-99);x.lineTo(0,99);x.stroke();
-  x.strokeStyle=CR;x.lineWidth=4;x.beginPath();x.arc(0,0,R,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(0,0,R-12,0,7);x.stroke();
-  x.save();x.rotate(a);x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(0,0);x.lineTo(R-4,0);x.stroke();x.restore();
-  x.fillStyle=BG;x.beginPath();x.arc(0,0,58,0,7);x.fill();
-  put(x,said(L),(L>10000?31:62)*beat(L),0,0,CR)};
-T.mic=(x,p,L,t)=>{
-  const hot=L>0&&L<=10000,q=hot?Math.sin(t*38)*1.6*(1-L/10000):0;x.save();x.translate(-66+q,0);
-  x.strokeStyle=CR;x.lineWidth=7;x.lineCap='round';x.beginPath();x.arc(0,14,47,.12,Math.PI-.12);x.moveTo(0,62);x.lineTo(0,90);x.moveTo(-28,92);x.lineTo(28,92);x.stroke();
-  x.save();rr(x,-34,-96,68,140,34);x.fillStyle='#2a231f';x.fill();x.clip();const top=44-140*p;x.fillStyle=RED;x.beginPath();x.moveTo(-40,50);for(let i=-40;i<=40;i+=4)x.lineTo(i,top+(p>0?Math.sin(i*.11+t*3)*3:6));x.lineTo(40,50);x.fill();
-  x.strokeStyle='rgba(14,12,11,.42)';x.lineWidth=2.5;for(let i=-10;i<14;i++){x.beginPath();x.moveTo(-50,-100+i*15);x.lineTo(50,-60+i*15);x.moveTo(50,-100+i*15);x.lineTo(-50,-60+i*15);x.stroke()}x.restore();
-  x.strokeStyle=CR;x.lineWidth=5;rr(x,-34,-96,68,140,34);x.stroke();x.restore();
-  put(x,said(L),(L>10000?44:78)*beat(L),56,-22,L<=3000?RED:CR)};
-return {T,said}})();
+return {clap,said}})();
 const timer={el:null,end:0,all:1,part:0,at:0,raf:0,said:''};
 function timerEl(left,all){
   if(!timer.el){timer.el=document.createElement('canvas');timer.el.className='timer';timer.el.setAttribute('role','timer')}
@@ -2957,7 +2935,7 @@ function timerDraw(now){
   if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
   const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
   timer.part=goal>timer.part?goal:timer.part+(goal-timer.part)*Math.min(1,dt*7); // время сократилось: рисунок быстро догоняет
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.T[window.TV||'clap'](x,timer.part,L,now/1000);
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.clap(x,timer.part,L);
   if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','До конца выбора: '+s)}
 }
 
