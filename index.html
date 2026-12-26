@@ -3163,11 +3163,11 @@ function partyDraw(){
     }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход по ссылке не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход по ссылке сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
       if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
     B.append(j,people(true));
-    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
+    const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим устройством';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=picBtn(el('button','btn sm'),'add','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
     const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;const who=el('div'),go=el('div'),end=el('div','lobbygo');
-    if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Этот компьютер только показывает'));who.append(w)}
+    if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Это устройство только показывает'));who.append(w)}
     if(!party.show)who.append(add);
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     if(n<MINP)go.append(el('span','note','Нужно минимум трое'));go.append(s);end.append(who,go);B.append(end);
