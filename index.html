@@ -369,6 +369,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .vs .p{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}.vs .p:first-child{grid-area:a}.vs .p+.p{grid-area:b}
 .vs .zc{width:min(100%,210px);height:auto;aspect-ratio:15/14;translate:8.3% 0} /* справа на холсте место для облачка, голову возвращаем в середину */
 .vs .p b{max-width:100%;font-family:var(--display);font-weight:400;font-size:clamp(19px,2.6vw,32px);line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+.vs .none .zc,.vs .none b{opacity:.35}.vs small{color:var(--muted);font-size:16px}
 .vs>i{grid-area:v;justify-self:center;font-style:normal;font-family:var(--display);font-size:clamp(34px,min(5.4vw,9vh),70px);line-height:1;color:var(--cinnabar);transform:rotate(-6deg)}
 .vs .lib{grid-area:c;display:block;width:min(100%,38vh);margin:0 auto}.vs .libcard{display:flex;width:100%;opacity:1;cursor:default;pointer-events:none}
 @media (max-width:620px){.vs{grid-template:"a v b" auto "c c c" auto/minmax(0,1fr) auto minmax(0,1fr)}.vs .zc{width:min(100%,150px)}}
@@ -3226,8 +3227,11 @@ addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preven
 // Противостояние перед показом ролика: двое в порядке озвучки, под ними сам ролик.
 function vsBox(R){
   const box=el('section','vs'),w=el('div','lib'),f=cardOf(R.clip),b=cardFace(f);
-  for(const [i,id] of R.who.entries()){const p=pById(id)||{name:'?'},d=el('div','p');if(p.zoo!=null){const z=zooEl(p.zoo,0,'');z.setAttribute('aria-hidden','true');d.append(z)}d.append(el('b',null,p.name));box.append(d);}
-  cardPic(R.clip,b.querySelector('.shot'),f.cr);b.disabled=true;w.append(b);box.append(el('i',null,'VS'),w);return box;
+  for(const [i,id] of R.who.entries()){
+    const p=pById(id)||{name:'?'},d=el('div','p'+(R.takes[i]?'':' none'));
+    if(p.zoo!=null){const z=zooEl(p.zoo,0,'',null,null,'vs'+i);zooAll.get('vs'+i).loop=()=>R.loops&&R.loops[i]&&R.loops[i].img;z.setAttribute('aria-hidden','true');d.append(z)}
+    d.append(el('b',null,p.name));if(!R.takes[i])d.append(el('small',null,'без дубля'));box.append(d)}
+  cardPic(R.clip,b.querySelector('.shot'),f.cr);b.disabled=true;w.append(b);if(R.takes[0]&&R.takes[1])box.append(el('i',null,'VS'));box.append(w);return box;
 }
 // Список под экраном комнаты: перерисовываем, только если сменились игрок или сами ролики, иначе обновляем отметки и отрывок под мышкой не обрывается.
 function pickDraw(){
@@ -3239,6 +3243,7 @@ function pickOpen(p){party.pickFor=p.id;p.ownErr='';ownCard.querySelector('.err'
 function partyDraw(){
   document.body.classList.toggle('lobby',party.on&&party.phase==='lobby');pickDraw();
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
+  loopRun();
   const B=$('partyBody'),R=party.rounds[party.r],ph=party.phase,f=document.activeElement,keep=f&&B.contains(f)&&f.id?[f.id,f.value,f.selectionStart]:null,draft=$('partyName')?$('partyName').value:'';
   $('partyTop').textContent=ph==='lobby'?'Код комнаты':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
   B.textContent='';
@@ -3276,7 +3281,7 @@ function partyDraw(){
     const b=btn(n===all.length?'Начать показ':'Начать показ без остальных',()=>{party.r=0;party.t=0;beginShow();faceRun()},n===all.length?'red':'');b.id='partyShow';b.disabled=!n;
     const w=row(b,el('span','note','Если играете не рядом, перед показом включите трансляцию этого окна со звуком.'));w.style.marginTop='18px';B.append(w);
   }else if(ph==='show'){
-    B.append(el('h2',null,'Ролик '+(party.r+1)+' из '+party.rounds.length));if(!R.takes[0]||!R.takes[1])B.append(el('p','lead','Озвучивает '+pName(R.who[party.t])+', второго дубля нет.'));B.append(vsBox(R));
+    B.append(el('h2',null,'Ролик '+(party.r+1)+' из '+party.rounds.length));B.append(vsBox(R));
     B.append(row(picBtn(btn('',()=>openTake(party.r,party.t,'fin'),'red'),'play','Включить')));
   }else if(ph==='vote'){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length;
@@ -3354,7 +3359,7 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
   const x=c.getContext('2d'),calm=zooCalm.matches,t=calm?1.2:now,v=calm?9:now-z.at,m=z.m===2&&v<0?1:z.m,clamp=q=>Math.min(1,Math.max(0,q)),spring=(q,f,d)=>q<0?0:Math.exp(-d*q)*Math.sin(2*Math.PI*f*q);
   x.setTransform(w/W,0,0,w/W,0,0);x.clearRect(0,0,W,H);
   const hop=m===2?Math.max(0,spring(v-.12,2.2,5))*13:0;
-  x.save();x.translate(hx,hy-hop);x.beginPath();x.arc(0,0,43,0,7);x.fillStyle=m===2?'#f4eadb':'rgba(244,234,219,.3)';x.fill();x.beginPath();x.arc(0,0,40,0,7);x.clip();x.scale(.4,.4);zooHead(x,a,t,m===2&&v>1.1?0:m);x.restore();
+  x.save();x.translate(hx,hy-hop);x.beginPath();x.arc(0,0,43,0,7);x.fillStyle=m===2?'#f4eadb':'rgba(244,234,219,.3)';x.fill();x.beginPath();x.arc(0,0,40,0,7);x.clip();const g=z.loop&&z.loop();if(g){const n=calm?0:Math.floor(t*10)%38,f=n<20?n:38-n,q=g.naturalWidth/5;x.drawImage(g,f%5*q,Math.floor(f/5)*q,q,q,-40,-40,80,80)}else{x.scale(.4,.4);zooHead(x,a,t,m===2&&v>1.1?0:m)}x.restore(); // loop: кадры 5×4 с камеры игрока вместо животного
   if(m===1){ // облачко с точками
     const k=v<0?1:clamp(v/.25)*(1+.25*spring(v-.1,3,8)),b=Math.sin(t*1.7+a)*1.6,dot=(cx,cy,r)=>{x.beginPath();x.arc(cx,cy,r*k,0,7);x.fill()};
     const puffs=big?[[-34,6,18],[-18,-10,21],[8,-14,23],[32,-3,19],[26,12,17],[-4,14,21],[-22,14,16],[12,4,12]]:[[-14,2,10],[-4,-5,11],[9,-3,10.5],[16,4,9],[3,5,10.5],[-7,5,9]],cloud=d=>{x.beginPath();for(const [cx,cy,r] of puffs){x.moveTo(cx+r-d,cy);x.arc(cx,cy,r-d,0,7)}};
@@ -3515,8 +3520,9 @@ function winShow(){
 }
 /* лица для анимации: 2 секунды с камеры каждого, 20 кадров одной картинкой. Звука в ней нет, весит около 100 КБ и открывается на любом телефоне.
    Готовим, пока идёт показ, и сразу раздаём игрокам, чтобы к итогам всё было на месте. */
-const FACE=200;let faceBusy=false;
-async function facePic(blob,from){
+let faceBusy=false,faceQ=Promise.resolve();
+const faceCut=(...a)=>faceQ=faceQ.catch(()=>{}).then(()=>facePic(...a)); // по одной записи за раз, чтобы не грузить компьютер
+async function facePic(blob,from,FACE=200){
   const MB=await loadMB(),inp=new MB.Input({source:new MB.BlobSource(blob),formats:MB.ALL_FORMATS}),tr=await inp.getPrimaryVideoTrack();if(!tr)return null;
   const cv=new OffscreenCanvas(FACE*5,FACE*4),cx=cv.getContext('2d');let t0=null,n=0;
   const put=(s,k)=>{const w=s.displayWidth,h=s.displayHeight,m=Math.min(w,h);s.draw(cx,(w-m)/2,(h-m)/2,m,m,k%5*FACE,Math.floor(k/5)*FACE,FACE,FACE)};
@@ -3528,6 +3534,24 @@ async function facePic(blob,from){
   if(!last)return null;while(n<20)put(last,n++);last.close(); // запись короче: дальше стоит последний кадр
   return cv.convertToBlob({type:'image/jpeg',quality:.72});
 }
+const faceImg=async b=>{const img=new Image();img.src=URL.createObjectURL(b);try{await img.decode()}finally{URL.revokeObjectURL(img.src)}return img};
+/* лица для «VS» перед роликом: случайные 2 секунды с камеры именно из этого дубля. Режем заранее для ближайших двух роликов и только пока
+   никто не пишет и не смотрит дубль на этом экране; до готовности в кружке животное. Прошедшие ролики отпускаем: каждая картинка держит около 8 МБ. */
+let loopBusy=false;
+async function loopRun(){
+  if(loopBusy)return;loopBusy=true;const game=party.openedAt;
+  try{for(;;){
+    if(!party.on||party.openedAt!==game||!['record','show','vote','result'].includes(party.phase)||document.body.classList.contains('inwork'))return;
+    const r0=party.phase==='record'?0:party.r;party.rounds.forEach((R,r)=>{if(r<r0||r>r0+1)R.loops=null});
+    let job=null;
+    for(const R of party.rounds.slice(r0,r0+2)){R.loops=R.loops||[null,null];for(const t of[0,1]){
+      const k=R.takes[t]&&kept.get(R.takes[t]),l=k?k.segs.filter(q=>q.url&&q.cam&&q.cam.url===q.url):[],id=l.map(q=>q.url).join();
+      if(!job&&l.length&&(!R.loops[t]||R.loops[t].id!==id))job={R,t,id,s:l[Math.floor(Math.random()*l.length)]}}} // дубль переписали: id другой, режем заново
+    if(!job)return;
+    const {R,t,id,s}=job,x=R.loops[t]={id,img:null};
+    try{const b=await faceCut(s.cam.blob,(s.pre||0)+Math.random()*Math.max(0,s.b-s.a-2),320);if(b)x.img=await faceImg(b)}catch(e){console.warn('Лицо для «VS» не собралось:',e)}
+  }}finally{loopBusy=false}
+}
 async function faceRun(){
   if(faceBusy)return;faceBusy=true;const game=party.openedAt;
   try{for(const p of actors()){
@@ -3535,7 +3559,7 @@ async function faceRun(){
     party.rounds.forEach(R=>R.who.forEach((id,t)=>{const k=id===p.id&&R.takes[t]&&kept.get(R.takes[t]);if(k)for(const q of k.segs)if(q.url&&q.cam&&q.cam.url===q.url&&(!s||q.b-q.a>s.b-s.a))s=q}));
     if(!s)continue;
     try{
-      const b=await facePic(s.cam.blob,(s.pre||0)+Math.max(0,(s.b-s.a-2)/2));if(!b)continue;const img=new Image();img.src=URL.createObjectURL(b);await img.decode();URL.revokeObjectURL(img.src);
+      const b=await faceCut(s.cam.blob,(s.pre||0)+Math.max(0,(s.b-s.a-2)/2));if(!b)continue;const img=await faceImg(b);
       const data=await b.arrayBuffer();if(!party.on||party.openedAt!==game)return;
       p.face={k:game+':'+party.players.indexOf(p),img,data};if(party.win)for(const q of party.win.ps)if(q.id===p.id)q.f=p.face.k;
       for(const q of party.players)faceSend(q);
