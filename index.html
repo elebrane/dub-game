@@ -334,7 +334,8 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .cuebox video{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}.cuebox i{position:absolute;left:var(--tx);top:100%;margin:3px 0 0 -13px;border:13px solid transparent;border-top:18px solid var(--cream);border-bottom:0;transform:scale(var(--ts,1));transform-origin:50% 0}.cuebox.under i{top:auto;bottom:100%;margin:0 0 3px -13px;border-top:0;border-bottom:18px solid var(--cream)}
 .cuebox.on i{transition:left .3s,transform .3s}.cuebox.on.back i{transition-timing-function:cubic-bezier(.4,0,.2,1)}
 @media(prefers-reduced-motion:reduce){.cuebox.on,.cuebox.on i{transition:none}}
-.plist button{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
+.plist .btn{margin-top:8px}
+.plist .kick{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
 .plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
 .pshow{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}.pshow input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
@@ -777,6 +778,7 @@ body{background:var(--lacquer);background-image:none}
 .band{display:none}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}}
 @keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 0 13px rgba(229,53,31,.08)}}
+@keyframes callout{0%{transform:none;box-shadow:0 0 0 0 rgba(229,53,31,.6)}25%{transform:scale(1.12)}60%,100%{transform:none;box-shadow:0 0 0 24px rgba(229,53,31,0)}}
 @keyframes count{from{opacity:0;transform:scale(1.6)}}
 @keyframes pop{from{opacity:0;transform:translateY(40px) scale(.6)}}
 @keyframes grow{from{transform:scaleX(0)}}
@@ -789,6 +791,18 @@ body{background:var(--lacquer);background-image:none}
 .btn.primary:hover{background:#fff}
 .btn.red{background:var(--cinnabar);border-color:var(--cinnabar);font-family:var(--display);font-weight:400;box-shadow:0 0 0 8px rgba(229,53,31,.18);animation:breathe 1.8s ease-in-out infinite}
 .btn.red:hover{background:#ff4a32}
+/* три шага партии над выбором видео, текущий выделен */
+.psteps{list-style:none;counter-reset:st;display:grid;grid-template-columns:1.35fr 1.25fr 1fr;gap:14px 28px;margin:0 0 8px;padding:0}
+.psteps li{counter-increment:st;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:17px;line-height:1.3}
+.psteps li::before{content:counter(st);flex:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;font:400 18px/1 var(--display)}
+.psteps [aria-current]{color:var(--cream)}.psteps [aria-current]::before{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+#party .psteps h2{font-size:clamp(20px,2.1vw,27px);line-height:1.15;margin:0}
+@media (max-width:820px){.psteps{grid-template-columns:1fr;gap:10px}.psteps li{font-size:16px;gap:12px}.psteps li::before{width:34px;height:34px;font-size:15px}}
+/* стрелка «дальше» справа: пока выбрали не все, спокойная; когда выбрали все, краснеет и зовёт нажать */
+.pickgo{gap:14px;flex-wrap:nowrap}
+.pickgo #partyPairs{margin-left:auto;width:72px;height:72px;animation:callout 1.6s ease-out infinite}
+.pickgo #partyPairs svg{width:36px;height:36px}
+.pickgo #partyPairs:disabled{background:transparent;border-color:var(--line);box-shadow:none;animation:none}
 .btn:disabled{transform:none;animation:none}
 .icon{border:1px solid var(--line);color:var(--cream);transition:background .2s,transform .35s var(--ease)}
 .icon:hover{background:var(--lacquer-3);transform:scale(1.06)}
@@ -3153,10 +3167,12 @@ function partyDraw(){
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
   }else if(ph==='pick'){
-    B.append(el('h2',null,'Каждый выбирает видео'),el('p','lead','Каждый ролик озвучат двое: кто его выбрал и ещё один случайный игрок.'),people(false));
-    const left=actors().filter(p=>!p.clip),d=btn('Кто с кем?',makePairs,'red');d.id='partyPairs';d.disabled=!!left.length;const r=row(d);
+    const steps=el('ol','psteps');
+    [el('h2',null,'Каждый выбирает видео'),el('span',null,'Ролик озвучат двое: кто выбрал и случайный игрок'),el('span',null,'Голосуем и узнаём победителя')].forEach((t,i)=>{const l=el('li');if(!i)l.setAttribute('aria-current','step');l.append(t);steps.append(l)});
+    B.append(steps,people(false));
+    const left=actors().filter(p=>!p.clip),d=picBtn(btn('',makePairs,'red'),'next','Дальше');d.id='partyPairs';d.disabled=!!left.length;const r=row();r.classList.add('pickgo');
     if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;p.redo=false;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
-    B.append(r)
+    r.append(d);B.append(r)
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
     const all=el('div','vsall');B.append(all);
@@ -3500,7 +3516,7 @@ function people(lobby){
     const li=el('li',(p.phone&&!p.conn?'off ':'')+(p.zoo!=null?'zoo':!lobby&&p.clip?'ok':''));if(p.zoo!=null)li.append(zooEl(p.zoo,zooMood(p),lobby?'в комнате':p.clip?'видео выбрано':'выбирает видео',rl,p.clip&&p.pin));li.append(el('span',null,p.name));
     if(p.phone&&!p.conn)li.append(el('small',null,'нет связи'));
     if(p.aud)li.append(el('small',null,'зритель'));
-    else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button',null,p.clip?'изменить':'выбрать');b.type='button';b.style.fontSize='14px';b.style.textDecoration='underline';b.addEventListener('click',()=>pickOpen(p));li.append(b)}}
+    else if(!lobby){if(party.up[p.id])li.append(el('small',null,'отправляет видео…'));if(!p.phone||!p.conn){const b=el('button','btn sm'+(p.clip?'':' primary'),p.clip?'Изменить':'Выбрать');b.type='button';b.setAttribute('aria-label',b.textContent+' видео: '+p.name);b.addEventListener('click',()=>pickOpen(p));li.append(b)}}
     if(lobby){const x=el('button','kick','×');x.type='button';x.setAttribute('aria-label','Убрать игрока '+p.name);x.addEventListener('click',()=>{send(p,{t:'view',kind:'end',head:'Хозяин убрал вас из комнаты',text:''});party.players=party.players.filter(q=>q!==p);partyDraw()});li.append(x)}
     u.append(li)}
   return u;
