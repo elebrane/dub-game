@@ -798,6 +798,11 @@ body{background:var(--lacquer);background-image:none}
 .psteps [aria-current]{color:var(--cream)}.psteps [aria-current]::before{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
 #party .psteps h2{font-size:clamp(20px,2.1vw,27px);line-height:1.15;margin:0}
 @media (max-width:820px){.psteps{grid-template-columns:1fr;gap:10px}.psteps li{font-size:16px;gap:12px}.psteps li::before{width:34px;height:34px;font-size:15px}}
+/* набор комнаты: слева кто за этим компьютером, справа крупная «Начать игру», на телефоне она во всю ширину */
+.lobbygo{display:flex;gap:8px 24px;justify-content:space-between;align-items:flex-end;padding:0 8px 14px 0}
+.lobbygo>div:first-child{flex:1;min-width:0}.lobbygo .padd{margin:0}.lobbygo>div:last-child{display:grid;gap:18px;justify-items:center}
+.lobbygo .btn.red{font-size:clamp(24px,2.6vw,32px);line-height:1.15;padding:20px 46px}
+@media (max-width:720px){.lobbygo{display:block;padding:0 8px 14px}.lobbygo .padd{margin:0 -8px 26px}.lobbygo .pshow{margin-left:-8px}.lobbygo .btn.red{width:100%;padding:20px}}
 /* стрелка «дальше» справа: пока выбрали не все, спокойная; когда выбрали все, краснеет и зовёт нажать */
 .pickgo{gap:14px;flex-wrap:nowrap}
 .pickgo #partyPairs{margin-left:auto;width:72px;height:72px;animation:callout 1.6s ease-out infinite}
@@ -3161,11 +3166,11 @@ function partyDraw(){
     const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим компьютером';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=picBtn(el('button','btn sm'),'add','Добавить');ab.type='submit';add.append(inp,ab);
     add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;party.players.push({id:'h-'+Math.random().toString(36).slice(2),name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
-    const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;
-    if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Этот компьютер только показывает'));B.append(w)}
-    if(!party.show)B.append(add);
+    const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;const who=el('div'),go=el('div'),end=el('div','lobbygo');
+    if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Этот компьютер только показывает'));who.append(w)}
+    if(!party.show)who.append(add);
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
-    B.append(row(s,el('span','note',n<MINP?'Нужно минимум трое: двое озвучивают один ролик, остальные голосуют.':'Каждый озвучит два ролика: свой и чужой.')));
+    if(n<MINP)go.append(el('span','note','Нужно минимум трое'));go.append(s);end.append(who,go);B.append(end);
   }else if(ph==='pick'){
     const steps=el('ol','psteps');
     [el('h2',null,'Каждый выбирает видео'),el('span',null,'Ролик озвучат двое: кто выбрал и случайный игрок'),el('span',null,'Голосуем и узнаём победителя')].forEach((t,i)=>{const l=el('li');if(!i)l.setAttribute('aria-current','step');l.append(t);steps.append(l)});
