@@ -3459,12 +3459,14 @@ function winAnim(w,pic,done,still){
   box.setAttribute('role','status');box.style.cssText='position:fixed;inset:0;z-index:90;background:'+DARK+';touch-action:none;cursor:pointer';
   cv.setAttribute('aria-hidden','true');cv.style.cssText='display:block;width:100%;height:100%';
   const say=document.createElement('span');say.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';box.append(cv,say);
-  const win=w.ps.filter(p=>p.p===1),K=win.length,lose=w.ps.filter(p=>p.p!==1),side=K===1?lose.slice(0,2):[],rest=lose.slice(side.length);
+  const win=w.ps.filter(p=>p.p===1),K=win.length,lose=w.ps.filter(p=>p.p!==1),rank=p=>1+new Set(w.ps.filter(q=>q.p<p.p).map(q=>q.p)).size,
+    // поровну голосов: одна ступень на всех, поэтому на пьедестале три лучших результата, а не три человека
+    steps=K===1?[2,3].map(n=>lose.filter(p=>rank(p)===n)).filter(g=>g.length):[],side=steps.flat(),rest=lose.slice(side.length);
   const clamp=v=>Math.min(1,Math.max(0,v)),out=v=>1-(1-clamp(v))**3,spring=(t,f,d)=>t<0?0:Math.exp(-d*t)*Math.sin(2*Math.PI*f*t),wide=s=>s<1?s**-.72:1/s;
   // когда кто появляется: сначала дальние места, потом третье, второе и мячик победителя
   let T=.75;const step=Math.min(.3,1.3/Math.max(1,rest.length)),at=new Map();
   rest.slice().reverse().forEach(p=>{at.set(p,T);T+=step});if(rest.length)T+=.45;
-  side.slice().reverse().forEach(p=>{at.set(p,T);T+=.95});
+  steps.slice().reverse().forEach(g=>{g.forEach((p,i)=>at.set(p,T+i*.2));T+=.95+(g.length-1)*.2});
   T+=.15;const WHOP=[.5,.46,.22],LOSE=[.4,.26,.12],CT=.05;win.forEach((p,i)=>at.set(p,T+i*.07));
   const SLAM=T+(K-1)*.07+WHOP.reduce((a,b)=>a+b+CT,0)+.16,END=SLAM+4.6,MOVE=.75;
   // падение с высоты y0 на y1 и отскоки заданной длины; g выходит из первого падения
@@ -3478,19 +3480,29 @@ function winAnim(w,pic,done,still){
   // раскладка: пьедестал из трёх мест, остальные рядом ниже; несколько победителей стоят на одной высоте, а если их много, то сеткой
   let L=null;const font=(s,f,b)=>{x.font=(b||400)+' '+s+'px '+f};
   // k: 0 на весь экран, 1 на месте в итогах. Там ступени выше: на низком блоке на них должны поместиться имя и голоса
-  const capOf=W=>W<620?5:10,mix=(a,b,k)=>a+(b-a)*k;
+  const nameSize=w=>Math.max(12,Math.min(17,w*.115)),capOf=W=>W<620?5:10,mix=(a,b,k)=>a+(b-a)*k;
   function layout(W,H,k){
     const phone=W<620,l=L={W,H,k,at:new Map(),blocks:[]},m=Math.min(W*.04,40),cap=capOf(W),rows=Math.ceil(rest.length/cap),rd=mix(Math.min(phone?54:78,H*.085),phone?46:58,k),rh=rd+Math.max(42,rd*.55),floor=H-(rows?rows*rh+H*.025:0);
     l.t1=Math.max(15,Math.min(H*.028,26));l.y1=H*.045+l.t1;l.big=Math.min(H*.105,W*.17);font(100,BIG);
     l.big=Math.min(l.big,(W-m*2)/x.measureText(w.b).width*100);l.y2=l.y1+l.t1*.5+Math.min(H*.105,W*.17)*.95;
     const top=l.y2+H*.03,put=(p,cx,y,d,b)=>l.at.set(p,{x:cx,y,d,b});
-    const col=(p,cx,cw,bh,d)=>{const b={p,x:cx-cw/2,y:floor-bh,w:cw,h:bh+(rows?0:4),r:Math.min(18,cw*.12)};l.blocks.push(b);put(p,cx,b.y-d/2,d,b)};
+    // ступень: g стоят на ней рядом, а если их много, то рядами, каждый следующий ряд выглядывает из-за головы переднего; nc — имён в строке
+    const col=(g,cx,cw,bh,d,ns,nc=1)=>{
+      const n=g.length,b={g,n:rank(g[0]),x:cx-cw/2,y:floor-bh,w:cw,h:bh+(rows?0:4),r:Math.min(18,cw*.12),ns,nc},c=n<4?n:Math.ceil(n/2),e=n>1?Math.min(cw/c*.94,d,d*2/(1+.8*(Math.ceil(n/c)-1))):d;l.blocks.push(b);
+      g.forEach((p,i)=>{const r=Math.floor(i/c),k=Math.min(c,n-r*c);put(p,cx+(i%c-(k-1)/2)*cw/c,b.y-e/2-r*e*.8,e,b)});
+    };
     const h1=mix(Math.max(92,Math.min(floor*.25,230)),Math.max(140,Math.min(floor*.34,210)),k),fit=(cw,free)=>Math.min(cw*.96,free/2.5);
     if(K===1){
-      const S=Math.min(W-m*2,H*1.05),cw=S*.37,sw=S*.305,d=fit(cw,floor-h1-top);
-      col(win[0],W/2,cw,h1,d);side.forEach((p,i)=>col(p,W/2+(i?1:-1)*(cw+sw+8)/2,sw,h1*(p.p===2?mix(.76,.84,k):mix(.58,.7,k)),Math.min(sw*.82,d*.8)));
+      const S=Math.min(W-m*2,H*1.05),cw=S*.37,sw=S*.305,low=[mix(.76,.84,k),mix(.58,.7,k)],D=[];let top3=0;
+      for(let i=steps.length-1;i>=0;i--){ // ступень с несколькими именами шире и выше, но порядок высот сохраняется
+        const n=steps[i].length,nc=Math.min(n,phone?2:n<4?n:Math.ceil(n/2)),bw=n<2?sw:Math.min((W-m*2-cw)/2-4,sw*Math.max(1,nc*.62)),ns=Math.min(sw*.4,h1*low[i]*.36,64),ts=nameSize(bw/nc*(nc>1?1.25:1));
+        top3=Math.max(h1*low[i],n>1?ns*1.12+ts*(3.7+1.3*Math.ceil(n/nc)):0,top3?top3+h1*.13:0);D[i]={bw,ns,nc,h:top3};
+      }
+      const hw=Math.max(h1,top3+h1*.13),d=fit(cw,floor-hw-top);
+      col(win,W/2,cw,hw,d,Math.min(cw*.4,h1*.36,64));
+      steps.forEach((g,i)=>{const q=D[i];col(g,W/2+(i?1:-1)*(cw+q.bw+8)/2,q.bw,q.h,Math.min(sw*.82,d*.8),q.ns,q.nc)});
     }else if(K<=(phone?3:5)){
-      const cw=Math.min((W-m*2)/K-8,H*.36),d=fit(cw,floor-h1*.8-top);win.forEach((p,i)=>col(p,W/2+(i-(K-1)/2)*(cw+8),cw,h1*.8,d));
+      const cw=Math.min((W-m*2)/K-8,H*.36),d=fit(cw,floor-h1*.8-top);win.forEach((p,i)=>col([p],W/2+(i-(K-1)/2)*(cw+8),cw,h1*.8,d,Math.min(cw*.4,h1*.8*.36,64)));
     }else{
       let c=1,d=0;const nm=30;for(let n=1;n<=K;n++){const q=Math.min((W-m*2)/n*.8,((floor-top)/Math.ceil(K/n)-nm)/2.45);if(q>d){d=q;c=n}}
       const r=Math.ceil(K/c),ch=(floor-top)/r,cw=Math.min((W-m*2)/c,d*1.9);
@@ -3533,14 +3545,16 @@ function winAnim(w,pic,done,still){
     // дальние места падают позади пьедестала
     const land=p=>{const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)return;const o=calm?{y:c.y,s:1}:drop(v,-c.d,c.y,LOSE,.24);face(p,c.x,o.y,c.d,v+3,o.s,CREAM)};
     rest.forEach(land);
-    for(const p of rest){const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)continue;if(v>LOSE[0]||calm){const ts=Math.max(11,Math.min(14,c.d*.24));font(ts,TXT,600);x.fillStyle=CREAM;text(p.p+'. '+p.n,c.x,c.y+c.d/2+ts*1.35,c.d*1.95);x.globalAlpha=.75;font(ts*.92,TXT,400);text(p.s,c.x,c.y+c.d/2+ts*2.6,c.d*1.95);x.globalAlpha=1}}
+    for(const p of rest){const c=L.at.get(p),v=t-at.get(p);if(v<0&&!calm)continue;if(v>LOSE[0]||calm){const ts=Math.max(11,Math.min(14,c.d*.24));font(ts,TXT,600);x.fillStyle=CREAM;text(rank(p)+'. '+p.n,c.x,c.y+c.d/2+ts*1.35,c.d*1.95);x.globalAlpha=.75;font(ts*.92,TXT,400);text(p.s,c.x,c.y+c.d/2+ts*2.6,c.d*1.95);x.globalAlpha=1}}
     for(const b of L.blocks){ // ступени выезжают снизу
-      const p=b.p,k=calm?1:out((t-.15-(p.p-1)*.08)/.5),y=b.y+(H-b.y+10)*(1-k),here=calm||(p.p===1?u>0:t>at.get(p)+LOSE[0]),c=b.x+b.w/2,press=here&&!calm?b.h*.05*Math.max(0,spring(p.p===1?u:t-at.get(p)-LOSE[0],4,9)):0;
+      const hit=p=>b.n===1?u:t-at.get(p)-LOSE[0],on=b.g.filter(p=>calm||hit(p)>0),k=calm?1:out((t-.15-(b.n-1)*.08)/.5),y=b.y+(H-b.y+10)*(1-k),c=b.x+b.w/2,press=calm?0:b.h*.05*Math.max(0,...on.map(p=>spring(hit(p),4,9)));
       x.fillStyle=u>0?L.k&&!rest.length?ground:DARK:BLOCK;x.beginPath();x.moveTo(b.x,H+20);x.lineTo(b.x,y+press+b.r);x.arcTo(b.x,y+press,b.x+b.r,y+press,b.r);x.arcTo(b.x+b.w,y+press,b.x+b.w,y+press+b.r,b.r);x.lineTo(b.x+b.w,rest.length?L.y0:H+20);x.lineTo(b.x,rest.length?L.y0:H+20);x.fill();
-      const ns=Math.min(b.w*.4,b.h*.36,64),ts=Math.max(12,Math.min(17,b.w*.115)),two=K>1||p.p>1;font(ns,BIG);x.fillStyle=p.p===1?RED:CREAM;text(String(p.p),c,y+press+ns*1.12);
-      if(here){let ty=y+press+ns*1.12+ts*1.5;font(ts,TXT,600);x.fillStyle=CREAM;if(two){text(p.n,c,ty,b.w-12);ty+=ts*1.3}if(ty<b.y+b.h-ts*.4){font(ts*(two?.9:1.05),TXT,400);x.globalAlpha=.75;text(p.s,c,ty,b.w-8);x.globalAlpha=1}if(p.me&&p.p===1&&!two){font(ts*1.05,TXT,600);text('Это вы!',c,ty+ts*1.4,b.w-8)}}
+      const ns=b.ns,sl=b.w/b.nc,ts=nameSize(sl*(b.nc>1?1.25:1)),two=K>1||b.n>1,p=b.g[0];font(ns,BIG);x.fillStyle=b.n===1?RED:CREAM;text(String(b.n),c,y+press+ns*1.12);
+      let ty=y+press+ns*1.12+ts*1.5;font(ts,TXT,600);x.fillStyle=CREAM;
+      if(two){b.g.forEach((q,i)=>{const r=Math.floor(i/b.nc),m=Math.min(b.nc,b.g.length-r*b.nc);if(on.includes(q))text(q.n,c+(i%b.nc-(m-1)/2)*sl,ty+r*ts*1.3,sl-(b.nc>1?6:12))});ty+=ts*1.3*Math.ceil(b.g.length/b.nc)}
+      if(on.length===b.g.length&&ty<b.y+b.h-ts*.4){font(ts*(two?.9:1.05),TXT,400);x.globalAlpha=.75;text(p.s,c,ty,b.w-8);x.globalAlpha=1;if(p.me&&!two){font(ts*1.05,TXT,600);text('Это вы!',c,ty+ts*1.4,b.w-8)}}
     }
-    side.forEach(land);
+    side.slice().sort((a,b)=>L.at.get(a).y-L.at.get(b).y).forEach(land); // задние ряды рисуются первыми
     win.forEach((p,i)=>{
       const c=L.at.get(p),v=t-at.get(p),n=u-i*.07,r=c.d/2;if(v<0&&!calm)return;
       if(n<=0&&!calm){const o=drop(v,-c.d,c.y,WHOP,.34);x.save();x.translate(c.x,o.y+r*(1-o.s));x.scale(wide(o.s),o.s);x.fillStyle=RED;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore()}
