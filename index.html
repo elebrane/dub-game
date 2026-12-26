@@ -1198,7 +1198,7 @@ let curPanel='mark';
 // Ход озвучки: сколько реплик записано, сколько осталось и процент по каждой. По умолчанию скрыт.
 function panel(name){if(curPanel==='mark'&&name!=='mark')edSave();['mark','dub','fin'].forEach(p=>$(p).hidden=p!==name);curPanel=name;flag();bigSet(false);
   $('homeTop').hidden=!(name==='mark'&&segs.length&&curClip&&curClip.entry); // где «назад» и так ведёт в картотеку, вторая кнопка не нужна; в финале «Домой» стоит рядом со скачиванием
-  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';camSync();
+  $('work').classList.toggle('markmode',name==='mark');$('work').classList.toggle('dubmode',name==='dub');$('work').classList.toggle('finmode',name==='fin');$('modeTabs').hidden=name!=='fin';$('progBar').hidden=name!=='dub';camSync();if(name==='dub')micWarm();
   if(name==='fin')finStart();else finStop();if(name==='mark')requestAnimationFrame(renderTL)}
 function flag(text,rec){const f=$('flag');f.hidden=!text;f.textContent=text||'';f.classList.toggle('rec',!!rec)}
 function key(){return clipKey}
@@ -1927,12 +1927,20 @@ function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type
 let bgFree=false;
 function unlockSound(){if(!bgFree&&$('bg').paused){bgFree=true;$('bg').load()}if(actx&&actx.state!=='running')ac()}
 for(const n of['touchend','click','keydown'])document.addEventListener(n,unlockSound,true);
-async function micOn(){
-  if(stream)return true;
+let micJob=null;
+const micOn=()=>stream?Promise.resolve(true):micJob=micJob||micOpen().finally(()=>{micJob=null});
+// Микрофон включается заметное время, и в этот момент компьютер перестраивает звук. Поэтому открываем его и читаем фон сразу на экране озвучки,
+// а не по нажатию «Записать». Только если доступ уже разрешён: спрашиваем при первой записи. На iPhone не трогаем: там микрофон меняет звук ролика.
+async function micWarm(){
+  if(stream||navigator.audioSession)return;
+  try{if((await navigator.permissions.query({name:'microphone'})).state!=='granted'||$('work').hidden||curPanel!=='dub')return}catch(e){return}
+  bgLoad();await micOn();if($('work').hidden)micRest();
+}
+async function micOpen(){
   try{
     if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('none');
-    audioKind('play-and-record');stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    micSrc=ac().createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=1024;micSrc.connect(analyser);abuf=new Float32Array(analyser.fftSize);
+    const t0=performance.now();audioKind('play-and-record');stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    micSrc=ac().createMediaStreamSource(stream);analyser=actx.createAnalyser();analyser.fftSize=1024;micSrc.connect(analyser);if(sndTest)sndTest.mic(performance.now()-t0);abuf=new Float32Array(analyser.fftSize);
     return true;
   }catch(err){stream=null;audioKind('playback');return false}
 }
@@ -2154,15 +2162,21 @@ function takeBuf(s){ // прочитанный дубль держим вмес�
 // Проверка звука на телефоне: адрес игры с ?zvuk показывает вверху, что происходит с голосом и фоном. Обычный игрок этого не видит.
 const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
   const o=el('div');o.style.cssText='position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);z-index:9999;padding:6px 10px;background:#000;color:#fff;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap';document.body.append(o);
-  let an=null,max=0,bgErr='',last=0;const f=new Float32Array(2048);
+  let an=null,max=0,bgErr='',last=0,micMs=0,was=false,press=0,first=0,page=0,film=0,pt=0,vt=0,vAt=0;const f=new Float32Array(2048);
+  // Плавность с последнего нажатия «Записать»: пауза до первого кадра, самая долгая остановка страницы и самая долгая остановка ролика.
+  (function look(t){requestAnimationFrame(look);if(!t)return;
+    if(busy&&!was){press=t;first=page=film=0;vAt=0}was=busy;const go=!v.paused&&!v.seeking;
+    if(busy){if(pt)page=Math.max(page,t-pt);if(go){if(!vAt||v.currentTime!==vt){if(vAt){film=Math.max(film,t-vAt);first=first||t-press}vAt=t}else film=Math.max(film,t-vAt)}else vAt=0}
+    pt=t;vt=v.currentTime})();
   setInterval(()=>{
     if(an&&an.context.state==='running'){an.getFloatTimeDomainData(f);for(const x of f)max=Math.max(max,Math.abs(x))}
     const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),p=bgPcm;
     o.textContent='Звук: '+(actx?actx.state:'нет')+', часы '+(moving?'идут':'стоят')+', вид '+(navigator.audioSession?navigator.audioSession.type:'нет')+', микрофон '+(stream?'открыт':'закрыт')
       +'\nГолос: записано '+segs.filter(q=>q.url).length+(segs.some(q=>q.au&&q.au.bad)?', не читается':'')+', '+(s?'играет':'молчит')+', громкость до '+max.toFixed(2)
-      +'\nФон: '+(!bgURL?'нет':(!p?'не читался':p.bad?'запасной':p.buf?'прочитан':'читается')+', '+(bgPlaying()?'играет'+(bgSrc?' с '+bgSrc.at.toFixed(1)+' с':''):'молчит'))+(bgErr?', отказ '+bgErr:'');
+      +'\nФон: '+(!bgURL?'нет':(!p?'не читался':p.bad?'запасной':p.buf?'прочитан':'читается')+', '+(bgPlaying()?'играет'+(bgSrc?' с '+bgSrc.at.toFixed(1)+' с':''):'молчит'))+(bgErr?', отказ '+bgErr:'')
+      +'\nЗапись, мс: микрофон включался '+Math.round(micMs)+', до первого кадра '+Math.round(first)+', остановка страницы до '+Math.round(page)+', ролика до '+Math.round(film);
   },200);
-  return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name}};
+  return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name},mic(ms){micMs=ms}};
 })():null;
 // Запись включается раньше реплики, и в этот запас через колонки попадает подводка из ролика. Поэтому слышно только последние HEAD секунд запаса.
 const HEAD=.3,headOf=s=>Math.min(HEAD,s.pre||0);
