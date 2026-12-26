@@ -47,7 +47,10 @@ const RETRY='<a href="" title="Обновить" aria-label="Обновить"><
 // Связь с автором: значок и адрес берутся из настроек игры, чтобы были одни и те же.
 const TG=cut(g,'<a class="tgl"','</a>').replace('class="tgl"','class="tg"').replace(/<b>.*<\/b>/,'Сообщить о поломке');
 fs.mkdirSync(path.join(out,'errors'));
-for(const [code,text,retry] of [['403','Закрытый показ',''],['404','Такой сцены нет',''],['500','Плёнка порвалась',RETRY]]){
+const HOME='<a href="/" id="home" title="Домой" aria-label="Домой"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>';
+const ICON=cut(g,'<link rel="icon" type="image/svg+xml"','>'),PAUSE='Небольшой антракт',pages={};
+// 502, 503 и 504 сервер сам показать не может, их подставляет браузер (sw.js): без «Домой», потому что лежит весь сайт, зато с повтором.
+for(const [code,text,retry,wait] of [['403','Закрытый показ',''],['404','Такой сцены нет',''],['500','Плёнка порвалась',RETRY],['502',PAUSE,RETRY,1],['503',PAUSE,RETRY,1],['504',PAUSE,RETRY,1]]){
   let x=30;const at=[];
   const lt=[...code].map(c=>{const q=digits[c],x0=x;at.push([+(x0+q.x).toFixed(1),q.y]);x+=q.w+10;return `<path d="${q.d.replace(/([ML])([\d.-]+)/g,(_,k,v)=>k+ +(+v+x0).toFixed(1))}"/>`}).join('');
   const bx=+(x+23).toFixed(1),w=+(bx-6.3).toFixed(1); // точка радиусом 23, поле картинки начинается с 30
@@ -56,10 +59,16 @@ for(const [code,text,retry] of [['403','Закрытый показ',''],['404',
   a=swap(a,'hop(487,TOP,230,{i:3,k:.27});hop(799,TOP,185,{i:5,k:.27});',`hop(${at[0]},230,{i:0,k:.27});hop(${at[2]},185,{i:2,k:.27});`,1);
   const svg=`<svg viewBox="30 122 ${w} 171" fill="currentColor" aria-hidden="true"><defs><clipPath id="lclip"><rect y="-400" width="0" height="1100"/></clipPath></defs><g class="lall"><g class="lt" id="llt">${lt}</g><g class="lred" clip-path="url(#lclip)"><use href="#llt"/></g><path class="lst" transform="translate(${bx} 211.5)"${stick}/><path class="lfx" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d=""/><circle class="ldot" transform="translate(${bx} 243)" r="23"/></g></svg>`;
   let e=F('error.html');
-  for(const [k,v,n] of [['CODE',code,1],['TEXT',text,2],['DIGITS',svg,1],['RETRY',retry,1],['TG',retry&&TG,1],['ANIM',a.trimEnd(),1]])e=swap(e,`{{${k}}}`,v,n);
-  fs.writeFileSync(path.join(out,'errors',code+'.html'),e);
+  for(const [k,v,n] of [['CODE',code,1],['TEXT',text,2],['DIGITS',svg,1],['RETRY',retry,1],['TG',retry&&!wait?TG:'',1],['HOME',wait?'':HOME,1],['ICON',ICON,1],['WAIT',wait?F('wait.js').trimEnd():'',1],['ANIM',a.trimEnd(),1]])e=swap(e,`{{${k}}}`,v,n);
+  if(wait)pages[code]=e;else fs.writeFileSync(path.join(out,'errors',code+'.html'),e);
 }
 fs.copyFileSync(path.join(here,'root.htaccess'),path.join(out,'.htaccess'));
+fs.writeFileSync(path.join(out,'sw.js'),swap(F('sw.js'),'{{PAGES}}',JSON.stringify(pages),1));
+// Подключают его главная, игра и страница игрока. Только на сайте: файлу игры на Mac это не нужно.
+for(const f of ['index.html','dublyash/index.html','dublyash/room/index.html']){
+  const p=path.join(out,f);
+  fs.writeFileSync(p,swap(fs.readFileSync(p,'utf8'),'</body>',"<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>\n</body>",1));
+}
 // Прежний адрес из старых ссылок и QR-кодов: переводит на новый, код комнаты после # сохраняется. Превью в мессенджерах остаётся.
 const og=r.match(/<meta (?:property="og:|name="twitter:)[^>]*>/g).join('\n');
 fs.writeFileSync(path.join(game,'room.html'),`<!doctype html>

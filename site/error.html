@@ -8,6 +8,7 @@
 <title>{{TEXT}}</title>
 <!-- Страница показывается по любому адресу сайта, поэтому все пути полные. Собирает site/build.mjs: цифры из digits.json, «!» и мячик из логотипа игры. -->
 <link rel="icon" type="image/png" sizes="32x32" href="/dublyash/icon-32.png">
+{{ICON}}
 <link rel="apple-touch-icon" href="/dublyash/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
@@ -31,6 +32,11 @@ nav svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .tg{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:clamp(14px,3.5vh,30px);padding:0 12px;color:inherit;opacity:.75;text-decoration:none;font:600 16px/1.3 system-ui,sans-serif}
 .tg:hover{opacity:1;text-decoration:underline}
 .tg:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
+/* кольцо до следующей попытки (wait.js) */
+nav a.wait{position:relative;animation:none}
+nav .ring{position:absolute;inset:-9px;width:auto;height:auto;transform:rotate(-90deg)}
+.ring circle{stroke-width:3.5;stroke-dasharray:1;stroke-dashoffset:1}
+@keyframes wait{to{stroke-dashoffset:0}}
 @keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 0 13px rgba(229,53,31,.12)}}
 @media(prefers-reduced-motion:reduce){nav a,nav a:first-child{animation:none;transition:none}}
 </style>
@@ -39,13 +45,14 @@ nav svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.2;stro
 <main>
 <div class="code" role="img" aria-label="{{CODE}}">{{DIGITS}}</div>
 <h1>{{TEXT}}</h1>
-<nav>{{RETRY}}<a href="/" id="home" title="Домой" aria-label="Домой"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a></nav>
+<nav>{{RETRY}}{{HOME}}</nav>
 {{TG}}
 </main>
 <script>
-if(location.pathname.startsWith('/dublyash/'))document.getElementById('home').href='/dublyash/';
+const home=document.getElementById('home');if(home&&location.pathname.startsWith('/dublyash/'))home.href='/dublyash/';
 {{ANIM}}
 setTimeout(()=>logoAnim(document.querySelector('.code'),()=>true).play(),250);
+{{WAIT}}
 </script>
 </body>
 </html>
