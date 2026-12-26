@@ -458,7 +458,7 @@ setInterval(()=>{ // один ролик за раз; если связь про
 function studio(show){if(frame)frame.hidden=!show;document.body.style.overflow=show?'hidden':''}
 const toFrame=m=>frame.contentWindow.postMessage(Object.assign({dub:1},m),location.origin);
 function openStudio(t){
-  const c=clips[t.r];if(!c||!c.ready)return;const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,video:c.video,bg:c.bg});
+  const c=clips[t.r];if(!c||!c.ready)return;const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,video:c.video,bg:c.bg,who:view.who||{n:view.name||name}});
   if(!frame){frame=el('iframe');frame.id='studio';frame.title='Запись озвучки';frame.allow='microphone; camera; autoplay; fullscreen';frame.src='index.html#studio';document.body.append(frame)}
   frame.onpush=push;if(frameReady)push();studio(true);
 }
