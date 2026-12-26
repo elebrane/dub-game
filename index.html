@@ -2336,7 +2336,8 @@ function goBack(){
 $('backTop').addEventListener('click',goBack);
 $('resumeBtn').addEventListener('click',()=>{if(lastOpen&&!busy)openClip(lastOpen)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{$(b.dataset.close).hidden=true}));
-document.querySelectorAll('.home').forEach(b=>b.addEventListener('click',goHome));
+// В комнате хозяина логотип то же, что крестик: закрывает её, а во время игры сначала переспрашивает. С экрана записи он, как и раньше, возвращает в комнату.
+document.querySelectorAll('.home').forEach(b=>b.addEventListener('click',e=>{if(!party.on||!$('work').hidden){goHome();return}closeModals();if(e.detail<2)$('partyExit').click()}));
 addEventListener('resize',()=>{if(!$('dub').hidden&&!busy)drawWaves(0);renderTL()});
 
 /* ---------- премьера ---------- */
