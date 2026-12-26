@@ -375,7 +375,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .vs.duo{position:relative;grid-template:"a v b" auto/minmax(0,300px) minmax(110px,250px) minmax(0,300px);margin-bottom:26px}
 .duo .p{gap:4px}.duo .p .zc{width:min(100%,290px,34vh)}
 .duo .pts{font-family:var(--display);font-size:clamp(44px,min(8vw,13vh),96px);line-height:1.05;font-variant-numeric:tabular-nums}.duo .p.win .pts{color:var(--cinnabar)}
-.duo .dots{grid-area:v;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.duo .mid{grid-area:v;display:flex;flex-direction:column;align-items:center;gap:18px}.duo .timer{width:min(100%,204px);height:auto;aspect-ratio:6/5}.duo .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .duo .dots i{--d:30px;width:var(--d);height:var(--d);border-radius:50%;box-shadow:inset 0 0 0 2px rgba(244,234,219,.4);will-change:transform}.duo .dots.many{gap:7px}.duo .dots.many i{--d:18px}
 .duo .dots i.on{background:var(--cinnabar);box-shadow:none;position:relative;z-index:2}
 .duo .dots i.new{animation:dotin .45s var(--ease)}@keyframes dotin{0%{transform:scale(0)}55%{transform:scale(1.35)}}
@@ -2937,7 +2937,7 @@ function picBtn(b,pic,say){b.classList.add('ic');b.innerHTML=PIC[pic];b.title=sa
 const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
-/* Таймер выбора видео: хлопушка с цифрами. Рисунок на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
+/* Таймер выбора видео и голосования: хлопушка с цифрами. Рисунок на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
 const pickArt=(()=>{
 // поле 240×200, центр в нуле. p: доля оставшегося времени, L: мс до конца (после нуля отрицательные)
 const CR='#f4eadb',RED='#e5351f',DK='#0e0c0b';
@@ -2969,7 +2969,7 @@ function timerDraw(now){
   const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
   timer.part=goal>timer.part?goal:timer.part+(goal-timer.part)*Math.min(1,dt*7); // время сократилось: рисунок быстро догоняет
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.clap(x,timer.part,L);
-  if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','До конца выбора: '+s)}
+  if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','Осталось: '+s)}
 }
 
 // Ход времени на экране выбора. Кто не успел, получает случайный ролик, и игра идёт дальше сама. Выбрали все: ждать нечего, остаётся пять секунд, чтобы дослушать фразу или передумать.
@@ -2999,6 +2999,11 @@ function pickTick(){
   party.pickFor=null;makePairs();
 }
 setInterval(pickTick,200);
+// Голосуют 20 секунд. Кто не успел, того не ждём, считаем отданные голоса. Если за устройством хозяина голосуют по очереди несколько человек, у каждого следующего есть хотя бы 10 секунд.
+const VOTE_SEC=20,VOTE_NEXT=10;
+const voteLeft=()=>party.voteEnd-Date.now();
+function voteStart(){party.voteEnd=Date.now()+VOTE_SEC*1000;go('vote')}
+setInterval(()=>{if(party.on&&party.phase==='vote'&&!busy&&voteLeft()<=-600)endVote()},200);
 
 /* связь с телефонами */
 // Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
@@ -3151,9 +3156,9 @@ function viewFor(p){
   else if(ph==='show'){o.head='Смотрите на экран хозяина';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
   else if(ph==='vote'){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
-    else{o.kind='vote';o.r=party.r;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.zo=R.who.map(id=>whoOf(id).a);o.mine=p.id in R.votes?R.votes[p.id]:null}
+    else{o.kind='vote';o.r=party.r;o.tm={left:voteLeft(),all:VOTE_SEC*1000};o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.zo=R.who.map(id=>whoOf(id).a);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'&&!(R.count&&R.count.done)){o.head='Считаем голоса';o.text='Смотрите на экран хозяина.'} // счёт раньше общего экрана не выдаём
-  else if(ph==='result'){const c=tally(R);o.head=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]+' : '+c[1]}
+  else if(ph==='result'){const c=tally(R);o.head=!c[0]&&!c[1]?'Никто не проголосовал':c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]||c[1]?c[0]+' : '+c[1]:''}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}));if(party.win)o.win=winFor(party.win,p)}
   if(ph==='lobby'||ph==='pick')o.zoo=zooView(p);
   if(ph==='record'&&!p.aud)o.who=whoOf(p.id); // его имя и животное в шапке экрана записи
@@ -3171,7 +3176,8 @@ function setPick(p,id){
 }
 function setVote(p,r,i){
   const R=party.rounds[party.r];if(party.phase!=='vote'||r!==party.r||(i!==0&&i!==1)||R.who.includes(p.id))return;
-  R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes))endVote();else partyDraw();
+  R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes)){endVote();return}
+  if(!p.phone&&voterHere())party.voteEnd=Math.max(party.voteEnd,Date.now()+VOTE_NEXT*1000);partyDraw();
 }
 function go(phase){if(phase!=='pick')cueStop();party.phase=phase;partyDraw();window.scrollTo(0,0)}
 function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.redo=false;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();pickClock();go('pick')}
@@ -3208,9 +3214,9 @@ function beginShow(){const R=party.rounds[party.r];party.t=R.takes[0]?0:1;if(R.t
 function showNext(){
   const R=party.rounds[party.r];
   if(party.t===0&&R.takes[1]){party.t=1;go('show');openTake(party.r,1,'fin');return}
-  if(R.takes[0]&&R.takes[1]&&voters(R).length)go('vote');else nextRound();
+  if(R.takes[0]&&R.takes[1]&&voters(R).length)voteStart();else nextRound();
 }
-function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vote')return;if(!c[0]&&!c[1]){nextRound();return}R.slots=Math.max(voters(R).length,c[0]+c[1]);R.who.forEach((id,i)=>{const p=pById(id);if(p)p.pts+=c[i]});go('result')}
+function endVote(){const R=party.rounds[party.r],c=tally(R);if(party.phase!=='vote')return;R.slots=Math.max(voters(R).length,c[0]+c[1]);R.who.forEach((id,i)=>{const p=pById(id);if(p)p.pts+=c[i]});go('result')}
 function nextRound(){
   if(party.r<party.rounds.length-1){party.r++;party.t=0;beginShow();return}
   // Лучший дубль: наибольшая доля голосов, при равенстве — больше голосов.
@@ -3244,13 +3250,13 @@ function vsBox(R){
 }
 // Голосование тайное: на экране двое игроков и точки по числу голосов, без имён и без счёта. all: сколько всего голосует, on: сколько уже проголосовало.
 function duoBox(R,all,on){
-  const box=el('section','vs duo'),dots=el('div','dots'+(all>12?' many':''));
+  const box=el('section','vs duo'),mid=el('div','mid'),dots=el('div','dots'+(all>12?' many':''));
   R.who.forEach((id,i)=>{
     const p=pById(id)||{name:'?',pts:0},d=el('div','p');
     if(p.zoo!=null){const z=zooEl(p.zoo,0,'',null,null,'vs'+i);zooAll.get('vs'+i).loop=()=>R.loops&&R.loops[i]&&R.loops[i].img;z.setAttribute('aria-hidden','true');d.append(z)}
     d.append(el('b',null,p.name),el('span','pts',String(p.pts)));box.append(d)});
   for(let k=0;k<all;k++)dots.append(el('i',k<on?k>=(R.shown||0)?'on new':'on':''));
-  R.shown=on;dots.setAttribute('role','img');dots.setAttribute('aria-label','Проголосовали: '+on+' из '+all);box.append(dots);return box;
+  R.shown=on;dots.setAttribute('role','img');dots.setAttribute('aria-label','Проголосовали: '+on+' из '+all);mid.append(party.phase==='vote'?timerEl(voteLeft(),VOTE_SEC*1000):el('div','timer'),dots);box.append(mid);return box;
 }
 // Подсчёт: точки по одной улетают к тем, за кого голос, и с каждой у игрока прибавляется очко. Порядок случайный, чтобы по нему не угадать, кто как голосовал.
 // Блок один на весь подсчёт: комната перерисовывается, когда кто-то теряет связь, и анимация от этого не должна начинаться заново.
@@ -3264,7 +3270,7 @@ function countBox(R){
     if(C.done)return;C.done=true;clearTimeout(timer);box.onclick=null;
     dots.forEach(d=>{d.style.visibility='hidden'});who.forEach((d,i)=>{d.style.transform=pts[i].style.transform='';pts[i].textContent=from[i]+c[i];
       if(c[i]>c[1-i]){d.classList.add('win');const p=pById(R.who[i]);if(p&&p.zoo!=null)zooEl(p.zoo,2,'',null,null,'vs'+i)}});
-    h.textContent=c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);
+    h.textContent=!n?'Никто не проголосовал':c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);
     if(party.on&&party.phase==='result'&&party.rounds[party.r]===R)partyDraw();
   };
   const tick=()=>{
@@ -3281,7 +3287,7 @@ function countBox(R){
     requestAnimationFrame(tick);
   };
   pts.forEach((x,i)=>{x.textContent=from[i];x.style.display='inline-block'});duo.setAttribute('aria-hidden','true');
-  timer=setTimeout(end,zooCalm.matches?0:END*1000+400); // вкладка скрыта и кадры не идут: итог всё равно откроется
+  timer=setTimeout(end,zooCalm.matches||!n?0:END*1000+400); // вкладка скрыта и кадры не идут: итог всё равно откроется
   box.onclick=end;requestAnimationFrame(tick);return box;
 }
 // Кто сидит за этим устройством, голосует здесь по очереди. Стрелки на клавиатуре на экране ничего не выдают, а курсор над кнопкой видели бы все.
@@ -3344,7 +3350,7 @@ function partyDraw(){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length,h=voterHere();
     B.append(el('h2','mid','Чей дубль лучше?'),duoBox(R,vs.length,done));
     if(h){const r=el('div','voter');r.append(el('span',null,h.name+' голосует'));R.who.forEach((id,i)=>{const b=btn('',()=>setVote(h,party.r,i));b.append(...(i?[pName(id),' →']:['← ',pName(id)]));r.append(b)});B.append(r)}
-    const w=row(btn(done?'Подвести итог':'Без голосования',endVote),picBtn(btn('',()=>{party.t=0;go('show');openTake(party.r,0,'fin')}),'again','Посмотреть ещё раз'));w.style.justifyContent='center';B.append(w);
+    const w=row(picBtn(btn('',()=>{party.t=0;go('show');openTake(party.r,0,'fin')}),'again','Посмотреть ещё раз'));w.style.justifyContent='center';B.append(w);
   }else if(ph==='result'){
     B.append(countBox(R));const w=row(party.r<party.rounds.length-1?picBtn(btn('',nextRound,'red'),'next','Следующий ролик'):btn('Итоги',nextRound,'red'));
     w.style.justifyContent='center';w.style.visibility=R.count.done?'':'hidden';B.append(w);
