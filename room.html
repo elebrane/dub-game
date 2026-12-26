@@ -51,6 +51,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .big{background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-family:var(--display);font-size:20px}
 .big:disabled{opacity:.5}
 form{display:flex;flex-direction:column;gap:14px}
+/* таймер выбора видео закреплён внизу экрана */
+.tape{display:block;width:100%;height:54px}.dock{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:10px max(14px,calc(50% - 540px)) calc(10px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line)}
+.picking main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .opt{width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .opt small{display:block;color:var(--muted);font-size:14px}
 .opt[aria-pressed=true]{border-color:var(--red)}.opt:disabled{opacity:.4}
@@ -227,7 +230,7 @@ const pathCode=()=>asCode(location.pathname.replace(/\/$/,'').split('/').pop()),
 // Домой ведут стрелка и название, но только пока игрок не в комнате: случайное касание не должно выбрасывать из игры.
 const HOME='index.html';
 function homeOn(on){$('back').hidden=!on;for(const i of['back','home'])if(on)$(i).href=HOME;else $(i).removeAttribute('href')}
-function form(err){
+function form(err){dock.hidden=true;
   joined=false;homeOn(true);document.body.className='join';$('top').textContent='';main.textContent='';
   const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
   c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||linkCode();
@@ -236,7 +239,7 @@ function form(err){
   f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;micAt=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
 }
-function wait(text,sub){document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
+function wait(text,sub){dock.hidden=true;document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
 // Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
 const PEER_OPT={debug:0,config:{iceServers:[{urls:['stun:stun.rtc.yandex.net:3478','stun:stun.nextcloud.com:3478','stun:stun.l.google.com:19302']}]}};
 function drop(){const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(e){}}
@@ -870,7 +873,46 @@ function vsBox(ps,list){
   list.forEach((x,i)=>{const li=el('li'),w=el('div','lib');x.b.disabled=true;x.b.append(el('span','no',String(i+1)));w.append(x.b);li.append(w);if(x.w)li.append(el('span',null,x.w));l.append(li)});
   box.append(h,l);return box;
 }
+/* Таймер выбора видео. Звуковая дорожка из настоящих реплик картотеки едет к «!» из логотипа, как текст к красной черте в студии дубляжа: сколько дорожки осталось, столько и времени.
+   Последние десять секунд цифра стоит в круге киноракорда. left и all в миллисекундах, wave: по знаку (0–z) на столбик. Одинаковый в index.html и room.html. */
+const tape={el:null,end:0,all:1,wave:'',part:0,at:0,raf:0,said:''};
+function tapeEl(left,all,wave){
+  if(!tape.el){tape.el=document.createElement('canvas');tape.el.className='tape';tape.el.setAttribute('role','timer')}
+  tape.end=performance.now()+left;tape.all=all;tape.wave=wave||'0';if(!tape.raf)tape.raf=requestAnimationFrame(tapeDraw);return tape.el;
+}
+function tapeDraw(now){
+  const c=tape.el;tape.raf=0;if(!c.isConnected)return;tape.raf=requestAnimationFrame(tapeDraw);
+  const W=c.clientWidth,H=c.clientHeight,q=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
+  if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+  const left=Math.max(0,tape.end-now),s=Math.ceil(left/1000),goal=Math.min(1,left/tape.all),dt=Math.min(.1,(now-tape.at)/1000);tape.at=now;
+  tape.part=goal>tape.part?goal:tape.part+(goal-tape.part)*Math.min(1,dt*7); // время сократилось: дорожка быстро доматывается
+  const x=c.getContext('2d'),CR='#f4eadb',RED='#e5351f',font=k=>'400 '+k+'px "Dela Gothic One","Golos Text",Arial,sans-serif',mid=H/2;
+  x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,W,H);x.textBaseline='alphabetic';
+  const put=(t,k,cx)=>{x.font=font(k);const m=x.measureText(t);x.fillText(t,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,mid+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)};
+  x.font=font(H*.46);x.textAlign='left';const Z=Math.max(H,x.measureText('0:00').width),said=s>10?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);
+  if(s>10){x.fillStyle=CR;put(said,H*.46,Z/2)}
+  else{
+    const r=H/2-2,a=left?1-(left%1000||1000)/1000:1;x.save();x.translate(Z/2,mid);
+    x.fillStyle='rgba(244,234,219,.2)';x.beginPath();x.moveTo(0,0);x.arc(0,0,r,-Math.PI/2,-Math.PI/2+a*Math.PI*2);x.fill();
+    x.strokeStyle='rgba(244,234,219,.4)';x.lineWidth=1;x.beginPath();x.moveTo(-r,0);x.lineTo(r,0);x.moveTo(0,-r);x.lineTo(0,r);x.stroke();
+    x.strokeStyle=CR;x.lineWidth=2;for(const k of[r,r*.84]){x.beginPath();x.arc(0,0,k,0,7);x.stroke()}x.restore();
+    x.fillStyle=s<4?RED:CR;x.strokeStyle='#1a1614';put(said,H*.56,Z/2);
+  }
+  const k=H/52,X=Z+H*.18+10*k,L=W-X,off=(1-tape.part)*L,step=6,n=Math.floor(L/step),val=i=>parseInt(tape.wave[i%tape.wave.length],36)/35;
+  x.fillStyle='rgba(244,234,219,.16)';x.fillRect(X,mid-.5,L,1);
+  let hit=0;
+  for(let i=Math.max(0,Math.floor(off/step));i<n;i++){
+    const bx=X+i*step-off,v=val(i),h=Math.max(3,v*H*.8),near=Math.max(0,1-(bx-X)/(H*.75));if(bx<X)continue;if(bx<X+step&&left)hit=v;
+    x.fillStyle=near?'rgb('+(244-15*near)+','+(234-181*near)+','+(219-188*near)+')':CR;x.beginPath();x.roundRect(bx,mid-h/2,3.4,h,1.7);x.fill();
+  }
+  tape.hit=(tape.hit||0)+(hit-(tape.hit||0))*Math.min(1,dt*9);
+  x.save();x.translate(X,mid);x.scale(k,k);x.translate(-32,-32.5);x.lineJoin='round';const bar=tape.bar=tape.bar||new Path2D('M26 8H38Q41 8 40.8 11L39.4 33Q39.2 36 36.4 36H27.6Q24.8 36 24.6 33L23.2 11Q23 8 26 8Z'),R=7+tape.hit*3;
+  x.strokeStyle='#1a1614';x.lineWidth=7;x.stroke(bar);x.beginPath();x.arc(32,48,R,0,7);x.stroke();x.fillStyle=RED;x.fill();x.fillStyle=CR;x.fill(bar);x.restore();
+  if(tape.said!==said){tape.said=said;c.setAttribute('aria-label','До конца выбора: '+said)}
+}
+const dock=document.createElement('div');dock.className='dock';dock.hidden=true;document.body.append(dock);
 function draw(){
+  dock.hidden=!(view.kind==='pick'&&view.tm);if(!dock.hidden)dock.append(tapeEl(view.tm.left,view.tm.all,String(view.tm.w)));
   if(view.album){if(album&&album.id!==view.album.id)for(const k in dubs)delete dubs[k];album=view.album}else if(!['vote','end','full'].includes(view.kind))album=null;
   const addDubs=()=>{if(!album||view.kind==='vote')return;const d=el('div','dubs');d.id='dubs';main.append(d);paintDubs()};
   if(view.kind!=='record'&&frame&&!frame.hidden){studio(false);toFrame({t:'stop'})}
