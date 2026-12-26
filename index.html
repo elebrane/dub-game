@@ -266,6 +266,7 @@ function logoAnim(lg,on){
 const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySelector('.mast .logo'),()=>{const c=document.body.classList;return !c.contains('inwork')&&c.contains(c.contains('inparty')?'lobby':'start')});
 </script>
 
+<div class="dock" id="timerDock" hidden></div>
 <main class="wrap">
 <section class="panel topset" id="topSet" hidden>
   <button class="icon xclose" type="button" data-close="topSet" aria-label="Закрыть">×</button>
@@ -278,6 +279,8 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
     <div class="opt"><label title="Часть слов в реплике заполняете по памяти"><input type="checkbox" id="hardOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4.2c-.5-.7-.7-1.2-.7-2a2.8 2.8 0 0 1 5.6 0c0 .8-.2 1.3-.7 2h4.1v4.2c.7-.5 1.2-.7 2-.7a2.8 2.8 0 0 1 0 5.6c-.8 0-1.3-.2-2-.7V21H5a1 1 0 0 1-1-1z"/></svg><b>Пропуски слов</b></label></div>
     <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="22" cy="5" r="2.5"/><path d="M2 20v-6a4 4 0 0 1 7-2.6M26 20v-6a4 4 0 0 0-7-2.6"/><circle cx="14" cy="13" r="2.2"/><path d="M10 21.5V21a4 3.5 0 0 1 8 0v.5"/></svg><b>Семейный фильтр</b></label>
       <p class="note" id="kidsNote" hidden></p></div>
+    <div class="opt"><div class="line" title="Кто в комнате не успел выбрать видео, получит случайное"><i></i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5v3"/></svg><b>Время на выбор видео</b>
+      <span class="step"><button class="icon" type="button" id="pickLess" aria-label="Меньше времени">−</button><output id="pickLen" aria-live="polite"></output><button class="icon" type="button" id="pickMore" aria-label="Больше времени">+</button></span></div></div>
   </div>
   <a class="tgl" href="https://t.me/elebrane" target="_blank" rel="noopener" title="Откроется Телеграм"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5L2.5 11l6.5 2.8L18 20z"/><path d="M21.5 3.5L9 13.8V20l3.4-3.8"/></svg><b>Написать автору</b></a>
 </section>
@@ -778,7 +781,6 @@ body{background:var(--lacquer);background-image:none}
 .band{display:none}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}}
 @keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 0 13px rgba(229,53,31,.08)}}
-@keyframes callout{0%{transform:none;box-shadow:0 0 0 0 rgba(229,53,31,.6)}25%{transform:scale(1.12)}60%,100%{transform:none;box-shadow:0 0 0 24px rgba(229,53,31,0)}}
 @keyframes count{from{opacity:0;transform:scale(1.6)}}
 @keyframes pop{from{opacity:0;transform:translateY(40px) scale(.6)}}
 @keyframes grow{from{transform:scaleX(0)}}
@@ -798,11 +800,16 @@ body{background:var(--lacquer);background-image:none}
 .psteps [aria-current]{color:var(--cream)}.psteps [aria-current]::before{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
 #party .psteps h2{font-size:clamp(20px,2.1vw,27px);line-height:1.15;margin:0}
 @media (max-width:820px){.psteps{grid-template-columns:1fr;gap:10px}.psteps li{font-size:16px;gap:12px}.psteps li::before{width:34px;height:34px;font-size:15px}}
-/* стрелка «дальше» справа: пока выбрали не все, спокойная; когда выбрали все, краснеет и зовёт нажать */
-.pickgo{gap:14px;flex-wrap:nowrap}
-.pickgo #partyPairs{margin-left:auto;width:72px;height:72px;animation:callout 1.6s ease-out infinite}
-.pickgo #partyPairs svg{width:36px;height:36px}
-.pickgo #partyPairs:disabled{background:transparent;border-color:var(--line);box-shadow:none;animation:none}
+/* экран выбора: слева три шага, справа крупный таймер, его видно всем, кто смотрит на экран хозяина. Пока за этим компьютером выбирают ролик из списка, таймер висит в углу */
+.picktop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-bottom:22px}.picktop .psteps{grid-template-columns:1fr;gap:16px;margin:0}
+.timer{display:block;width:324px;height:270px}
+@media (max-width:820px){.picktop{grid-template-columns:1fr}.picktop .timer{width:228px;height:190px;margin:0 auto}}
+#party .timernote{margin:0 0 12px;font-size:19px;text-align:right}
+.dock{position:fixed;z-index:20;right:max(14px,calc(50% - 546px));bottom:calc(14px + env(safe-area-inset-bottom));padding:12px;border-radius:20px;background:var(--lacquer-2);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.55);pointer-events:none}
+.dock .timer{width:168px;height:140px}@media (max-width:820px){.dock{padding:8px}.dock .timer{width:120px;height:100px}}body.picking{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.opt .step{display:flex;align-items:center;gap:4px}.opt .step output{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.opt .step button{width:40px;height:40px;font-size:22px;line-height:1}
+.opt .line{display:grid;grid-template-columns:22px 28px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:8px 0}
 .btn:disabled{transform:none;animation:none}
 .icon{border:1px solid var(--line);color:var(--cream);transition:background .2s,transform .35s var(--ease)}
 .icon:hover{background:var(--lacquer-3);transform:scale(1.06)}
@@ -2885,7 +2892,7 @@ function partyKids(){
   if(!party.on||party.phase!=='pick'&&party.phase!=='pairs')return;reelFor=0;
   const ok=new Set(partyClips().map(c=>c.id)),bad=actors().filter(p=>p.clip&&!ok.has(p.clip));
   for(const p of bad){p.clip=p.pin=null;p.redo=true;cues.list=cues.list.filter(x=>x!==p);if(cues.now===p){cues.stop();cueNext()}}
-  if(bad.length&&party.phase==='pairs'){party.rounds=[];go('pick')}else partyDraw();
+  if(bad.length&&party.phase==='pairs'){party.rounds=[];pickClock();go('pick')}else{if(bad.length)party.pickEnd=Math.max(party.pickEnd,Date.now()+30000);partyDraw()}
 }
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик:\u00a0'+c.segs.length].filter(Boolean).join(' · ');
@@ -2896,6 +2903,67 @@ const PIC={close:icon('M6 6l12 12M18 6L6 18'),add:icon('M12 5v14M5 12h14'),next:
 function picBtn(b,pic,say){b.classList.add('ic');b.innerHTML=PIC[pic];b.title=say;b.setAttribute('aria-label',say);return b}
 const ICON_COPY='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',ICON_OK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+
+/* Таймер выбора видео: хлопушка с цифрами. Рисунок на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
+const pickArt=(()=>{
+// поле 240×200, центр в нуле. p: доля оставшегося времени, L: мс до конца (после нуля отрицательные)
+const CR='#f4eadb',RED='#e5351f',DK='#0e0c0b';
+const said=L=>{const s=Math.max(0,Math.ceil(L/1000));return s>10?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
+function put(x,txt,k,cx,cy,c){x.font='400 '+k+'px "Dela Gothic One","Golos Text",Arial,sans-serif';x.fillStyle=c;x.textAlign='left';x.textBaseline='alphabetic';const m=x.measureText(txt);x.fillText(txt,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+const beat=L=>!zooCalm.matches&&L>0&&L<=10000?1+.16*Math.pow((L%1000||1000)/1000,5):1; // последние 10 с цифра бьётся
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
+// хлопушка: планка опускается всё время выбора, перед нулём замахивается и хлопает
+const clap=(x,p,L)=>{
+  const stick=(w,h)=>{x.save();rr(x,0,-h,w,h,5);x.fillStyle=CR;x.fill();x.clip();x.fillStyle=DK;for(let i=-1;i<8;i++){x.beginPath();x.moveTo(i*34+8,0);x.lineTo(i*34+25,0);x.lineTo(i*34+39,-h);x.lineTo(i*34+22,-h);x.fill()}x.restore()};
+  let a=5+16*p;if(L<800)a=L>110?5+17*Math.sin((1-(L-110)/690)*Math.PI/2):L>0?22*L/110:0;
+  const e=L<0?Math.min(1,-L/420):0,sh=e?Math.sin(e*22)*5*(1-e):0;x.save();x.translate(0,sh);
+  rr(x,-96,8,192,90,12);x.fillStyle=CR;x.fill();x.save();x.translate(-96,12);stick(192,24);x.restore();
+  x.save();x.translate(-94,-13);x.rotate(-a*Math.PI/180);x.translate(-2,0);stick(188,22);x.restore();
+  x.fillStyle=RED;x.beginPath();x.arc(-85,-12,7,0,7);x.fill();
+  const s=said(L);put(x,s,(L>10000?54:66)*beat(L),0,55,L<=10000?RED:DK);
+  if(e&&e<1){x.strokeStyle=RED;x.lineWidth=6*(1-e)+1;x.lineCap='round';for(const i of [-1.05,-.75,-.45]){const q=26+40*e;x.beginPath();x.moveTo(92+Math.cos(i)*q*.3,-24+Math.sin(i)*q*.6);x.lineTo(92+Math.cos(i)*q*.8,-24+Math.sin(i)*q*1.5);x.stroke()}}
+  x.restore()};
+return {clap,said}})();
+const timer={el:null,end:0,all:1,part:0,at:0,raf:0,said:''};
+function timerEl(left,all){
+  if(!timer.el){timer.el=document.createElement('canvas');timer.el.className='timer';timer.el.setAttribute('role','timer')}
+  timer.end=performance.now()+left;timer.all=all;if(!timer.raf)timer.raf=requestAnimationFrame(timerDraw);return timer.el;
+}
+function timerDraw(now){
+  const c=timer.el;timer.raf=0;if(!c.isConnected)return;timer.raf=requestAnimationFrame(timerDraw);
+  const W=c.clientWidth,H=c.clientHeight,q=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
+  if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+  const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
+  timer.part=goal>timer.part?goal:timer.part+(goal-timer.part)*Math.min(1,dt*7); // время сократилось: рисунок быстро догоняет
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.clap(x,timer.part,L);
+  if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','До конца выбора: '+s)}
+}
+
+// Ход времени на экране выбора. Кто не успел, получает случайный ролик, и игра идёт дальше сама. Выбрали все: ждать нечего, остаётся пять секунд, чтобы дослушать фразу или передумать.
+const PICK_SEC=[60,90,120,180,300],PICK_SOON=5000,PICK_OWN=60000;let pickSec=60;try{const q=+localStorage.getItem('dub:pick');if(PICK_SEC.includes(q))pickSec=q}catch(e){}
+function pickLenShow(){const i=PICK_SEC.indexOf(pickSec);$('pickLen').textContent=pickSec%60?fmt(pickSec):pickSec/60+' мин';$('pickLess').disabled=!i;$('pickMore').disabled=i===PICK_SEC.length-1}
+function pickLenStep(d){
+  const was=pickSec;pickSec=PICK_SEC[PICK_SEC.indexOf(was)+d]||was;try{localStorage.setItem('dub:pick',pickSec)}catch(e){}pickLenShow();
+  if(party.on&&party.phase==='pick'){party.pickEnd=Math.max(Date.now()+10000,party.pickEnd+(pickSec-was)*1000);party.pickAll=pickSec*1000;partyDraw()}
+}
+$('pickLess').addEventListener('click',()=>pickLenStep(-1));$('pickMore').addEventListener('click',()=>pickLenStep(1));pickLenShow();
+function pickClock(){party.pickAll=pickSec*1000;party.pickEnd=Date.now()+party.pickAll;party.pickSoon=0;party.pickNote=''}
+function pickLeft(){
+  const l=actors(),ready=l.length&&l.every(p=>p.clip)&&!party.pickFor;
+  if(!ready)party.pickSoon=0;else if(!party.pickSoon){const n=Date.now(),t=n+PICK_SOON;party.pickSoon=party.pickEnd>n?Math.min(party.pickEnd,t):t;party.pickNote=''}
+  return (party.pickSoon||party.pickEnd)-Date.now();
+}
+function pickTick(){
+  if(!party.on||party.phase!=='pick'||busy||pickLeft()>-600)return; // последний хлопок видно до смены экрана
+  const say=t=>{if(party.pickNote!==t){party.pickNote=t;partyDraw()}},late=actors().filter(p=>!p.clip);
+  // Своё видео ещё идёт с телефона или разбирается: даём ему минуту сверху.
+  const own=late.filter(p=>party.up[p.id]&&(!p.phone||p.conn));if(own.length&&Date.now()<party.pickEnd+PICK_OWN)return say('Ждём своё видео: '+own.map(p=>p.name).join(', '));
+  const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));for(const p of late){const c=free.pop();if(c){p.clip=c.id;p.redo=false}}
+  if(actors().some(p=>!p.clip))return say('Роликов на всех не хватает. Добавьте своё видео.');
+  for(const p of actors())if(party.up[p.id]&&party.up[p.id].buf)delete party.up[p.id];
+  party.pickFor=null;makePairs();
+}
+setInterval(pickTick,200);
 
 /* связь с телефонами */
 // Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
@@ -3038,7 +3106,7 @@ function viewFor(p){
   if(ph==='lobby'){o.head='Вы в комнате!';o.lobby=1;o.text='Откиньтесь на спинку кресла. Если вы на табуретке, просто ждите.'}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
-    o.kind='pick';o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
+    o.kind='pick';o.tm={left:pickLeft(),all:party.pickAll};o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
     o.clips=partyClips().map(c=>({id:c.id,...cardOf(c),i:clipInfo(c),q:[c.title,c.scene,c.find,c.role,c.actor,c.director,c.year].filter(Boolean).join(' '),k:CATS.filter(([v])=>inCat(c,v)).map(([v])=>v),p:hasPic(c)?1:0,x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='pairs'){const mine=party.rounds.filter(r=>r.who.includes(p.id));o.head='Вы озвучиваете';o.list=mine.map(r=>({t:r.clip.title,s:(r.by===p.id?'ваш выбор':'выбор: '+pName(r.by))+(r.clip.role?' · '+r.clip.role:'')})); // list: для страницы игрока, которая ещё не знает vs
     const g=pairGroups().find(x=>x.ps.includes(p));if(g)o.vs={ps:[p,...g.ps.filter(q=>q!==p)].map(q=>({n:q.name,a:q.zoo})),clips:mine.map(r=>({id:r.clip.id,...cardOf(r.clip),w:g.ps.length>2?r.who.map(pName).join(' и '):''}))}}
@@ -3070,7 +3138,7 @@ function setVote(p,r,i){
   R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes))endVote();else partyDraw();
 }
 function go(phase){if(phase!=='pick')cueStop();party.phase=phase;partyDraw();window.scrollTo(0,0)}
-function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.redo=false;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();go('pick')}
+function startPick(){partyFree();party.players.forEach(p=>{p.clip=p.pin=null;p.redo=false;p.pts=0;p.aud=false});party.players.splice(MAXP).forEach(p=>{p.aud=true;party.players.push(p)});party.rounds=[];zooDeal();ac();cueWake();pickClock();go('pick')}
 // Игроки случайно делятся на пары, и двое озвучивают оба своих ролика: у всех ровно две озвучки, своя и чужая. При нечётном числе последние трое играют по кругу.
 // Ролики одной пары идут подряд, поэтому порядок на экране это и порядок показа. g: номер пары.
 function makePairs(){
@@ -3124,7 +3192,7 @@ function partyOpen(){
 function partyClose(){
   if(busy||exporting)return;for(const p of party.players)send(p,{t:'view',kind:'end',head:'Комната закрыта',text:'Спасибо за игру!'});
   const peer=party.peer;party.on=false;party.peer=null;setTimeout(()=>{if(peer)peer.destroy()},500);
-  partyFree();party.album=null;party.own.forEach(c=>{URL.revokeObjectURL(c.url);for(const k of[c.id,c.id+'#']){const x=pics.get(k);if(x&&x.ok)URL.revokeObjectURL(x.ok.url);pics.delete(k)}});party.own=[];document.body.classList.remove('inparty','lobby','picking');renderLib();renderResume();
+  partyFree();party.album=null;party.own.forEach(c=>{URL.revokeObjectURL(c.url);for(const k of[c.id,c.id+'#']){const x=pics.get(k);if(x&&x.ok)URL.revokeObjectURL(x.ok.url);pics.delete(k)}});party.own=[];document.body.classList.remove('inparty','lobby','picking');$('timerDock').hidden=true;renderLib();renderResume();
 }
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 
@@ -3140,7 +3208,7 @@ function vsBox(ps,list){
 function pairGroups(){const l=[];for(const x of party.rounds)(l[x.g]=l[x.g]||[]).push(x);return l.map(rs=>({ps:[...new Set(rs.flatMap(x=>x.who))].map(pById).filter(Boolean),rs}))}
 // Список под экраном комнаты: перерисовываем, только если сменились игрок или сами ролики, иначе обновляем отметки и отрывок под мышкой не обрывается.
 function pickDraw(){
-  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);whoEl($('who'),P?{n:P.name,a:P.zoo,m:zooMood(P)}:null);
+  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);$('timerDock').hidden=!P;whoEl($('who'),P?{n:P.name,a:P.zoo,m:zooMood(P)}:null);
   if(!P){if(was){peekStop();ownCard.classList.remove('wait');ownCard.querySelector('.err').textContent='';filt.q=filt.cat='';$('q').value='';renderLib()}return}
   if(renderLib.of!==P.id+partyClips().map(c=>c.id).join())renderLib();else libMarks();
 }
@@ -3176,10 +3244,8 @@ function partyDraw(){
   }else if(ph==='pick'){
     const steps=el('ol','psteps');
     [el('h2',null,'Каждый выбирает видео'),el('span',null,'Ролик озвучат двое: кто выбрал и случайный игрок'),el('span',null,'Голосуем и узнаём победителя')].forEach((t,i)=>{const l=el('li');if(!i)l.setAttribute('aria-current','step');l.append(t);steps.append(l)});
-    B.append(steps,people(false));
-    const left=actors().filter(p=>!p.clip),d=picBtn(btn('',makePairs,'red'),'next','Дальше');d.id='partyPairs';d.disabled=!!left.length;const r=row();r.classList.add('pickgo');
-    if(left.length)r.append(btn('Выбрать случайно за остальных',()=>{const free=shuffle(partyClips().filter(c=>!actors().some(p=>p.clip===c.id)));left.forEach(p=>{const c=free.pop();if(c){p.clip=c.id;p.redo=false;pinSet(p)}});party.pickFor=null;partyDraw();left.filter(p=>p.clip).forEach((p,i)=>{p.pin.mute=i>2;cueSay(p)})}));
-    r.append(d);B.append(r)
+    const tm=timerEl(pickLeft(),party.pickAll),top=el('div','picktop');top.append(steps);if(picker())$('timerDock').append(tm);else top.append(tm);B.append(top);
+    if(party.pickNote)B.append(el('p','timernote',party.pickNote));B.append(people(false));
   }else if(ph==='pairs'){
     B.append(el('h2',null,'Пары готовы'));
     const all=el('div','vsall');B.append(all);

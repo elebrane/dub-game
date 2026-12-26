@@ -51,6 +51,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .big{background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-family:var(--display);font-size:20px}
 .big:disabled{opacity:.5}
 form{display:flex;flex-direction:column;gap:14px}
+/* таймер выбора видео висит в углу над карточками */
+.timer{display:block;width:120px;height:100px}.dock{position:fixed;z-index:20;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:8px;border-radius:20px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.55);pointer-events:none}
+@media (min-width:821px){.timer{width:168px;height:140px}}.picking main{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 .opt{width:100%;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
 .opt small{display:block;color:var(--muted);font-size:14px}
 .opt[aria-pressed=true]{border-color:var(--red)}.opt:disabled{opacity:.4}
@@ -227,7 +230,7 @@ const pathCode=()=>asCode(location.pathname.replace(/\/$/,'').split('/').pop()),
 // Домой ведут стрелка и название, но только пока игрок не в комнате: случайное касание не должно выбрасывать из игры.
 const HOME='index.html';
 function homeOn(on){$('back').hidden=!on;for(const i of['back','home'])if(on)$(i).href=HOME;else $(i).removeAttribute('href')}
-function form(err){
+function form(err){dock.hidden=true;
   joined=false;homeOn(true);document.body.className='join';$('top').textContent='';main.textContent='';
   const f=el('form'),c=el('input'),n=el('input'),lc=el('label',null,'Код комнаты'),ln=el('label',null,'Ваше имя'),b=el('button','big','Войти');
   c.id='code';c.maxLength=4;c.autocomplete='off';c.autocapitalize='characters';c.spellcheck=false;c.setAttribute('autocorrect','off');c.required=true;c.placeholder='4 буквы';c.value=code||linkCode();
@@ -236,7 +239,7 @@ function form(err){
   f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;micAt=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
 }
-function wait(text,sub){document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
+function wait(text,sub){dock.hidden=true;document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
 // Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.
 const PEER_OPT={debug:0,config:{iceServers:[{urls:['stun:stun.rtc.yandex.net:3478','stun:stun.nextcloud.com:3478','stun:stun.l.google.com:19302']}]}};
 function drop(){const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(e){}}
@@ -870,7 +873,43 @@ function vsBox(ps,list){
   list.forEach((x,i)=>{const li=el('li'),w=el('div','lib');x.b.disabled=true;x.b.append(el('span','no',String(i+1)));w.append(x.b);li.append(w);if(x.w)li.append(el('span',null,x.w));l.append(li)});
   box.append(h,l);return box;
 }
+/* Таймер выбора видео: хлопушка с цифрами. Рисунок на поле 240×200, один и тот же на экране хозяина и у игроков. Одинаковый в index.html и room.html. */
+const pickArt=(()=>{
+// поле 240×200, центр в нуле. p: доля оставшегося времени, L: мс до конца (после нуля отрицательные)
+const CR='#f4eadb',RED='#e5351f',DK='#0e0c0b';
+const said=L=>{const s=Math.max(0,Math.ceil(L/1000));return s>10?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
+function put(x,txt,k,cx,cy,c){x.font='400 '+k+'px "Dela Gothic One","Golos Text",Arial,sans-serif';x.fillStyle=c;x.textAlign='left';x.textBaseline='alphabetic';const m=x.measureText(txt);x.fillText(txt,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+const beat=L=>!zooCalm.matches&&L>0&&L<=10000?1+.16*Math.pow((L%1000||1000)/1000,5):1; // последние 10 с цифра бьётся
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
+// хлопушка: планка опускается всё время выбора, перед нулём замахивается и хлопает
+const clap=(x,p,L)=>{
+  const stick=(w,h)=>{x.save();rr(x,0,-h,w,h,5);x.fillStyle=CR;x.fill();x.clip();x.fillStyle=DK;for(let i=-1;i<8;i++){x.beginPath();x.moveTo(i*34+8,0);x.lineTo(i*34+25,0);x.lineTo(i*34+39,-h);x.lineTo(i*34+22,-h);x.fill()}x.restore()};
+  let a=5+16*p;if(L<800)a=L>110?5+17*Math.sin((1-(L-110)/690)*Math.PI/2):L>0?22*L/110:0;
+  const e=L<0?Math.min(1,-L/420):0,sh=e?Math.sin(e*22)*5*(1-e):0;x.save();x.translate(0,sh);
+  rr(x,-96,8,192,90,12);x.fillStyle=CR;x.fill();x.save();x.translate(-96,12);stick(192,24);x.restore();
+  x.save();x.translate(-94,-13);x.rotate(-a*Math.PI/180);x.translate(-2,0);stick(188,22);x.restore();
+  x.fillStyle=RED;x.beginPath();x.arc(-85,-12,7,0,7);x.fill();
+  const s=said(L);put(x,s,(L>10000?54:66)*beat(L),0,55,L<=10000?RED:DK);
+  if(e&&e<1){x.strokeStyle=RED;x.lineWidth=6*(1-e)+1;x.lineCap='round';for(const i of [-1.05,-.75,-.45]){const q=26+40*e;x.beginPath();x.moveTo(92+Math.cos(i)*q*.3,-24+Math.sin(i)*q*.6);x.lineTo(92+Math.cos(i)*q*.8,-24+Math.sin(i)*q*1.5);x.stroke()}}
+  x.restore()};
+return {clap,said}})();
+const timer={el:null,end:0,all:1,part:0,at:0,raf:0,said:''};
+function timerEl(left,all){
+  if(!timer.el){timer.el=document.createElement('canvas');timer.el.className='timer';timer.el.setAttribute('role','timer')}
+  timer.end=performance.now()+left;timer.all=all;if(!timer.raf)timer.raf=requestAnimationFrame(timerDraw);return timer.el;
+}
+function timerDraw(now){
+  const c=timer.el;timer.raf=0;if(!c.isConnected)return;timer.raf=requestAnimationFrame(timerDraw);
+  const W=c.clientWidth,H=c.clientHeight,q=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
+  if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+  const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
+  timer.part=goal>timer.part?goal:timer.part+(goal-timer.part)*Math.min(1,dt*7); // время сократилось: рисунок быстро догоняет
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.clap(x,timer.part,L);
+  if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','До конца выбора: '+s)}
+}
+const dock=document.createElement('div');dock.className='dock';dock.hidden=true;document.body.append(dock);
 function draw(){
+  dock.hidden=!(view.kind==='pick'&&view.tm);if(!dock.hidden)dock.append(timerEl(view.tm.left,view.tm.all));
   if(view.album){if(album&&album.id!==view.album.id)for(const k in dubs)delete dubs[k];album=view.album}else if(!['vote','end','full'].includes(view.kind))album=null;
   const addDubs=()=>{if(!album||view.kind==='vote')return;const d=el('div','dubs');d.id='dubs';main.append(d);paintDubs()};
   if(view.kind!=='record'&&frame&&!frame.hidden){studio(false);toFrame({t:'stop'})}
