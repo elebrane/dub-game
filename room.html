@@ -163,6 +163,7 @@ form{display:flex;flex-direction:column;gap:14px}
 .task.pic{flex-direction:row;align-items:center;gap:16px;border-radius:20px;padding:14px}.task.pic .lib{display:block;flex:0 0 52%;max-width:220px;margin:0}.task.pic .libcard{display:flex;width:100%;opacity:1;cursor:default;pointer-events:none}
 .task.pic .side{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.task.pic .side b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1}
 .vote .opt{font-family:var(--display);font-size:26px;padding:30px 18px;text-align:center;overflow-wrap:anywhere}
+.vote .opt{display:flex;align-items:center;gap:14px;text-align:left}.vote .opt .zc{flex:none;margin-right:-10px}
 .vote,.list{display:flex;flex-direction:column;gap:10px}
 .turn main{justify-content:center;text-align:center}.turn{background:var(--red)}.turn .mut,.turn header span{color:#fff}
 .item{border-top:1px solid var(--line);padding:12px 0}.item small{display:block;color:var(--muted)}
@@ -906,7 +907,7 @@ function draw(){
     if(!stay){main.append(pickHead,pickBox);findSmall(false)}
     whoEl(pk('who'),(o.zoo||[])[0]);pickList();paint();if(stay){const dy=pickBox.getBoundingClientRect().top-y0;if(y0<0&&dy)scrollBy(0,dy)} // подпись сверху стала длиннее, список под пальцем не сдвигаем
   }else if(filt.q||filt.cat){filt.q=filt.cat='';pk('q').value=''}
-  if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
+  if(o.kind==='vote'){const l=el('div','vote');o.opts.forEach((t,i)=>{const b=el('button','opt'),a=(o.zo||[])[i];b.type='button';if(a!=null){const z=zooEl(a,0,'',null,null,'opt'+i);z.setAttribute('aria-hidden','true');b.append(z)}b.append(el('span',null,t));b.setAttribute('aria-pressed',String(o.mine===i));b.addEventListener('click',()=>say({t:'vote',r:o.r,i}));l.append(b)});main.append(l);if(o.mine!=null)main.append(el('p','mut','Голос принят. Пока голосуют остальные, его можно изменить.'))}
   if(o.kind==='record'){const l=el('div','list');l.id='tasks';main.append(l);paint()}
   if(o.list){const l=el('div');o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
   addDubs();if(y&&o.kind==='final')scrollTo(0,y);
