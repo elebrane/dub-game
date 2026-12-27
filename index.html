@@ -3020,19 +3020,24 @@ function codeEm(c){
   const f='100px "Dela Gothic One"';if(!document.fonts.check(f,c)){document.fonts.load(f,c).then(l=>{if(l.length&&party.phase==='lobby')partyDraw()}).catch(()=>{});return 4.2}
   const x=document.createElement('canvas').getContext('2d');x.font=f;return (x.measureText(c).width+12)/100+.01;
 }
+// Рядом с прямой связью у комнаты есть запасная, через сайт (контент/_сеть/rele.js): по ней входят те, у кого прямая не строится. Комната открыта, если работает хотя бы одна.
+function phoneConn(c,mine){c.on('data',m=>{if(mine())onPhone(c,m)});c.on('close',()=>{const p=party.players.find(q=>q.conn===c);if(p){p.conn=null;partyDraw()}})}
+function netStop(){if(party.rele)party.rele.close();party.rele=null}
 async function netStart(again=0){
-  party.net='wait';
-  try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js')])}catch(e){party.net='nolib';setShow(false);return}
+  party.net='wait';netStop();
+  try{await Promise.all([loadScript(BASE+'_сеть/peerjs.min.js'),loadScript(BASE+'_сеть/qrcode.js'),loadScript(BASE+'_сеть/rele.js').catch(()=>{})])}catch(e){party.net='nolib';setShow(false);return}
   if(!party.on)return;
   if(!again)netStart.codes=shuffle(CODES);party.code=netStart.codes[again];
   const peer=party.peer=new Peer('dublyash-'+party.code,Object.assign({},PEER_OPT,window.DUB_PEER)),mine=()=>party.on&&party.peer===peer;
-  let tries=0;
-  peer.on('open',()=>{if(!mine())return;tries=0;party.net='ok';partyDraw()});
+  let tries=0,direct='wait',spare=window.Rele?'wait':'off';
+  const next=()=>{peer.destroy();netStart(again+1)},ok=()=>{if(party.net!=='ok'){party.net='ok';partyDraw()}},fail=()=>{if(party.net==='wait'&&direct==='off'&&spare==='off'){party.net='fail';setShow(false)}};
+  if(window.Rele)party.rele=Rele.host(party.code,c=>{if(mine())phoneConn(c,mine)},s=>{if(!mine())return;if(s==='busy'&&party.net!=='ok'&&again<CODES.length-1)return next();spare=s==='ok'?'ok':'off';if(s==='ok')ok();else fail()});
+  peer.on('open',()=>{if(!mine())return;tries=0;direct='ok';ok()});
   peer.on('disconnected',()=>{if(!mine()||peer.destroyed)return;setTimeout(()=>{if(mine()&&!peer.destroyed&&peer.disconnected)peer.reconnect()},Math.min(15000,1000*2**tries++))});
   peer.on('error',e=>{if(!mine())return;
-    if(e.type==='unavailable-id'&&party.net!=='ok'&&again<CODES.length-1){peer.destroy();netStart(again+1);return}
-    if(party.net==='wait'&&['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){party.net='fail';setShow(false)}});
-  peer.on('connection',c=>{c.on('data',m=>{if(mine())onPhone(c,m)});c.on('close',()=>{const p=party.players.find(q=>q.conn===c);if(p){p.conn=null;partyDraw()}})});
+    if(e.type==='unavailable-id'&&direct!=='ok'&&!party.players.some(p=>p.phone)&&again<CODES.length-1){next();return}
+    if(direct==='wait'&&['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type)){direct='off';fail()}});
+  peer.on('connection',c=>phoneConn(c,mine));
 }
 function onPhone(conn,m){
   if(!m||typeof m!=='object')return;
@@ -3235,7 +3240,7 @@ function partyOpen(){
 }
 function partyClose(){
   if(busy||exporting)return;for(const p of party.players)send(p,{t:'view',kind:'end',head:'Комната закрыта',text:'Спасибо за игру!'});
-  const peer=party.peer;party.on=false;party.peer=null;setTimeout(()=>{if(peer)peer.destroy()},500);
+  const peer=party.peer,rele=party.rele;party.on=false;party.peer=party.rele=null;setTimeout(()=>{if(peer)peer.destroy()},500);setTimeout(()=>{if(rele)rele.close()},4000);
   partyFree();party.album=null;party.own.forEach(c=>{URL.revokeObjectURL(c.url);for(const k of[c.id,c.id+'#']){const x=pics.get(k);if(x&&x.ok)URL.revokeObjectURL(x.ok.url);pics.delete(k)}});party.own=[];document.body.classList.remove('inparty','lobby','picking');$('timerDock').hidden=true;renderLib();renderResume();
 }
 addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preventDefault();e.returnValue=''}});

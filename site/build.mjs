@@ -14,11 +14,11 @@ g=swap(g,"ROOM_LINK='https://partyv.ru/dublyash/'","ROOM_LINK=new URL('./',locat
 g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
-g=swap(g,"BASE+'_сеть/","BASE+'_net/",2);
+g=swap(g,"BASE+'_сеть/","BASE+'_net/",3);
 g=swap(g,"BASE+'_лицо/","BASE+'_face/",1);
 g=swap(g,"'_отрывки/'","'_cue/'",1);
 // Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/dublyash/KTKB та же страница открывается уровнем выше (game.htaccess): пути к соседним файлам полные.
-r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',1);
+r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',2);
 r=swap(r,'href="icon-','href="/dublyash/icon-',2);
 r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/#studio'",1);
 r=swap(r,"HOME='index.html'","HOME='/dublyash/'",1);
@@ -40,6 +40,7 @@ for(const f of ['icon-32.png','icon-180.png'])fs.copyFileSync(path.join(repo,f),
 fs.writeFileSync(path.join(game,'index.html'),g);
 fs.mkdirSync(path.join(game,'room'));fs.writeFileSync(path.join(game,'room','index.html'),r);
 fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
+fs.copyFileSync(path.join(here,'rele.php'),path.join(game,'rele.php')); // запасная связь комнат, заработает, когда на хостинге включён PHP
 // Страницы ошибок (root.htaccess): вместо букв логотипа цифры кода, «!» и прыжки мячика берутся из index.html, чтобы анимация была одна.
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw new Error('Не найдено: '+a);return s.slice(i,j+b.length)};
 const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
