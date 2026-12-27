@@ -189,20 +189,15 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
   <span class="mright"><button class="icon" id="pageFull" type="button" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="icon" id="topSetBtn" type="button" aria-label="Настройки игры" title="Настройки" aria-expanded="false" aria-controls="topSet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.1 4.9L10.3 1.7L13.7 1.7L13.9 4.9L15.7 5.6L18.0 3.5L20.5 6.0L18.4 8.3L19.1 10.1L22.3 10.3L22.3 13.7L19.1 13.9L18.4 15.7L20.5 18.0L18.0 20.5L15.7 18.4L13.9 19.1L13.7 22.3L10.3 22.3L10.1 19.1L8.3 18.4L6.0 20.5L3.5 18.0L5.6 15.7L4.9 13.9L1.7 13.7L1.7 10.3L4.9 10.1L5.6 8.3L3.5 6.0L6.0 3.5L8.3 5.6z"/></svg></button></span>
 </header>
 <script>
-// Логотип живёт по кругу, пока on() истинно: мячик дважды отскакивает от букв, падает за словом, палка прибивает его, и выходит «!».
-// Потом название стоит целым, точка срывается вниз, за ней палка, и всё сначала. Код одинаковый в index.html и room.html.
-// Единицы как в рисунке логотипа (160 на 1em): y=266 низ букв. Без звука. Блок должен быть уже на странице: буквы измеряются.
-function logoAnim(lg,on){
-  const svg=lg.querySelector('svg'),q=s=>svg.querySelector(s);
-  const L=[...svg.querySelectorAll('.lt path')],red=q('.lred'),clip=q('clipPath rect'),stick=q('.lst'),ball=q('.ldot'),fx=q('.lfx'),all=q('.lall');
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return{play(){}};
+// Движение логотипа без рисования: где в какой миг мячик, буквы и палка. mid: середины букв. По нему логотип рисуется и в шапке, и в начале правил в комнате.
+function logoMove(mid){
   const G=6500,CT=.055,R=23,BASE=266,TOP=126.8,BX=1033.3,BY=BASE-R,REST=BASE-2*R-8.5,FALL=.12;
-  const mid=L.map(p=>{const b=p.getBBox();return b.x+b.width/2}),hops=[],hits=[];
+  const hops=[],hits=[];
   // прыжок задан высотой, длительность выходит из одной на всех гравитации G
   let T=.1,px=-60,py=TOP;
   const hop=(x,y,H,h)=>{const up=Math.min(py,y)-H,d=Math.sqrt(2*(py-up)/G)+Math.sqrt(2*(y-up)/G);hops.push({t:T,d,x0:px,y0:py,x1:x,y1:y});T+=d;hits.push({t:T,...h});T+=CT;px=x;py=y};
   hop(487,TOP,230,{i:3,k:.27});hop(799,TOP,185,{i:5,k:.27});hop(BX,BY,150,{k:.3});hop(BX,BY,34,{k:.16});hop(BX,BY,7,{k:.08});
-  const SLAM=T+.26,END=SLAM+1.3,HOLD=END+5,LAG=.34; // 5 с название стоит целым, палка держится на LAG дольше точки
+  const SLAM=T+.26,END=SLAM+1.3;
   const clamp=v=>Math.min(1,Math.max(0,v)),spring=(t,f,d)=>t<0?0:Math.exp(-d*t)*Math.sin(2*Math.PI*f*t);
   const wide=s=>s<1?s**-.72:1/s; // сплющенный мячик по площади не больше круглого
   function at(t){
@@ -218,26 +213,42 @@ function logoAnim(lg,on){
     const pop=clamp((t-.1)/.14);
     return{x,y,sx:sx*pop,sy:sy*pop,rot,top:y-R*sy};
   }
-  function draw(t){
+  function pose(t){
     const b=at(t),w=t-SLAM;
-    ball.setAttribute('transform',`translate(${b.x} ${b.y}) rotate(${b.rot}) scale(${b.sx} ${b.sy})`);
-    // красный идёт ровно за мячиком, а после удара уходит справа налево
-    clip.setAttribute('width',w>0?Math.max(0,BX+30-w*4600):t>=hits[2].t?1100:Math.max(0,b.x));
-    L.forEach((p,i)=>{const c=mid[i],u=w-(BX-c)/5200;let s=1,y=0;
+    const letters=mid.map((c,i)=>{const u=w-(BX-c)/5200;let s=1,y=0;
       for(const h of hits)if(h.i!=null){const far=Math.abs(h.i-i);if(far<3)s-=[.16,.07,.03][far]*spring(t-h.t-far*.03,3.6,8)}
       if(u>0){y=-(u<.34?4*u/.34*(1-u/.34):0)*(16+i*1.3);s+=.05*spring(u,3,8)-.1*spring(u-.34,4,9)}
-      p.setAttribute('transform',`translate(${c} ${BASE+y}) scale(${1/Math.sqrt(s)} ${s}) translate(${-c} ${-BASE})`)});
+      return{y,s}});
     let e=0,s=1,a=0;
     if(w<0){const u=1+w/FALL;e=-60+(BASE-2*R+60)*u*u;s=1.3}
     else if(w<.06){e=b.top;s=.86}
     else{const k=clamp((w-.06)/.16);e=Math.min(b.top*(1-k)+REST*k,b.top-3)-9*Math.max(0,spring(w-.06,4,8));s=1+.09*spring(w-.06,5,9);a=4*spring(w-.06,3.4,5)}
-    stick.setAttribute('transform',`translate(${BX} ${e}) rotate(${a}) scale(${1/Math.sqrt(s)} ${s})`);
-    stick.style.visibility=w<-FALL?'hidden':'';
-    const u=clamp(w/.36),r0=38+44*(1-(1-u)**3),r1=38+58*Math.min(1,u*2.4)**.6;let d='';
-    if(w>0&&u<1&&r1>r0)for(let i=0;i<8;i++){const g=(-70+i*15)*Math.PI/180;d+=`M${BX+Math.cos(g)*r0} ${BY+Math.sin(g)*r0}L${BX+Math.cos(g)*r1} ${BY+Math.sin(g)*r1}`}
-    fx.setAttribute('d',d);
-    all.setAttribute('transform',`translate(0 ${w>0?8*spring(w,7,13):0})`);
-    if(w>0)lg.classList.remove('intro','first');
+    const u=clamp(w/.36),r0=38+44*(1-(1-u)**3),r1=38+58*Math.min(1,u*2.4)**.6,rays=[];
+    if(w>0&&u<1&&r1>r0)for(let i=0;i<8;i++){const g=(-70+i*15)*Math.PI/180;rays.push([BX+Math.cos(g)*r0,BY+Math.sin(g)*r0,BX+Math.cos(g)*r1,BY+Math.sin(g)*r1])}
+    // red: докуда буквы красные. Красный идёт ровно за мячиком, а после удара уходит справа налево
+    return{ball:b,letters,stick:{y:e,s,a,on:w>=-FALL},rays,red:w>0?Math.max(0,BX+30-w*4600):t>=hits[2].t?1100:Math.max(0,b.x),shake:w>0?8*spring(w,7,13):0};
+  }
+  return{G,R,BASE,BX,BY,REST,SLAM,END,pose};
+}
+// Логотип живёт по кругу, пока on() истинно: мячик дважды отскакивает от букв, падает за словом, палка прибивает его, и выходит «!».
+// Потом название стоит целым, точка срывается вниз, за ней палка, и всё сначала. Код одинаковый в index.html и room.html.
+// Единицы как в рисунке логотипа (160 на 1em): y=266 низ букв. Без звука. Блок должен быть уже на странице: буквы измеряются.
+function logoAnim(lg,on){
+  const svg=lg.querySelector('svg'),q=s=>svg.querySelector(s);
+  const L=[...svg.querySelectorAll('.lt path')],clip=q('clipPath rect'),stick=q('.lst'),ball=q('.ldot'),fx=q('.lfx'),all=q('.lall');
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return{play(){}};
+  const mid=L.map(p=>{const b=p.getBBox();return b.x+b.width/2}),move=logoMove(mid),{G,R,BASE,BX,BY,REST,SLAM,END}=move;
+  const HOLD=END+5,LAG=.34; // 5 с название стоит целым, палка держится на LAG дольше точки
+  function draw(t){
+    const p=move.pose(t),b=p.ball,k=p.stick;
+    ball.setAttribute('transform',`translate(${b.x} ${b.y}) rotate(${b.rot}) scale(${b.sx} ${b.sy})`);
+    clip.setAttribute('width',p.red);
+    L.forEach((l,i)=>{const c=mid[i],{y,s}=p.letters[i];l.setAttribute('transform',`translate(${c} ${BASE+y}) scale(${1/Math.sqrt(s)} ${s}) translate(${-c} ${-BASE})`)});
+    stick.setAttribute('transform',`translate(${BX} ${k.y}) rotate(${k.a}) scale(${1/Math.sqrt(k.s)} ${k.s})`);
+    stick.style.visibility=k.on?'':'hidden';
+    fx.setAttribute('d',p.rays.map(r=>`M${r[0]} ${r[1]}L${r[2]} ${r[3]}`).join(''));
+    all.setAttribute('transform',`translate(0 ${p.shake})`);
+    if(t>SLAM)lg.classList.remove('intro','first');
   }
   function done(){
     lg.classList.remove('intro','first');clip.setAttribute('width',0);fx.setAttribute('d','');stick.style.visibility=ball.style.visibility='';
@@ -2978,19 +2989,19 @@ const said=L=>{const s=Math.max(0,Math.ceil(L/1000));return s>10?Math.floor(s/60
 function put(x,txt,k,cx,cy,c){x.font='400 '+k+'px "Dela Gothic One","Golos Text",Arial,sans-serif';x.fillStyle=c;x.textAlign='left';x.textBaseline='alphabetic';const m=x.measureText(txt);x.fillText(txt,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
 const beat=L=>!zooCalm.matches&&L>0&&L<=10000?1+.16*Math.pow((L%1000||1000)/1000,5):1; // последние 10 с цифра бьётся
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
-// хлопушка: планка опускается всё время выбора, перед нулём замахивается и хлопает
+// хлопушка: полоски двух планок сходятся углом, как на настоящей; планка опускается всё время выбора, перед нулём замахивается и хлопает
 const clap=(x,p,L)=>{
-  const stick=(w,h)=>{x.save();rr(x,0,-h,w,h,5);x.fillStyle=CR;x.fill();x.clip();x.fillStyle=DK;for(let i=-1;i<8;i++){x.beginPath();x.moveTo(i*34+8,0);x.lineTo(i*34+25,0);x.lineTo(i*34+39,-h);x.lineTo(i*34+22,-h);x.fill()}x.restore()};
+  const stick=(w,h,up)=>{x.save();rr(x,0,-h,w,h,5);x.fillStyle=CR;x.fill();x.clip();x.fillStyle=DK;x.fillRect(0,-h,22,h);for(let i=1;i<6;i++){const a=i*34+(up?14:0),b=i*34+(up?0:14);x.beginPath();x.moveTo(a,0);x.lineTo(a+17,0);x.lineTo(b+17,-h);x.lineTo(b,-h);x.fill()}x.restore()};
   let a=5+16*p;if(L<800)a=L>110?5+17*Math.sin((1-(L-110)/690)*Math.PI/2):L>0?22*L/110:0;
   const e=L<0?Math.min(1,-L/420):0,sh=e?Math.sin(e*22)*5*(1-e):0;x.save();x.translate(0,sh);
   rr(x,-96,8,192,90,12);x.fillStyle=CR;x.fill();x.save();x.translate(-96,12);stick(192,24);x.restore();
-  x.save();x.translate(-94,-13);x.rotate(-a*Math.PI/180);x.translate(-2,0);stick(188,22);x.restore();
+  x.save();x.translate(-94,-13);x.rotate(-a*Math.PI/180);x.translate(-2,0);stick(192,24,true);x.restore();
   x.fillStyle=RED;x.beginPath();x.arc(-85,-12,7,0,7);x.fill();
   const s=said(L);put(x,s,(L>10000?54:66)*beat(L),0,55,L<=10000?RED:DK);
   if(e&&e<1){x.strokeStyle=RED;x.lineWidth=6*(1-e)+1;x.lineCap='round';for(const i of [-1.05,-.75,-.45]){const q=26+40*e;x.beginPath();x.moveTo(92+Math.cos(i)*q*.3,-24+Math.sin(i)*q*.6);x.lineTo(92+Math.cos(i)*q*.8,-24+Math.sin(i)*q*1.5);x.stroke()}}
   x.restore()};
 return {clap,said}})();
-const timer={el:null,end:0,all:1,part:0,at:0,raf:0,said:''};
+const timer={el:null,end:0,all:1,part:0,at:0,raf:0,said:'',hit:true,slap:null}; // slap: звук хлопка, есть только у хозяина
 function timerEl(left,all){
   if(!timer.el){timer.el=document.createElement('canvas');timer.el.className='timer';timer.el.setAttribute('role','timer')}
   timer.end=performance.now()+left;timer.all=all;if(!timer.raf)timer.raf=requestAnimationFrame(timerDraw);return timer.el;
@@ -3002,6 +3013,7 @@ function timerDraw(now){
   const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
   timer.part=goal>timer.part?goal:timer.part+(goal-timer.part)*Math.min(1,dt*7); // время сократилось: рисунок быстро догоняет
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,c.width/2,c.height/2);pickArt.clap(x,timer.part,L);
+  if(L>300)timer.hit=false;else if(L<=20&&!timer.hit){timer.hit=true;if(L>-200&&timer.slap)timer.slap()}
   if(timer.said!==s){timer.said=s;c.setAttribute('aria-label','Осталось: '+s)}
 }
 
@@ -3894,7 +3906,7 @@ b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.classList.remove
 </script>
 <script>
 /* ---------- ведущий комнаты: голос, музыка и правила перед партией ----------
-   Ведущий — «!» из логотипа. Перед первой партией он один раз объясняет правила (сцены ниже рисуются под его слова), потом коротко объявляет, что сейчас происходит.
+   Ведущий — «!» из логотипа. Перед первой партией прыгает логотип, «!» открывает глаза и один раз объясняет правила (сцены ниже рисуются под его слова), потом коротко объявляет, что сейчас происходит.
    Звук идёт только со страницы хозяина. Музыка молчит, когда люди записывают голос и когда идёт показ. Файлы лежат в «контент/_ведущий»: без них правила идут молча, с подписями. */
 const HOST_DIR=BASE+'_ведущий/';
 // d: секунды, e: громкость голоса 15 раз в секунду цифрами 0–9 (по ней «!» двигается), at: когда в сцене что происходит. Измерено по самим записям, при замене файла мерить заново.
@@ -3922,7 +3934,7 @@ $('hostOn').addEventListener('change',e=>{hostOn=e.target.checked;try{localStora
 $('musicOn').addEventListener('change',e=>{musicOn=e.target.checked;try{localStorage.setItem('dub:music',musicOn?'1':'0')}catch(q){}musicRun()});
 // Проигрыватели будит нажатие «Создать комнату» или «Начать игру»: без касания Safari новому элементу играть не даст.
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
-const sound={voice:null,music:{},say:null,tick:0,files:{}};
+const sound={voice:null,music:{},say:null,tick:0,files:{},slap:null};
 function soundEl(src){
   const e=new Audio();e.preload='auto';const p={e,amp:null,v:0};
   if(WEB){const c=ac();p.amp=c.createGain();c.createMediaElementSource(e).connect(p.amp);p.amp.connect(c.destination)} // с диска Web Audio даёт тишину
@@ -3932,10 +3944,21 @@ function soundVol(p,v){p.v=v;if(p.amp)p.amp.gain.value=v;else p.e.volume=Math.mi
 function soundWake(){
   ac();if(!sound.voice)sound.voice=soundEl(HUSH);
   for(const [k,f] of Object.entries(MUSIC))if(!sound.music[k]){const p=sound.music[k]=soundEl(HUSH);p.on=false;p.src=encodeURI(HOST_DIR+f)}
+  if(!sound.slap){
+    if(!WEB)sound.slap=soundEl(HUSH);
+    else{const p=sound.slap={};fetch(encodeURI(HOST_DIR+'clap.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
+  }
   // Голос на сайте загружаем заранее, чтобы реплики шли без пауз.
   if(WEB&&hostOn)for(const k of RULES)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null);
   musicRun();
 }
+// Шлепок хлопушки. На сайте он лежит в памяти уже раскодированным, чтобы попасть точно в кадр.
+function slap(){
+  const p=sound.slap;if(!p)return;
+  if(p.buf){const c=ac(),s=c.createBufferSource(),g=c.createGain();g.gain.value=.8;s.buffer=p.buf;s.connect(g);g.connect(c.destination);s.start()}
+  else if(p.e){p.e.src=encodeURI(HOST_DIR+'clap.mp3');soundVol(p,.8);const q=p.e.play();if(q)q.catch(()=>{})}
+}
+timer.slap=slap;
 // Сказать реплику. on зовётся, когда голос пошёл, end — когда кончился или не загрузился.
 function hostSay(k,on,end){
   hostHush();if(!hostOn||!sound.voice||!HOST_LINES[k]){if(end)end(false);return}
@@ -3967,17 +3990,19 @@ function musicTick(){
 }
 
 /* Правила. Поле сцены 1000×700 с центром в нуле, всегда целиком на экране, занавес и свет заходят за его края. */
-const rules={on:false,i:0,t0:0,raf:0,late:0,box:null,cast:[]};
+const RULES_END=.12,RULES_HOLD=1; // хлопушка хлопает через RULES_END с после последнего слова, сцена стоит ещё до RULES_HOLD
+const rules={on:false,i:0,t0:0,raf:0,late:0,hit:false,box:null,cast:[]}; // i=-1: вступление с логотипом, ведущий ещё молчит
 const rulesSkipper=()=>actors().find(p=>p.phone&&p.conn); // правила может пропустить и первый вошедший с телефона, как в Jackbox
 function rulesStart(){
   const box=rules.box=el('div','rules'),c=el('canvas'),b=picBtn(el('button','btn'),'next','Пропустить правила');b.type='button';b.append(el('span',null,'Пропустить'));b.addEventListener('click',rulesEnd);
   c.setAttribute('role','img');c.setAttribute('aria-label','Ведущий объясняет правила');box.append(c,b);document.body.append(box);document.body.classList.add('inrules');
   const l=shuffle(actors().map(p=>p.zoo).filter(a=>a!=null));for(let a=0;l.length<5;a++)if(!l.includes(a))l.push(a);rules.cast=l;
-  rules.on=true;rules.seen=false;pickReel();go('rules');rulesScene(0);rules.raf=requestAnimationFrame(rulesDraw);b.focus({preventScroll:true});
+  rules.on=true;rules.hit=false;pickReel();go('rules');rulesScene(zooCalm.matches?0:-1);rules.raf=requestAnimationFrame(rulesDraw);b.focus({preventScroll:true});
 }
 function rulesScene(i){
   if(!rules.on)return;if(i>=RULES.length){rulesEnd();return}
-  rules.i=i;rules.t0=performance.now();rules.v0=0;const d=HOST_LINES[RULES[i]].d,next=()=>{clearTimeout(rules.late);const left=d*1000-(performance.now()-rules.t0);rules.late=setTimeout(()=>rulesScene(i+1),Math.max(0,left)+(i===RULES.length-1?650:320))};
+  rules.i=i;rules.t0=performance.now();rules.v0=0;if(i<0){rules.late=setTimeout(()=>rulesScene(0),rulesArt.intro()*1000);return}
+  const d=HOST_LINES[RULES[i]].d,next=()=>{clearTimeout(rules.late);const left=d*1000-(performance.now()-rules.t0);rules.late=setTimeout(()=>rulesScene(i+1),Math.max(0,left)+(i===RULES.length-1?RULES_HOLD*1000:320))};
   hostSay(RULES[i],()=>{rules.t0=rules.v0=performance.now()},next);
 }
 function rulesEnd(){
@@ -4004,18 +4029,29 @@ const rulesArt=(()=>{
   const tag=(x,s,X,Y,k,z=1,c=RED,ink='#fff',rot=-.04)=>at(x,X,Y,z,()=>{x.font='700 '+k+'px '+TXT;const w=x.measureText(s).width+k*.9;rr(x,-w/2,-k*.82,w,k*1.6,k*.35);x.fillStyle=c;x.fill();text(x,s,0,k*.33,k,ink)},rot);
   const word=(x,s,t)=>{const k=78;x.font='400 '+k+'px '+BIG;const full=x.measureText(s).width,z=Math.min(1,720/full),cs=[...s];x.save();x.translate(60,-262);x.scale(z,z);
     cs.forEach((c,i)=>{x.font='400 '+k+'px '+BIG;const lx=x.measureText(cs.slice(0,i).join('')).width-full/2,cw=x.measureText(c).width,p=pop(t-.12-i*.028);at(x,lx+cw/2,0,p,()=>text(x,c,0,0,k,CR,BIG))});x.restore()};
-  let letters=null,stick=null;
-  const logo=()=>{if(!letters){letters=[...document.querySelectorAll('.mast .lt path')].map(p=>{const b=p.getBBox();return{d:new Path2D(p.getAttribute('d')),x:b.x+b.width/2}});stick=new Path2D(document.querySelector('.mast .lst').getAttribute('d'))}};
+  let letters=null,stick=null,move=null;
+  const logo=()=>{if(!letters){letters=[...document.querySelectorAll('.mast .lt path')].map(p=>{const b=p.getBBox();return{d:new Path2D(p.getAttribute('d')),x:b.x+b.width/2}});stick=new Path2D(document.querySelector('.mast .lst').getAttribute('d'));move=logoMove(letters.map(l=>l.x))}};
+  const eyes=(x,look,open)=>{for(const i of[-1,1]){x.fillStyle=DK;x.beginPath();x.ellipse(i*7.2+look*2.6,-62,3.7,5.6*open,0,0,7);x.fill();if(open>.8){x.fillStyle=CR;x.beginPath();x.arc(i*7.2+look*2.6+1.2,-64,1.3,0,7);x.fill()}}};
   // Ведущий: точка прыгает и плющится от голоса, палка качается, глаза смотрят на сцену. Начало координат под точкой.
-  const host=(x,X,Y,s,t,v,look=.6,drop=9)=>at(x,X,Y,s,()=>{
+  const host=(x,X,Y,s,t,v,look=.6)=>at(x,X,Y,s,()=>{
     const calm=zooCalm.matches;if(calm)v=0;const sq=1-.2*v+.1*(1-v)*Math.sin(t*2.2)*.3,y=-23*sq;x.fillStyle=RED;x.save();x.translate(0,y);x.scale(1/sq,sq);x.beginPath();x.arc(0,0,23,0,7);x.fill();x.restore();
-    const land=drop<.14?-500*(1-(drop/.14)**2):-6*Math.max(0,spring(drop-.14,4,7)),e=-46*sq-9-v*15+land,rot=(calm?0:Math.sin(t*1.9)*.035)+v*.09*Math.sin(t*6.3)+.05*spring(drop-.14,3,5);
-    x.save();x.translate(0,e);x.rotate(rot);const w=1+.05*v;x.scale(1/w,w);x.fillStyle=CR;x.fill(stick);
-    const bl=t%3.1<.12?.12:1;for(const i of[-1,1]){x.fillStyle=DK;x.beginPath();x.ellipse(i*7.2+look*2.6,-62,3.7,5.6*bl,0,0,7);x.fill();if(bl===1){x.fillStyle=CR;x.beginPath();x.arc(i*7.2+look*2.6+1.2,-64,1.3,0,7);x.fill()}}x.restore()});
+    x.save();x.translate(0,-46*sq-9-v*15);x.rotate((calm?0:Math.sin(t*1.9)*.035)+v*.09*Math.sin(t*6.3));const w=1+.05*v;x.scale(1/w,w);x.fillStyle=CR;x.fill(stick);
+    eyes(x,look,(t+1)%3.1<.12?.12:1);x.restore()});
+  // Место логотипа: пока ведущий здоровается, название стоит посередине, потом уступает место игрокам. up: 0 посередине, 1 наверху
+  const LOGO=.93,logoY=up=>mix(-200,-330,up),liftOf=t=>zooCalm.matches?1:io((t-HOST_LINES.r0.at[0]+.55)/.55);
+  const inLogo=(x,up,f)=>{x.save();x.translate(-478,logoY(up));x.scale(LOGO,LOGO);f();x.restore()};
+  // Вступление: та же анимация, что на главной. Когда палка прибила точку, у «!» открываются глаза.
+  const intro=(x,t)=>inLogo(x,0,()=>{
+    const p=move.pose(t),b=p.ball,k=p.stick;x.translate(0,p.shake);
+    const word=c=>{x.fillStyle=c;letters.forEach((l,i)=>{const{y,s}=p.letters[i];x.save();x.translate(l.x,move.BASE+y);x.scale(1/Math.sqrt(s),s);x.translate(-l.x,-move.BASE);x.fill(l.d);x.restore()})};
+    word(CR);if(p.red>0){x.save();x.beginPath();x.rect(0,-400,p.red,1100);x.clip();word(RED);x.restore()}
+    x.strokeStyle=CR;x.lineWidth=7;x.lineCap='round';for(const r of p.rays){x.beginPath();x.moveTo(r[0],r[1]);x.lineTo(r[2],r[3]);x.stroke()}
+    x.save();x.translate(b.x,b.y);x.rotate(b.rot*Math.PI/180);x.scale(b.sx,b.sy);x.fillStyle=RED;x.beginPath();x.arc(0,0,move.R,0,7);x.fill();x.restore();
+    if(k.on){x.save();x.translate(move.BX,k.y);x.rotate(k.a*Math.PI/180);x.scale(1/Math.sqrt(k.s),k.s);x.fillStyle=CR;x.fill(stick);const o=cl((t-move.SLAM-.6)/.14);if(o>0)eyes(x,-.5,o);x.restore()}
+  });
   const scenes=[
-    (x,t,d,q,C)=>{ // приветствие: логотип, ведущий встаёт на своё место «!», внизу собираются игроки
-      x.save();x.translate(-478,-330);x.scale(.93,.93);x.fillStyle=CR;
-      letters.forEach((l,i)=>{const p=pop(t-.1-i*.05);if(p<=0)return;x.save();x.translate(l.x,266);x.scale(p,p);x.translate(-l.x,-266);x.fill(l.d);x.restore()});x.restore();
+    (x,t,d,q,C)=>{ // приветствие: «!» говорит прямо из логотипа, потом внизу собираются игроки
+      inLogo(x,liftOf(t),()=>{x.fillStyle=CR;letters.forEach(l=>x.fill(l.d))});
       C.forEach((a,i)=>{const n=C.length,sp=Math.min(210,900/n),u=t-q[0]-i*.13,r=Math.min(84,sp*.42);ava(x,a,(i-(n-1)/2)*sp,mix(520,150,from(u)),r,t,0)});
     },
     (x,t,d,q,C)=>{ // каждый выбирает видео: карточки перебираются и улетают к игрокам
@@ -4064,23 +4100,28 @@ const rulesArt=(()=>{
       if(z<1){x.save();x.translate(0,760*z);[[80,-10,1,0],[-120,75,2,1],[280,125,3,2]].forEach(([X,Y,n,i],k)=>{const u=from(t-.1-k*.08),y=mix(420,Y+40,u),v=t-(n===1?q[0]:.45+k*.12);rr(x,X-94,y,188,2000,18);x.fillStyle=n===1?RED:P2;x.fill();text(x,String(n),X,y+84,70,CR,BIG);
           if(v>0){const w=cl(v/.22);ava(x,C[i],X,mix(-560,Y+40-76,w*w)-Math.max(0,spring(v-.22,2.2,5))*26,70,t,n===1?2:0,1,n===1?'#f2c94c':CR)}});
         const u=t-q[0]-.22;if(u>0&&!zooCalm.matches)for(let i=0;i<44;i++){const a=-Math.PI/2+((i*61%100)/100-.5)*2.5,s=360+(i*37%100)*5,k=(1-Math.exp(-1.6*u))/1.6,X=80+Math.cos(a)*s*k,Y=-90+Math.sin(a)*s*1.2*k+330*u*u;x.save();x.translate(X,Y);x.rotate(i+u*(i%2?6:-5));x.fillStyle=[RED,CR,'#f2c94c'][i%3];x.fillRect(-5,-11,10,22);x.restore()}x.restore()}
-      if(z>0)at(x,80,60+700*(1-z),1.75,()=>pickArt.clap(x,cl((d-t)/(d-q[1])),(d+.12-t)*1000));
+      if(z>0){const h=t-d-RULES_END;at(x,80,60+700*(1-z)+14*Math.max(0,spring(h,5,9)),1.75*(1-.07*spring(h,5,9)),()=>pickArt.clap(x,cl((d-t)/(d-q[1])),-h*1000))}
     }];
   const place=(i,t)=>{ // где стоит ведущий: в приветствии на месте «!» логотипа, дальше слева
-    const a=[482.8,-82.6,.93*1],b=[-395,315,2.9],k=i?io(t/.45):0;return a.map((v,n)=>mix(v,b[n],k))};
-  return (c,i,t,v,C)=>{
+    const a=[move.BX*LOGO-478,move.BASE*LOGO+logoY(i?1:liftOf(t)),LOGO],b=[-395,315,2.9],k=i?io(t/.45):0;return a.map((v,n)=>mix(v,b[n],k))};
+  const art=(c,i,t,v,C)=>{ // i=-1: вступление
     logo();const q=Math.min(2,devicePixelRatio||1),W=Math.round(c.clientWidth*q),H=Math.round(c.clientHeight*q);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
-    const x=c.getContext('2d'),k=Math.min(W/1040,H/740),L=HOST_LINES[RULES[i]];x.setTransform(1,0,0,1,0,0);x.fillStyle=DK;x.fillRect(0,0,W,H);
+    const x=c.getContext('2d'),k=Math.min(W/1040,H/740),L=HOST_LINES[RULES[i]]||{};x.setTransform(1,0,0,1,0,0);x.fillStyle=DK;x.fillRect(0,0,W,H);
     const g=x.createRadialGradient(W/2,H*.46,0,W/2,H*.46,Math.max(W,H)*.62);g.addColorStop(0,'#2b211c');g.addColorStop(1,DK);x.fillStyle=g;x.fillRect(0,0,W,H);
     x.setTransform(k,0,0,k,W/2,H/2);if(zooCalm.matches)t=Math.max(t,.9);
+    if(i<0)return intro(x,t);
     x.save();scenes[i](x,t,L.d,L.at||[],C);x.restore();
-    const [X,Y,s]=place(i,t);host(x,X,Y,s,t+i*7,v,i?.8:-.5,i?9:t-.45);
+    const [X,Y,s]=place(i,t);host(x,X,Y,s,t+i*7,v,i?.8:-.5);
     // красная полоса закрывает смену сцен
     const e=(t-(L.d+.32-.2))/.2,w=i<RULES.length-1&&e>0?e-1:i&&t<.26?t/.26:null;if(w!=null&&!zooCalm.matches){const S=Math.max(W,H*1.0)/k*1.35;x.fillStyle=RED;x.save();x.transform(1,0,-.25,1,0,0);x.fillRect(-S/2+S*w,-H/k,S,2*H/k);x.restore()}
-  }})();
+  };
+  art.intro=()=>{logo();return move.SLAM+1};
+  return art})();
 function rulesDraw(now){
-  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]],t=(now-rules.t0)/1000,f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
-  rulesArt(rules.box.firstChild,rules.i,Math.max(0,t),f<0?0:g(n)+(g(n+1)-g(n))*(f-n),rules.cast);rules.raf=requestAnimationFrame(rulesDraw);
+  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},t=(now-rules.t0)/1000,f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
+  rulesArt(rules.box.firstChild,rules.i,Math.max(0,t),f<0?0:g(n)+(g(n+1)-g(n))*(f-n),rules.cast);
+  if(rules.i===RULES.length-1&&!rules.hit&&t>L.d+RULES_END-.02){rules.hit=true;slap()}
+  rules.raf=requestAnimationFrame(rulesDraw);
 }
 </script>
 <script>

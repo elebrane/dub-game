@@ -44,7 +44,7 @@ fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
 fs.copyFileSync(path.join(here,'rele.php'),path.join(game,'rele.php')); // запасная связь комнат, заработает, когда на хостинге включён PHP
 // Страницы ошибок (root.htaccess): вместо букв логотипа цифры кода, «!» и прыжки мячика берутся из index.html, чтобы анимация была одна.
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw new Error('Не найдено: '+a);return s.slice(i,j+b.length)};
-const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
+const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoMove(','\n}\n')+cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
 const RETRY='<a href="" title="Обновить" aria-label="Обновить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-4.9M4.5 4v4.5H9"/></svg></a>';
 // Связь с автором: значок и адрес берутся из настроек игры, чтобы были одни и те же.
 const TG=cut(g,'<a class="tgl"','</a>').replace('class="tgl"','class="tg"').replace(/<b>.*<\/b>/,'Сообщить о поломке');
