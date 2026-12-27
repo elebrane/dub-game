@@ -3201,7 +3201,7 @@ function cueNext(){
 function viewFor(p){
   const R=party.rounds[party.r],o={t:'view',code:party.code,name:p.name,kind:'wait',head:'',text:''};
   const ph=party.phase;
-  if(ph==='lobby'){o.head='Вы в комнате!';o.lobby=1;o.busy=zooBusy(p);o.text='Откиньтесь на спинку кресла. Если вы на табуретке, просто ждите.'}
+  if(ph==='lobby'){o.head=p.name;o.lobby=1;o.busy=zooBusy(p);}
   else if(ph==='rules'){o.head='Ведущий объясняет правила';o.text='Смотрите на экран хозяина.';o.skip=p===rulesSkipper()}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
@@ -3434,7 +3434,7 @@ function partyDraw(){
 
 // Говорящие животные для тех, у кого нет записи с камеры: лиса, лягушка, панда, петух, слон, лев, свинья, кот, заяц, сова. Рисунок в квадрате 200×200 с центром в нуле, рот и глаза считаются от времени.
 // Десять зверей-киношников, у каждого свой реквизит и жест. Рисует вместе с цветным кругом радиусом 100, шляпы и реквизит выходят за него, поэтому по кругу не обрезать.
-// m: 0 говорит, 1 задумался и смотрит вверх, 2 обрадовался, 3 неподвижный портрет. u: сколько секунд идёт это настроение, без него жеста по случаю нет. Одинаково в index.html и room.html.
+// m: 0 говорит, 1 задумался и смотрит вверх, 2 обрадовался, 3 неподвижный портрет, 4 молчит, но моргает и показывает свой жест. u: сколько секунд идёт это настроение, без него жеста по случаю нет. Одинаково в index.html и room.html.
 const zooHead=(()=>{
 const C='#f4eadb',R='#e5351f',K='#17110f',P={};
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),path=d=>P[d]||(P[d]=new Path2D(d));
@@ -3453,7 +3453,7 @@ const BG=['#8f1f12','#ead9bf','#e5351f','#3a2a20','#d9c3a0','#8f1f12','#4a362a',
 const gest=(t,k,m,u)=>{if(m===1||m===3)return 0;const L=1.9,c=(m===2?u:t+k*2.3)%7;return c<L?c/L:0};
 const hold=(a,i=.22,o=.22)=>{const q=Math.min(cl(a/i),cl((1-a)/o));return q*q*(3-2*q)};
 return(x,k,t,m,u)=>{
- k=(k%10+10)%10;m=m||0;const ok=m===2&&u==null;if(u==null)u=9;const g=T(x),a=gest(t,k,m,u),h=a?hold(a):0,mo=m===1?0:m===3?.25:ok?.75:m===2&&u<.7?.8*(1-u)+.2:talk(t,k),bl=m===3?1:blink(t,k),sw=m===3?0:Math.sin(t*2.1+k),roll=Math.sin(t*1.5+k),gx=m===1?roll:Math.sin(t*.8+k)*.3,gy=m===1?-.9:0,hop=m===2?leap(u)*20:0,hat=m===2?leap(u-.06)*22:mo*3;
+ k=(k%10+10)%10;m=m||0;const ok=m===2&&u==null;if(u==null)u=9;const g=T(x),a=gest(t,k,m,u),h=a?hold(a):0,mo=m===1||m===4?0:m===3?.25:ok?.75:m===2&&u<.7?.8*(1-u)+.2:talk(t,k),bl=m===3?1:blink(t,k),sw=m===3?0:Math.sin(t*2.1+k),roll=Math.sin(t*1.5+k),gx=m===1?roll:Math.sin(t*.8+k)*.3,gy=m===1?-.9:0,hop=m===2?leap(u)*20:0,hat=m===2?leap(u-.06)*22:mo*3;
  const clip=()=>{x.beginPath();x.arc(0,4,88,0,Math.PI);x.lineTo(-160,4);x.lineTo(-160,-200);x.lineTo(160,-200);x.lineTo(160,4);x.closePath();x.clip()};
  const eye=(cx,cy,w,r,lid,lc,c)=>{for(const q of[-1,1]){const b=k===0&&q===1&&h>.5?.08:bl;g.e(q*cx,cy,w,w*Math.max(.1,b),c||C);if(b>.5){g.e(q*cx+gx*(w-r),cy+gy*(w-r),r,r,K);g.e(q*cx+gx*(w-r)+r*.3,cy+gy*(w-r)-r*.35,r*.3,r*.3,C)}if(lid&&m!==1&&b>.3){x.save();x.beginPath();x.rect(q*cx-w-3,cy-w-3,2*w+6,(w+3)*lid);x.clip();g.e(q*cx,cy,w+1,w+1,lc);x.restore()}}};
  const mouth=(y,w,H,c)=>{const o=1.5+mo*H;g.e(0,y+o,w*(1-mo*.2),o,'#4a1410');if(mo>.3){x.save();x.beginPath();x.ellipse(0,y+o,w*(1-mo*.2),o,0,0,7);x.clip();g.e(0,y+o*2.1,w*.7,o*.8,c||'#ee6a55');x.restore()}};
@@ -3523,14 +3523,20 @@ function zooEl(a,m,label,reel,pin,key=a){ // key: второй рисунок т
   if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
   z.reel=reel||null;z.pin=pin||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
-// Выбор животного, пока собирается комната: десять голов, занятые другими погашены. mine: своё, busy: занятые, set(номер): нажали. Одинаковый в index.html и room.html.
-const ZOO=['Лиса','Лягушка','Панда','Петух','Слон','Лев','Свинка','Кот','Кролик','Сова'];
+// Выбор животного, пока собирается комната: своё говорит и обведено красным, свободные молчат и ждут, занятые другими погашены и стоят. mine: своё, busy: занятые, set(номер): нажали. Одинаковый в index.html и room.html.
+const ZOO=['Лиса','Лягушка','Панда','Петух','Слон','Лев','Свинка','Кот','Кролик','Сова'],zooMine={k:null,at:-1e9};
 function zooPick(mine,busy,set){
-  const w=el('div','zpick');w.setAttribute('role','group');w.setAttribute('aria-label','Выбор животного');
-  ZOO.forEach((n,k)=>{
-    const b=el('button'),c=document.createElement('canvas'),x=c.getContext('2d'),no=busy.includes(k);b.type='button';b.disabled=no;b.title=n+(no?': занято':'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(k===mine));
-    c.width=c.height=204;x.translate(102,102);x.scale(.75,.75);zooHead(x,k,1.2,3);b.append(c);b.addEventListener('click',()=>{if(k!==mine)set(k)});w.append(b)});
-  return w;
+  const w=el('div','zpick'),sec=()=>performance.now()/1000;w.setAttribute('role','group');w.setAttribute('aria-label','Выбор животного');
+  if(zooMine.k!==mine){zooMine.at=zooMine.k==null?-1e9:sec();zooMine.k=mine} // только что выбрали: зверь радуется
+  const all=ZOO.map((n,k)=>{
+    const b=el('button'),c=document.createElement('canvas'),no=busy.includes(k);b.type='button';b.disabled=no;b.title=n+(no?': занято':'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(k===mine));
+    b.append(c);b.addEventListener('click',()=>{if(k!==mine)set(k)});w.append(b);return{k,c,no}});
+  const draw=()=>{
+    if(!w.isConnected)return;const t=sec();
+    for(const {k,c,no} of all){const d=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2)),still=no||zooCalm.matches;if(!d||still&&c.width===d)continue;if(c.width!==d)c.width=c.height=d;
+      const x=c.getContext('2d'),u=t-zooMine.at;x.setTransform(d/272,0,0,d/272,d/2,d/2);x.clearRect(-136,-136,272,272);zooHead(x,k,t,still?3:k!==mine?4:u<1e6?2:0,u)}
+    if(!zooCalm.matches)setTimeout(()=>requestAnimationFrame(draw),25)};
+  requestAnimationFrame(draw);return w;
 }
 // Плашка «кто выбирает» слева от поиска. p: {n имя, a животное, m настроение как в zooEl} или null. Одинаковая в index.html и room.html.
 function whoEl(w,p){
