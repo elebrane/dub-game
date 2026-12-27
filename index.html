@@ -648,6 +648,8 @@ body.inwork #work.markmode{grid-template-columns:minmax(0,1fr);grid-template-row
 .pc{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:28px 10px 10px;display:flex;align-items:center;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .25s}
 .stage.idle .pc{opacity:0;pointer-events:none}
 .stage.idle{cursor:none}
+/* На экране записи играют только отрывки, поэтому пуска, перемотки и времени там нет: с ними ролик запускали целиком. */
+#work.dubmode .pc{justify-content:flex-end;background:none;pointer-events:none}#work.dubmode .pc>:not(#finFull){display:none}#work.dubmode .stage:not(.idle) #finFull{pointer-events:auto}
 .pc .pb{width:40px;height:40px;flex:none;border:0;background:none;color:#fff;border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0}
 .pc .pb:hover{background:rgba(255,255,255,.16)}
 .pc .pb:disabled{opacity:.35;cursor:not-allowed}
@@ -1722,14 +1724,16 @@ async function playRange(a,b,muted,onStart,onTick){
   let off=false;const moving=(async()=>{while(!off&&(v.paused||v.currentTime<=a+.02))await wait(15)})();
   try{await Promise.race([v.play(),moving])}catch(e){off=true;return false}
   off=true;if(onStart)onStart();
-  return new Promise(res=>{(function f(){
+  // Вкладку свернули или экран погас: кадры не идут, а ролик со звуком играл бы дальше. Время он сообщает и тогда, по нему и останавливаем.
+  const edge=()=>{if(v.currentTime>=b)v.pause()};v.addEventListener('timeupdate',edge);
+  return new Promise((res,rej)=>{(function f(){try{
     const t=v.currentTime;$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
     if(onTick)onTick(t);
     const end=t>=b||v.ended||v.paused||stopFlag;const on=!end&&bgOn?bgOn(t):false;bgTick(t,on===true,on==='warm');
     if(end){v.pause();res(true);return}
-    requestAnimationFrame(f)})()});
+    requestAnimationFrame(f)}catch(e){rej(e)}})()}).finally(()=>v.removeEventListener('timeupdate',edge));
 }
-async function guard(fn){if(busy)return;busy=true;detShow(false);stopFlag=false;lock(true);bgLoad();try{await fn()}finally{stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;detShow(false);stopFlag=false;lock(true);bgLoad();try{await fn()}finally{v.pause();stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
 function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('Стоп',true)}else{b.disabled=busy;goLabel()}}
@@ -2443,7 +2447,8 @@ $('modeOrig').addEventListener('click',()=>setMode('orig'));
 let idleT=0;
 function poke(){stageEl.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!v.paused||busy)stageEl.classList.add('idle')},2600)}
 for(const ev of['pointermove','pointerdown','focusin'])stageEl.addEventListener(ev,poke);
-stageEl.addEventListener('click',e=>{if(e.target.closest('.pc'))return;if(!busy&&!exporting)$('finPlay').click();poke()});
+// На экране записи ролик целиком не играет: нажатие на него делает то же, что кнопки под ним. Реплика ещё не записана: отрывок и запись, записана: свой дубль.
+stageEl.addEventListener('click',e=>{if(e.target.closest('.pc'))return;if(!busy&&!exporting){if(curPanel!=='dub')$('finPlay').click();else if(segs[cur])$(segs[cur].url?'dubMine':'dubGo').click()}poke()});
 // Одинаковый текст не переписываем: иначе страница пересчитывается на каждом кадре.
 function finClock(t,d){const q=fmt(t)+' / '+fmt(d),e=$('finTime');if(e.textContent!==q)e.textContent=q}
 (function uiTick(){
