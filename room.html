@@ -32,6 +32,10 @@ header b{flex:none;font-size:19px;line-height:0}header b svg{width:6.42em;height
 .zoo{display:flex;flex-wrap:wrap;gap:10px 6px;margin:0;padding:0;list-style:none}.zoo li{width:88px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px;line-height:1.2}.zoo li.off{opacity:.45}
 .zc{display:block;width:84px;height:78.4px}.zoo span,.zoo i{margin-right:16.6%}.zoo span{max-width:83.4%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zoo i{font-style:normal;font-size:12px;font-weight:600;background:var(--red);color:#fff;border-radius:999px;padding:1px 9px;margin-top:3px}
 .lobby .zoo{justify-content:center;margin-top:10px}.lobby .zoo li{width:156px;font-size:18px}.lobby .zc{width:150px;height:140px}
+@media(max-height:740px){.lobby main{gap:8px;padding-top:0}.lobby .zoo{margin-top:0}.lobby .zc{width:105px;height:98px}}
+/* выбор животного в сборе комнаты, стили одинаковые в index.html и room.html */
+.zpick{display:grid;grid-template-columns:repeat(5,minmax(0,64px));gap:10px;justify-content:center;width:100%}.zpick button{position:relative;padding:0;border:0;background:none;border-radius:50%;aspect-ratio:1;line-height:0;cursor:pointer;transition:transform .2s}.zpick canvas{width:100%;height:100%;border-radius:50%}
+.zpick button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--red)}.zpick button:disabled{opacity:.22;filter:grayscale(1);cursor:default}@media(hover:hover){.zpick button:hover:not(:disabled){transform:scale(1.1)}}
 /* ожидание старта: большой живой логотип, над ним место для прыжков мячика, «!» падает позади текста */
 .wlogo{position:relative;z-index:-1;font-size:min(13vw,72px);padding-top:1.7em;margin-bottom:.35em;line-height:0;pointer-events:none}.wlogo svg{width:6.42em;height:1.07em;overflow:visible}.lred{fill:var(--red)}
 .lobby main{text-align:center;align-items:center}.lobby header b{visibility:hidden}
@@ -622,6 +626,15 @@ function zooEl(a,m,label,reel,pin,key=a){ // key: второй рисунок т
   if(z.m!==m){z.at=now;if(z.m===1&&m===2){z.at=Math.max(now,zooNext);zooNext=z.at+.28}z.m=m} // выбрали разом: по очереди
   z.reel=reel||null;z.pin=pin||null;z.c.className=reel?'zc big':'zc';z.c.setAttribute('aria-label',label);if(!zooRaf)zooRaf=requestAnimationFrame(zooLoop);return z.c;
 }
+// Выбор животного, пока собирается комната: десять голов, занятые другими погашены. mine: своё, busy: занятые, set(номер): нажали. Одинаковый в index.html и room.html.
+const ZOO=['Лиса','Лягушка','Панда','Петух','Слон','Лев','Свинка','Кот','Кролик','Сова'];
+function zooPick(mine,busy,set){
+  const w=el('div','zpick');w.setAttribute('role','group');w.setAttribute('aria-label','Выбор животного');
+  ZOO.forEach((n,k)=>{
+    const b=el('button'),c=document.createElement('canvas'),x=c.getContext('2d'),no=busy.includes(k);b.type='button';b.disabled=no;b.title=n+(no?': занято':'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(k===mine));
+    c.width=c.height=144;x.beginPath();x.arc(72,72,72,0,7);x.clip();x.translate(72,72);x.scale(.72,.72);zooHead(x,k,1.2,0);b.append(c);b.addEventListener('click',()=>{if(k!==mine)set(k)});w.append(b)});
+  return w;
+}
 // Плашка «кто выбирает» слева от поиска. p: {n имя, a животное, m настроение как в zooEl} или null. Одинаковая в index.html и room.html.
 function whoEl(w,p){
   w.hidden=!p;if(!p)return;
@@ -968,7 +981,8 @@ function draw(){
   homeOn(o.kind==='end'||o.kind==='full');document.body.className=o.kind==='turn'?'turn':o.lobby?'lobby':o.kind==='pick'?'picking':'';if(stay){if($('dubs'))$('dubs').remove()}else{peekStop();main.textContent=''}pickHead.textContent='';if(o.lobby)lobbyLogo();
   if(o.win&&winNow){const g=el('div','wstage');main.append(g);winNow.put(g)}
   to.append(el('h1',o.win?'sr':null,o.head));if(o.text)to.append(el('p',o.lobby?'':'mut',o.text));if(o.note)to.append(el('p','mut',o.note));
-  if(Array.isArray(o.zoo)&&o.kind!=='pick'){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}to.append(u)}
+  if(Array.isArray(o.zoo)&&o.kind!=='pick'){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}to.append(u);
+    if(o.lobby&&o.zoo[0]&&Array.isArray(o.busy))to.append(zooPick(o.zoo[0].a,o.busy,a=>say({t:'zoo',a})))}
   if(o.skip){const b=el('button','big','Пропустить правила');b.type='button';b.addEventListener('click',()=>say({t:'skip'}));to.append(b)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
