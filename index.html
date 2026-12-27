@@ -1984,6 +1984,17 @@ $('resetSegs').addEventListener('click',()=>{
 let micSrc=null,analyser=null,abuf=null;
 // Кроме suspended на iPhone бывает interrupted: система забрала звук, например под микрофон или звонок.
 function ac(){if(!actx){if(!stream)audioKind('playback');actx=new (window.AudioContext||window.webkitAudioContext)()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
+// Chrome на Mac отключает звуковой выход, когда ничего не звучит, и при каждом старте ролика включает его заново: на это время кадры замирают.
+// Поэтому, пока открыт ролик или идёт комната, выход держит занятым постоянный сигнал около -86 дБ: его не слышно. Ровный ноль не годится: тишину браузер узнаёт.
+// На iPhone не нужно: там звук устроен иначе (audioSession).
+let awake=null;
+function keepSound(){
+  const on=!navigator.audioSession&&!document.hidden&&(party.on||!$('work').hidden)&&(!navigator.userActivation||navigator.userActivation.hasBeenActive);
+  if(awake&&(!on||awake.context!==actx)){try{awake.stop()}catch(e){}awake.disconnect();awake=null}
+  if(!on||awake)return;
+  try{const c=ac(),g=c.createGain();g.gain.value=5e-5;g.connect(c.destination);awake=c.createConstantSource();awake.connect(g);awake.start()}catch(e){awake=null}
+}
+setInterval(keepSound,1000);document.addEventListener('visibilitychange',()=>keepSound());
 // iPhone: без этого Web Audio молчит, когда на телефоне включён беззвучный режим. Под микрофон нужен свой вид, иначе он не включится.
 function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type!==k)navigator.audioSession.type=k}catch(e){}}
 // iPhone разрешает звук отдельно каждому элементу и только в момент касания, а фон включается сам, посреди ролика.
