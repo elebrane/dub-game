@@ -1020,6 +1020,7 @@ body.inwork .mast:has(#nowWho:not([hidden])) .logo{display:none}
 }
 #dub .status:empty,.gapcard small:empty{display:none}
 #camLive{position:absolute;left:50%;top:50%;width:2px;height:2px;opacity:.01;pointer-events:none}
+#camFace{display:none}
 #camEls{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
 #camEls video{position:absolute;width:2px;height:2px}
 @keyframes ringbeat{0%{box-shadow:0 0 0 0 rgba(244,234,219,.55)}100%{box-shadow:0 0 0 15px rgba(244,234,219,0)}}
@@ -1028,8 +1029,8 @@ body.inwork .mast:has(#nowWho:not([hidden])) .logo{display:none}
   #dub .ctl:not(#guessRow) #dubGo{width:max(var(--rb),min(10.5dvh,92px));height:max(var(--rb),min(10.5dvh,92px));transition:width .45s var(--ease),height .45s var(--ease),border-color .2s}
   #dub .ctl:not(#guessRow) #dubGo.press{transform:scale(.94)}
   #dub .ctl:not(#guessRow) button:not(#dubGo):active{transform:scale(.88)}
-  #camLive{z-index:1;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .25s}
-  #dub.live #dubGo.face #camLive{opacity:1}
+  #camFace{display:block;position:absolute;z-index:1;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .25s}
+  #dub.live #dubGo.face #camFace{opacity:1}
   #dub.live .ctl:not(#guessRow) #dubGo{width:var(--big);height:var(--big);opacity:1}
   /* «Стоп»: тот же красный круг сжимается в квадрат и съезжает на край кружка, тёмная кайма отделяет его от кольца и лица. */
   #dub.live #dubGo::after{z-index:2;inset:calc(100% - 19px) calc(50% - 17px) -15px;border-radius:9px;box-shadow:0 0 0 5px var(--lacquer)}
@@ -2027,8 +2028,14 @@ let partyCam=false; // в комнате показываем кружки, ко
 // Камера включена по умолчанию, выключенную самим игроком не трогаем. Если игрок её ещё не разрешал, спрашиваем при первой записи,
 // а не при открытии ролика; после отказа до перезагрузки страницы больше не спрашиваем.
 let camOn=true,camAsk=true,camBad=false,camLate=false,camStream=null,camWait=null,camMine=null,camRec=false;try{const q=localStorage.getItem('dub:cam');camOn=q!=='0';camAsk=q===null}catch(e){}
-// Оба видео камеры держим на странице: Safari может не давать кадров элементу, который к ней не прикреплён. На телефоне camLive виден прямо в красной кнопке.
-const camLive=document.createElement('video');camLive.id='camLive';camLive.muted=camLive.playsInline=camLive.autoplay=true;camLive.setAttribute('aria-hidden','true');$('dubGo').append(camLive);
+// Оба видео камеры держим на странице: Safari может не давать кадров элементу, который к ней не прикреплён. 
+// На телефоне лицо видно прямо в красной кнопке, но не самим видео, а холстом camFace: Safari на первых кадрах камеры забывает object-fit:cover,
+// и в кружке стоял бы вертикальный прямоугольник. Поэтому середину кадра вырезаем сами.
+const camLive=document.createElement('video');camLive.id='camLive';camLive.muted=camLive.playsInline=camLive.autoplay=true;camLive.setAttribute('aria-hidden','true');const camFace=document.createElement('canvas');camFace.id='camFace';camFace.width=camFace.height=400;camFace.setAttribute('aria-hidden','true');$('dubGo').append(camLive,camFace);
+let faceT=0;function faceDraw(){
+  const w=camLive.videoWidth,h=camLive.videoHeight,n=Math.min(w,h),d=camFace.width,now=performance.now();if(!n||now-faceT<28)return;faceT=now;
+  const x=camFace.getContext('2d');x.setTransform(-1,0,0,1,d,0);x.drawImage(camLive,(w-n)/2,(h-n)/2,n,n,0,0,d,d);
+}
 function camStop(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;camLive.srcObject=null}
 const camWanted=()=>camOn&&curPanel==='dub'&&!$('work').hidden;
 function camStart(){
@@ -2082,7 +2089,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
 let airA=1,airT=0,airLost=0;
 (function camTick(){
   workFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
-  let e=null,who=null,live=false,al=1;stickNow=null;const t=vNow();$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
+  let e=null,who=null,live=false,al=1;stickNow=null;const t=vNow(),face=!!camStream&&camLive.readyState>=2;$('dubGo').classList.toggle('face',face);if(face&&phoneMQ.matches&&$('dub').classList.contains('live'))faceDraw();
   if((camOn||partyCam)&&v.videoWidth){
     const k=curPanel==='fin'&&fin.mode==='dub'?stickAt(t):curPanel==='dub'&&camMine&&stickTake(camMine)?stickOf(camMine,t):null;
     if(k){const q=camFollow(k.s,k.t,k.live&&!v.paused&&!v.ended);if(q)stickNow={s:k.s,e:q};if(!k.live||!camAlpha(k.s,k.t)&&!camHeld){camPause(k.s);c.hidden=grip.hidden=true;return}}
