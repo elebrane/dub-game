@@ -1718,20 +1718,42 @@ function bgTick(t,on,warm){
 function seek(t){return new Promise(res=>{
   let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);res()};
   v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,1500)})}
-async function playRange(a,b,muted,onStart,onTick){
-  v.pause();await seek(a);v.muted=muted;
-  // Движок Safari иногда не отвечает на play(), хотя ролик уже идёт: тогда считаем начало по движению времени.
-  let off=false;const moving=(async()=>{while(!off&&(v.paused||v.currentTime<=a+.02))await wait(15)})();
-  try{await Promise.race([v.play(),moving])}catch(e){off=true;return false}
-  off=true;if(onStart)onStart();
-  // Вкладку свернули или экран погас: кадры не идут, а ролик со звуком играл бы дальше. Время он сообщает и тогда, по нему и останавливаем.
-  const edge=()=>{if(v.currentTime>=b)v.pause()};v.addEventListener('timeupdate',edge);
-  return new Promise((res,rej)=>{(function f(){try{
-    const t=v.currentTime;$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
-    if(onTick)onTick(t);
-    const end=t>=b||v.ended||v.paused||stopFlag;const on=!end&&bgOn?bgOn(t):false;bgTick(t,on===true,on==='warm');
-    if(end){v.pause();res(true);return}
-    requestAnimationFrame(f)}catch(e){rej(e)}})()}).finally(()=>v.removeEventListener('timeupdate',edge));
+// Время ролика. На iPhone с включённым микрофоном ролик иногда идёт, а currentTime стоит на начале, и события timeupdate и ended не приходят
+// (запись экрана с iPhone от 27 декабря): отрывок не останавливался, ролик доигрывал до конца, до записи не доходило.
+// Поэтому, если ролик играет, а время полсекунды не меняется, считаем его сами от последней известной точки. deaf: в прошлый раз пришлось считать, ждать уже не нужно.
+const vt={raw:-1,at:0,deaf:false,live:0};
+v.addEventListener('play',()=>{vt.at=performance.now()});
+function vNow(){
+  const raw=v.currentTime,now=performance.now();
+  if(raw!==vt.raw||v.paused){if(raw!==vt.raw&&!v.paused){vt.live=now-vt.at<300?vt.live+1:0;if(vt.live>3)vt.deaf=false}vt.raw=raw;vt.at=now;return raw}
+  const d=now-vt.at;if(v.readyState<3||!vt.deaf&&d<500)return raw;
+  if(d>=500)vt.deaf=true;return Math.min(raw+d/1000,v.duration||1e9);
+}
+// Проигрывает только отрывок от a до b. Возвращает false, если до конца отрывка не дошло.
+// iPhone, включая микрофон или камеру, может сам поставить ролик на паузу и сам же потом запустить. Поэтому паузу, о которой не просили, пережидаем
+// (hold(t): можно ли в этом месте), а ролик, который пошёл вне отрывка, останавливаем: иначе он играл бы целиком.
+let ranging=false;
+v.addEventListener('playing',()=>{if(curPanel==='dub'&&!ranging&&!exporting)v.pause()});
+async function playRange(a,b,muted,onStart,onTick,hold=()=>true){
+  v.pause();await seek(a);v.muted=muted;ranging=true;
+  // Вкладку свернули или экран погас: кадры не идут, а ролик со звуком играл бы дальше. Поэтому конец отрывка проверяем ещё и по таймеру.
+  let past=false;const edge=setInterval(()=>{if(!v.paused&&vNow()>=b){past=true;v.pause()}},100);
+  try{
+    // Движок Safari иногда не отвечает на play(), хотя ролик уже идёт: тогда считаем начало по движению времени.
+    let off=false;const moving=(async()=>{while(!off&&!stopFlag&&(v.paused||vNow()<=a+.02))await wait(15)})();
+    try{await Promise.race([v.play(),moving])}catch(e){if(e&&e.name==='NotAllowedError')return false}finally{off=true}
+    if(Math.abs(vNow()-a)>1)await seek(a); // перемотка до первого пуска не сработала
+    if(onStart)onStart();let lost=0,kick=0;
+    return await new Promise((res,rej)=>{(function f(){try{
+      const t=past?b:vNow(),now=performance.now();$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
+      const done=t>=b||v.ended||stopFlag;
+      if(v.paused&&!done&&hold(t)&&now-(lost=lost||now)<4000){bgTick(t,false);if(now-kick>300){kick=now;v.play().catch(()=>{})}requestAnimationFrame(f);return}
+      if(!v.paused)lost=0;
+      if(onTick)onTick(t);
+      const end=done||v.paused,on=!end&&bgOn?bgOn(t):false;bgTick(t,on===true,on==='warm');
+      if(end){v.pause();res(done);return}
+      requestAnimationFrame(f)}catch(e){rej(e)}})()});
+  }finally{clearInterval(edge);ranging=false}
 }
 async function guard(fn){if(busy)return;busy=true;detShow(false);stopFlag=false;lock(true);bgLoad();try{await fn()}finally{v.pause();stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
@@ -2029,7 +2051,7 @@ function camFrame(x,put,iw,ih,W,H){const q=camBox(W,H);drawCam(x,put,iw,ih,q.cx,
 let airA=1,airT=0,airLost=0;
 (function camTick(){
   workFrame(camTick);const c=$('camCv');const grip=$('camGrip');if($('work').hidden)return;if(exporting){c.hidden=grip.hidden=true;return}
-  let e=null,who=null,live=false,al=1;stickNow=null;const t=v.currentTime;$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
+  let e=null,who=null,live=false,al=1;stickNow=null;const t=vNow();$('dubGo').classList.toggle('face',!!camStream&&camLive.readyState>=2);
   if((camOn||partyCam)&&v.videoWidth){
     const k=curPanel==='fin'&&fin.mode==='dub'?stickAt(t):curPanel==='dub'&&camMine&&stickTake(camMine)?stickOf(camMine,t):null;
     if(k){const q=camFollow(k.s,k.t,k.live&&!v.paused&&!v.ended);if(q)stickNow={s:k.s,e:q};if(!k.live||!camAlpha(k.s,k.t)&&!camHeld){camPause(k.s);c.hidden=grip.hidden=true;return}}
@@ -2269,8 +2291,9 @@ function recordLine(){return guard(async()=>{
     analyser.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];q=Math.sqrt(q/abuf.length);
     for(let k=lastI;k<=i;k++)live[k]=Math.max(live[k],q);lastI=i;drawWaves(fr,live);
     const w=inG(t);if(w)gapCard('Ваше слово!','',true);else gapCard(t-s.a<.5?'Говорите!':'','',true);
-  });
+  },t=>t<s.a);
   if(stopFlag)return drop();
+  if(!ok){await drop();dubSay('Запись прервалась. Нажмите ещё раз.');return} // посреди реплики ролик встал: голос разошёлся бы с картинкой
   bgOn=null;gapCard();
   // Хвост: человек договаривает чуть дольше, чем длится реплика в кадре, поэтому пишем ещё немного. «Стоп» здесь значит «я договорил»: дубль сохраняем.
   const TAIL=1,tail0=performance.now();let post=0;
@@ -2316,7 +2339,7 @@ $('dubMine').addEventListener('click',()=>guard(async()=>{
   const s=segs[cur];if(!s.url)return;flag('Ваш дубль');
   s.au=null;const au=takeAudio(s);await au.ready;await bgReady();if(au.bad){dubSay('Запись не читается. Запишите реплику ещё раз.');return}
   bgOn=()=>true;camMine=s;
-  await playRange(Math.max(0,s.a-headOf(s)),s.b+(s.post||.2),true,()=>au.play(Math.max(0,v.currentTime-(s.a-(s.pre||0)))),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
+  await playRange(Math.max(0,s.a-headOf(s)),s.b+(s.post||.2),true,()=>au.play(Math.max(0,vNow()-(s.a-(s.pre||0)))),t=>{const fr=Math.max(0,Math.min(1,(t-s.a)/(s.b-s.a)));drawWaves(fr,null,fr)});au.pause();camMine=null;drawWaves(0);
 }));
 function setGuess(y){const s=segs[cur];if(busy||!s||!s.url)return;s.guess=y;renderDub();goNext()}
 $('guessYes').addEventListener('click',()=>setGuess(true));
@@ -2392,7 +2415,8 @@ function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forE
 function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');bgLoad();segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
-  const t=v.currentTime,d=isFinite(v.duration)?v.duration:0,playing=!v.paused&&!v.ended;
+  const t=vNow(),d=isFinite(v.duration)?v.duration:0;if(vt.deaf&&d&&t>=d-.03)v.pause(); // событие о конце ролика тогда тоже не приходит
+  const playing=!v.paused&&!v.ended;
   let cur=-1;if(fin.mode==='dub')segs.forEach((s,i)=>{if(s.url&&t>=s.a&&t<s.b)cur=i});
   v.muted=cur>=0;
   segs.forEach((s,i)=>{
