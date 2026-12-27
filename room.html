@@ -957,6 +957,7 @@ function draw(){
   if(o.win&&winNow){const g=el('div','wstage');main.append(g);winNow.put(g)}
   to.append(el('h1',o.win?'sr':null,o.head));if(o.text)to.append(el('p',o.lobby?'':'mut',o.text));if(o.note)to.append(el('p','mut',o.note));
   if(Array.isArray(o.zoo)&&o.kind!=='pick'){const u=el('ul','zoo');for(const q of o.zoo){const li=el('li',q.off?'off':'');li.append(zooEl(q.a,q.m,q.m===1?'выбирает видео':q.m===2?'видео выбрано':'в комнате'),el('span',null,q.n));if(q.me)li.append(el('i',null,'вы'));u.append(li)}to.append(u)}
+  if(o.skip){const b=el('button','big','Пропустить правила');b.type='button';b.addEventListener('click',()=>say({t:'skip'}));to.append(b)}
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
     const r=el('button','big','Выбрать за меня'),free=o.clips.filter(c=>!c.x&&c.id!==o.mine),m=o.clips.find(c=>c.id===o.mine);
