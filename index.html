@@ -1715,18 +1715,23 @@ function bgTick(t,on,warm){
   const off=g.currentTime-t;if(Math.abs(off)>.25)g.currentTime=t;
   const k=on||Math.abs(off)<.015||Math.abs(off)>.25?1:off>0?.94:1.06;if(g.playbackRate!==k)g.playbackRate=k;
 }
-function seek(t){return new Promise(res=>{
+const seekTo=(t,max)=>new Promise(res=>{
   let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);res()};
-  v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,1500)})}
+  v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,max)});
+// Когда currentTime стоит (vt.deaf, см. vNow), перемотка на то же самое время не делает ничего, хотя картинка ушла дальше:
+// под запись шёл бы кусок после реплики, а у последней реплики ролика уже ничего. Тогда сначала перематываем чуть в сторону.
+const stuckAt=t=>vt.deaf&&Math.abs(v.currentTime-t)<.05;
+async function seek(t){if(stuckAt(t))await seekTo(t+.2,400);await seekTo(t,1500)}
+function jump(t){vt.end=false;try{if(stuckAt(t))v.currentTime=t+.2;v.currentTime=t}catch(e){}}
 // Время ролика. На iPhone с включённым микрофоном ролик иногда идёт, а currentTime стоит на начале, и события timeupdate и ended не приходят
 // (запись экрана с iPhone от 27 декабря): отрывок не останавливался, ролик доигрывал до конца, до записи не доходило.
 // Поэтому, если ролик играет, а время полсекунды не меняется, считаем его сами от последней известной точки. deaf: в прошлый раз пришлось считать, ждать уже не нужно.
-const vt={raw:-1,at:0,deaf:false,live:0};
+const vt={raw:-1,at:0,deaf:false,live:0,end:false};
 v.addEventListener('play',()=>{vt.at=performance.now()});
 function vNow(){
   const raw=v.currentTime,now=performance.now();
   if(raw!==vt.raw||v.paused){if(raw!==vt.raw&&!v.paused){vt.live=now-vt.at<300?vt.live+1:0;if(vt.live>3)vt.deaf=false}vt.raw=raw;vt.at=now;return raw}
-  const d=now-vt.at;if(v.readyState<3||!vt.deaf&&d<500)return raw;
+  const d=now-vt.at;if(!vt.deaf&&(v.readyState<3||d<500))return raw;
   if(d>=500)vt.deaf=true;return Math.min(raw+d/1000,v.duration||1e9);
 }
 // Проигрывает только отрывок от a до b. Возвращает false, если до конца отрывка не дошло.
@@ -1745,7 +1750,7 @@ async function playRange(a,b,muted,onStart,onTick,hold=()=>true){
     if(Math.abs(vNow()-a)>1)await seek(a); // перемотка до первого пуска не сработала
     if(onStart)onStart();let lost=0,kick=0;
     return await new Promise((res,rej)=>{(function f(){try{
-      const t=past?b:vNow(),now=performance.now();$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
+      const t=past?b:vNow(),now=performance.now();if(vt.deaf&&v.duration)b=Math.min(b,v.duration-.03); // о конце ролика iPhone тогда не сообщит$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
       const done=t>=b||v.ended||stopFlag;
       if(v.paused&&!done&&hold(t)&&now-(lost=lost||now)<4000){bgTick(t,false);if(now-kick>300){kick=now;v.play().catch(()=>{})}requestAnimationFrame(f);return}
       if(!v.paused)lost=0;
@@ -2412,10 +2417,10 @@ function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(
 // На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
 // Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
 function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
-function finStart(){v.pause();micFree();v.muted=false;try{v.currentTime=0}catch(e){}setMode('dub');bgLoad();segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+function finStart(){v.pause();micFree();v.muted=false;jump(0);setMode('dub');bgLoad();segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 function finTick(){
   if(!fin.on)return;
-  const t=vNow(),d=isFinite(v.duration)?v.duration:0;if(vt.deaf&&d&&t>=d-.03)v.pause(); // событие о конце ролика тогда тоже не приходит
+  const t=vNow(),d=isFinite(v.duration)?v.duration:0;if(vt.deaf&&d&&t>=d-.03&&!v.paused){vt.end=true;v.pause()} // событие о конце ролика тогда тоже не приходит
   const playing=!v.paused&&!v.ended;
   let cur=-1;if(fin.mode==='dub')segs.forEach((s,i)=>{if(s.url&&t>=s.a&&t<s.b)cur=i});
   v.muted=cur>=0;
@@ -2433,8 +2438,8 @@ function finTick(){
   flag(cur<0?'':actx&&actx.state!=='running'?'Коснитесь экрана, чтобы включить звук':'Ваш голос');
   requestAnimationFrame(finTick);
 }
-$('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||v.currentTime>=v.duration-.05)v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
-$('finSeek').addEventListener('input',e=>{if(exporting||busy)return;try{v.currentTime=+e.target.value}catch(err){}});
+$('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||vt.end||v.currentTime>=v.duration-.05)jump(0);v.play().catch(()=>{})}else v.pause()});
+$('finSeek').addEventListener('input',e=>{if(!exporting&&!busy)jump(+e.target.value)});
 // Вся игра на весь экран. Разворачиваем страницу целиком, поэтому переходы между экранами из режима не выбрасывают.
 // Где браузер этого не умеет (Safari на iPhone), кнопки нет. Код одинаковый в index.html и room.html.
 function pageFull(b,doc){
