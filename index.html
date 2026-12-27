@@ -2973,7 +2973,7 @@ function timerDraw(now){
 }
 
 // Ход времени на экране выбора. Кто не успел, получает случайный ролик, и игра идёт дальше сама. Выбрали все: ждать нечего, остаётся пять секунд, чтобы дослушать фразу или передумать.
-const PICK_SEC=[60,120,180,240,300],PICK_SOON=5000,PICK_OWN=60000;let pickSec=60;try{const q=+localStorage.getItem('dub:pick');if(PICK_SEC.includes(q))pickSec=q}catch(e){}
+const PICK_SEC=[60,120,180,240,300],PICK_OWN=60000;let pickSec=60;try{const q=+localStorage.getItem('dub:pick');if(PICK_SEC.includes(q))pickSec=q}catch(e){}
 function pickLenShow(){$('pickLen').textContent=$('pickMin').value=pickSec/60}
 function pickLenSet(sec){
   const was=pickSec;pickSec=sec;try{localStorage.setItem('dub:pick',pickSec)}catch(e){}pickLenShow();
@@ -2982,12 +2982,9 @@ function pickLenSet(sec){
 for(const q of PICK_SEC)$('pickMin').add(new Option(q/60+' мин',q/60));pickLenShow();
 $('pickMin').addEventListener('change',e=>pickLenSet(e.target.value*60));
 $('pickMin').closest('label').addEventListener('click',e=>{if(e.target!==$('pickMin'))try{$('pickMin').showPicker()}catch(q){}}); // нажали на слова: список открывается, как от квадрата
-function pickClock(){party.pickAll=pickSec*1000;party.pickEnd=Date.now()+party.pickAll;party.pickSoon=0;party.pickNote=''}
-function pickLeft(){
-  const l=actors(),ready=l.length&&l.every(p=>p.clip)&&!party.pickFor;
-  if(!ready)party.pickSoon=0;else if(!party.pickSoon){const n=Date.now(),t=n+PICK_SOON;party.pickSoon=party.pickEnd>n?Math.min(party.pickEnd,t):t;party.pickNote=''}
-  return (party.pickSoon||party.pickEnd)-Date.now();
-}
+function pickClock(){party.pickAll=pickSec*1000;party.pickEnd=Date.now()+party.pickAll;party.pickNote=''}
+// Время не сокращается, даже когда выбрали все: кто-то ещё нажимает на ролики ради звуков.
+const pickLeft=()=>party.pickEnd-Date.now();
 function pickTick(){
   if(!party.on||party.phase!=='pick'||busy||pickLeft()>-600)return; // последний хлопок видно до смены экрана
   const say=t=>{if(party.pickNote!==t){party.pickNote=t;partyDraw()}},late=actors().filter(p=>!p.clip);

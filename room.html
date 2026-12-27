@@ -944,7 +944,7 @@ function draw(){
   if(o.kind==='end'||o.kind==='full'){joined=false;drop();const b=el('button','big','Войти в комнату');b.addEventListener('click',()=>{code='';history.replaceState(null,'',pathCode()?'/dublyash/room/':location.pathname);form()});main.append(b);addDubs();return}
   if(o.kind==='pick'){
     const r=el('button','big','Выбрать за меня'),free=o.clips.filter(c=>!c.x&&c.id!==o.mine),m=o.clips.find(c=>c.id===o.mine);
-    if(m)pickHead.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока выбирают остальные.'));
+    if(m)pickHead.append(el('p',null,'Ваш выбор: «'+m.t+'»'+(m.s?', '+m.s:'')+'. Можно поменять, пока идёт время.'));
     r.type='button';r.hidden=!free.length;r.addEventListener('click',()=>say({t:'pick',clip:free[Math.floor(Math.random()*free.length)].id}));pickHead.append(r);
     if(!stay){main.append(pickHead,pickBox);findSmall(false)}
     whoEl(pk('who'),(o.zoo||[])[0]);pickList();paint();if(stay){const dy=pickBox.getBoundingClientRect().top-y0;if(y0<0&&dy)scrollBy(0,dy)} // подпись сверху стала длиннее, список под пальцем не сдвигаем
