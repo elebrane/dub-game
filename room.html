@@ -188,6 +188,8 @@ details.dubs{display:block}details.dubs>*+*{margin-top:12px}
 .dlb:disabled{background:none;color:var(--cream)}.dlb.ok{background:none;color:var(--cream);box-shadow:inset 0 0 0 1px var(--line)}.dlb.share{background:var(--red);color:#fff}
 #studio{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg);z-index:5}
 :focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+/* полный экран без прокрутки, см. fullFit. Дубли прошлой партии ждут итогов или выхода из полного экрана */
+html.fit{overflow:hidden}html.fit #dubs{display:none}
 </style>
 </head>
 <body>
@@ -219,6 +221,25 @@ function pageFull(b,doc){
   b.hidden=false;draw();
 }
 pageFull($('pageFull'),document);
+// В полном экране страница не листается: экран должен помещаться целиком, а если окно низкое, он немного уменьшается.
+// Листать можно только там, где free(): длинные списки. box: что уменьшать. Код одинаковый в index.html и room.html.
+function fullFit(box,free){
+  const R=document.documentElement,mq=matchMedia('(display-mode:fullscreen)');let was=null,wait=0;
+  const over=()=>R.scrollHeight-innerHeight;
+  const fit=()=>{
+    const b=box(),on=(mq.matches||!!(document.fullscreenElement||document.webkitFullscreenElement))&&!free();
+    if(was)was.style.zoom='';was=null;R.classList.toggle('fit',on);if(!on||!b)return;
+    was=b;if(over()<=0)return;let lo=.5,hi=1;b.style.zoom=lo;
+    if(over()<=0){for(let i=0;i<7;i++){const z=(lo+hi)/2;b.style.zoom=z;if(over()>0)hi=z;else lo=z}b.style.zoom=lo}
+    if(over()>0)R.classList.remove('fit'); // совсем низкое окно: лучше листать, чем потерять кнопки
+  };
+  const later=()=>{if(!wait)wait=requestAnimationFrame(()=>{wait=0;fit()})};
+  addEventListener('resize',later);mq.addEventListener('change',later);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,later);
+  new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const ro=new ResizeObserver(later);for(const e of document.querySelectorAll('main,main>section'))ro.observe(e);
+  return fit;
+}
+const fitNow=fullFit(()=>main,()=>!!view&&(view.kind==='pick'||view.kind==='final'||view.kind==='end'));
 let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=0,view=null,tryAt=0,tries=0,buzz='',found=false,micAt=0,micStream=null,rele=null,viaSite=false;
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском, поэтому раскладка и регистр не важны. Сами коды в списке CODES в index.html, здесь набор букв шире.
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
@@ -1017,7 +1038,7 @@ function draw(){
   if(o.kind==='record'){const l=el('div','list');l.id='tasks';main.append(l);paint()}
   if(o.list&&(o.win||!o.list.every(x=>/^0/.test(x.s)))){const l=el('div',o.win?'sr':null);o.list.forEach(x=>{const d=el('div','item',x.t);d.append(el('small',null,x.s));l.append(d)});main.append(l)}
   addDubs();if(y&&o.kind==='final')scrollTo(0,y);
-  const k=o.kind+o.head;if((o.kind==='turn'||o.kind==='vote')&&k!==buzz&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}buzz=k;
+  const k=o.kind+o.head;if((o.kind==='turn'||o.kind==='vote')&&k!==buzz&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}buzz=k;fitNow();
 }
 form();
 </script>

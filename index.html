@@ -783,6 +783,8 @@ body.inwork .mast:has(#nowWho:not([hidden])) .logo{display:none}
   #work.dubmode{--big:min(38dvh,132px)}
   #dub.live{--rb:52px}
 }
+/* полный экран без прокрутки, см. fullFit. Дубли прошлой партии ждут итогов или выхода из полного экрана */
+html.fit{overflow:hidden}html.fit #dubs{display:none}html.fit .wrap{padding-bottom:16px}
 </style>
 </head>
 <body>
@@ -2557,6 +2559,25 @@ function pageFull(b,doc){
   for(const n of['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(n,draw);
   b.hidden=false;draw();
 }
+// В полном экране страница не листается: экран должен помещаться целиком, а если окно низкое, он немного уменьшается.
+// Листать можно только там, где free(): длинные списки. box: что уменьшать. Код одинаковый в index.html и room.html.
+function fullFit(box,free){
+  const R=document.documentElement,mq=matchMedia('(display-mode:fullscreen)');let was=null,wait=0;
+  const over=()=>R.scrollHeight-innerHeight;
+  const fit=()=>{
+    const b=box(),on=(mq.matches||!!(document.fullscreenElement||document.webkitFullscreenElement))&&!free();
+    if(was)was.style.zoom='';was=null;R.classList.toggle('fit',on);if(!on||!b)return;
+    was=b;if(over()<=0)return;let lo=.5,hi=1;b.style.zoom=lo;
+    if(over()<=0){for(let i=0;i<7;i++){const z=(lo+hi)/2;b.style.zoom=z;if(over()>0)hi=z;else lo=z}b.style.zoom=lo}
+    if(over()>0)R.classList.remove('fit'); // совсем низкое окно: лучше листать, чем потерять кнопки
+  };
+  const later=()=>{if(!wait)wait=requestAnimationFrame(()=>{wait=0;fit()})};
+  addEventListener('resize',later);mq.addEventListener('change',later);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,later);
+  new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const ro=new ResizeObserver(later);for(const e of document.querySelectorAll('main,main>section'))ro.observe(e);
+  return fit;
+}
+const fitNow=fullFit(()=>$(document.body.classList.contains('inparty')?'party':'load'),()=>{const c=document.body.classList;return c.contains('inwork')||(c.contains('inparty')?c.contains('picking')||party.phase==='final':!c.contains('start'))});
 // Во время записи в комнате игра живёт во фрейме: разворачиваем внешнюю страницу, иначе после записи экран схлопнется.
 pageFull($('pageFull'),location.hash==='#studio'&&parent!==window&&WEB?parent.document:document);
 // Ролик на весь экран: сначала просим браузер, а если он не умеет или отказал, разворачиваем ролик сами (класс big).
@@ -3552,6 +3573,7 @@ function partyDraw(){
   }
   if(party.album&&!noDubs(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
+  fitNow();
 }
 
 // Говорящие животные для тех, у кого нет записи с камеры: лиса, лягушка, панда, петух, слон, лев, свинья, кот, заяц, сова. Рисунок в квадрате 200×200 с центром в нуле, рот и глаза считаются от времени.
