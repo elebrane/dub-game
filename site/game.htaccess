@@ -4,6 +4,9 @@
   RewriteEngine On
   # Письма запасной связи комнат (rele.php) отдаёт только сам скрипт.
   RewriteRule ^rele-data(/|$) - [F]
+  # Пропуска на ролики комнаты (pass.php): список закрыт, а ссылка выглядит как обычный файл.
+  RewriteRule ^pass-data(/|$) - [F]
+  RewriteRule ^pass/([0-9a-f]{32})/([vb])\.mp[34]$ pass.php?t=$1&f=$2 [L]
   # Превью ссылок. Зарубежные серверы получают с Джино только первые ~16 КБ, дальше ответ замирает, поэтому роботам мессенджеров
   # вместо игры отдаётся страничка в 1 КБ с теми же подписями и лёгкой картинкой (их делает site/build.mjs).
   RewriteCond %{HTTP_USER_AGENT} "TelegramBot|WhatsApp|facebookexternalhit|Twitterbot|Discordbot|Slackbot" [NC]

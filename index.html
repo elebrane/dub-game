@@ -4060,11 +4060,24 @@ function clipBlobs(R){
   if(c.file)return Promise.resolve([c.file,null]);
   return R.files=R.files||Promise.all([get(c.video),c.bg?get(c.bg):null]).then(f=>R.ready=f,e=>{R.files=null;throw e});
 }
+// Пропуск, по которому игроки без промокода берут закрытый ролик этой комнаты прямо с сайта (site/pass.php). Нужен только код хозяина.
+// Не вышло (игра открыта с диска, хостинг не ответил): вернём пустую строку, и ролик уйдёт игрокам от хозяина, как раньше.
+function clipPass(R){
+  const c=R.clip;if(R.pass||!WEB||!c.base||c.file)return R.pass||'';
+  return R.pass=(async()=>{
+    let code='';try{code=localStorage.getItem('dub:code')||''}catch(e){}if(!code)return '';
+    for(let k=0;k<2;k++)try{
+      const t=await(await fetch('pass.php',{method:'POST',body:new URLSearchParams({code,id:c.id,v:c.video,b:c.bg||''}),signal:AbortSignal.timeout(6000)})).text();
+      if(/^PS1\+[0-9a-f]{32}$/.test(t))return t.slice(4);if(t.startsWith('PS1'))return '';
+    }catch(e){}
+    return '';
+  })();
+}
 async function giveClip(p,m){
   const R=party.rounds[m.r];if(party.phase!=='record'||!R||!R.who.includes(p.id))return;
   try{
-    const fs=await clipBlobs(R);
-    if(m.f==null){const e=Object.assign({},R.clip);delete e._meta;delete e.face;delete e.file;delete e.url;R.segs=R.segs||freshSegs(R.clip);send(p,{t:'clip',r:m.r,entry:JSON.stringify(e),segs:JSON.stringify(R.segs),files:fs.map(f=>f?{size:f.size,type:f.type}:null)});return}
+    const pass=m.f==null?await clipPass(R):'',fs=await clipBlobs(R);
+    if(m.f==null){const e=Object.assign({},R.clip);delete e._meta;delete e.face;delete e.file;delete e.url;R.segs=R.segs||freshSegs(R.clip);send(p,{t:'clip',r:m.r,pass,entry:JSON.stringify(e),segs:JSON.stringify(R.segs),files:fs.map(f=>f?{size:f.size,type:f.type}:null)});return}
     const f=fs[m.f],o=+m.o;if(!f||!(o>=0&&o<f.size))return;send(p,{t:'part',r:m.r,f:m.f,o,data:await f.slice(o,o+CHUNK).arrayBuffer()});
   }catch(e){send(p,{t:'noclip',r:m.r})}
 }
@@ -4341,18 +4354,15 @@ function rulesDraw(now){
    room.html открывает игру во фрейме, отдаёт ей ролик и получает готовые записи. Со страницей говорим только в пределах своего сайта. */
 const studio={on:WEB&&location.hash==='#studio'&&parent!==window,key:'',sending:false};
 const studioSay=m=>parent.postMessage(Object.assign({dub:1},m),location.origin);
-// Ролик играем так же, как в одиночной игре: по ссылке с сайта, а не из памяти. Присланный хозяином файл нужен, когда ролика на сайте нет
-// (своё видео игрока, другая версия у хозяина) или у телефона нет промокода: замок закрытых роликов проверяет сервер, как обычно.
+// Ролик играем так же, как в одиночной игре: по ссылке с сайта (m.site). Присланный хозяином файл приходит, только когда ролика на сайте нет.
 async function studioFiles(m){
-  const c=m.entry||{},id=String(c.id||''),own=async(u,b)=>{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(3000)});return r.ok&&+r.headers.get('content-length')===b.size};
-  if(/^[\w-]+$/.test(id)&&c.video)for(const base of [typeof FRIENDS==='undefined'?'':FRIENDS,BASE])if(base)try{
-    const dir=base+id+'/',q=await Promise.all([own(encodeURI(dir+c.video),m.video),!m.bg||!!c.bg&&own(encodeURI(dir+c.bg),m.bg)]);
-    if(q.every(Boolean))return{video:dir+c.video,bg:m.bg?dir+c.bg:null,blob:false};
-  }catch(e){}
+  if(m.site)return{video:m.site.video,bg:m.site.bg,blob:false};
   // Файл пришёл кусками: собираем его в один цельный.
   const one=async b=>URL.createObjectURL(new Blob([await b.arrayBuffer()],{type:b.type}));
   return{video:await one(m.video),bg:m.bg?await one(m.bg):null,blob:true};
 }
+// Ссылка с сайта не открылась (кончился пропуск, сайт отвечает ошибкой): просим страницу комнаты взять файл у хозяина.
+v.addEventListener('error',()=>{if(studio.on&&!clipBlob&&v.getAttribute('src')&&!$('work').hidden){const key=studio.key;studio.key='';$('work').hidden=true;halt();studioSay({t:'nosite',key})}});
 // iPhone разрешает звук отдельно каждому видео и только в момент касания. В одиночной игре ролик открывает касание карточки,
 // а здесь он открывается сам, по сообщению от страницы комнаты. Поэтому первое нажатие «Записать» загружает его ещё раз.
 function studioTap(){if(studio.tapped!==clipKey){studio.tapped=clipKey;v.load()}}

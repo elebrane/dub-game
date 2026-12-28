@@ -482,9 +482,21 @@ function onData(m){
   if(m.t==='lines'){lines=m.of||{};if(filt.q&&view&&view.kind==='pick')pickList();return}
   const c=clips[m.r];if(!c||c.ready)return;c.last=Date.now();
   if(m.t==='noclip'){c.err='Хозяин не смог отправить ролик. Попросите его подключить папку «контент».';paint();return}
-  if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';ask(c)}
+  if(m.t==='clip'&&!c.meta){c.meta=m;c.entry=JSON.parse(m.entry);c.segs=JSON.parse(m.segs);c.parts=m.files.map(f=>f?new Array(Math.ceil(f.size/CHUNK)):null);c.err='';c.busy=9;fromSite(c).then(s=>{c.busy=0;c.last=Date.now();if(s){c.site=s;c.ready=true;c.parts=null}else ask(c);paint()})}
   else if(m.t==='part'&&c.parts&&c.parts[m.f]){const i=m.o/CHUNK,a=c.parts[m.f];if(Number.isInteger(i)&&i<a.length&&!a[i]){a[i]=new Blob([m.data]);c.busy=Math.max(0,c.busy-1)}ask(c)}
   paint();
+}
+// Где на сайте может лежать ролик: картотека друзей (откроется, если на телефоне есть промокод), свободные ролики, пропуск от хозяина.
+const DIRS=['контент/'],PASS='pass/';
+// Ролик берём прямо с сайта, как в одиночной игре: iPhone играет его надёжно, и хозяину не нужно пересылать файл каждому.
+// Размер должен совпасть с тем, что у хозяина: у него может быть другая версия или своё видео, тогда файл идёт от него.
+async function fromSite(c){
+  const e=c.entry||{},[f,b]=c.meta.files,id=String(e.id||'');if(c.skip||!f||!/^https?:$/.test(location.protocol))return null;
+  const own=async(u,x)=>{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(5000)});return r.ok&&+r.headers.get('content-length')===x.size};
+  const l=/^[\w-]+$/.test(id)&&e.video?DIRS.map(d=>({video:encodeURI(d+id+'/'+e.video),bg:b?encodeURI(d+id+'/'+e.bg):null})):[];
+  if(/^[0-9a-f]{32}$/.test(c.meta.pass||''))l.push({video:PASS+c.meta.pass+'/v.mp4',bg:b?PASS+c.meta.pass+'/b.mp3':null});
+  const ok=await Promise.all(l.map(async s=>{try{return await own(s.video,f)&&(!b||await own(s.bg,b))}catch(e){return false}}));
+  const s=l[ok.indexOf(true)];return s?{video:new URL(s.video,location.href).href,bg:s.bg&&new URL(s.bg,location.href).href}:null;
 }
 const need=c=>c.parts.flatMap((a,f)=>a?Array.from(a,(x,i)=>x?null:[f,i]).filter(Boolean):[]);
 const pct=c=>{const n=c.parts.reduce((s,a)=>s+(a?a.length:0),0);return Math.floor(100*(n-need(c).length)/n)};
@@ -502,13 +514,15 @@ setInterval(()=>{ // один ролик за раз; если связь про
 function studio(show){if(frame)frame.hidden=!show;document.body.style.overflow=show?'hidden':''}
 const toFrame=m=>frame.contentWindow.postMessage(Object.assign({dub:1},m),location.origin);
 function openStudio(t){
-  const c=clips[t.r];if(!c||!c.ready)return;peekDrop();const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,video:c.video,bg:c.bg,who:view.who||{n:view.name||name}});
+  const c=clips[t.r];if(!c||!c.ready)return;peekDrop();const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,site:c.site||null,video:c.video||null,bg:c.bg||null,who:view.who||{n:view.name||name}});
   if(!frame){frame=el('iframe');frame.id='studio';frame.title='Запись озвучки';frame.allow='microphone; camera; autoplay; fullscreen';frame.src='index.html#studio';if(/[?&]zvuk\b/.test(location.search))frame.src=frame.src.replace('#','?zvuk#');document.body.append(frame)}
   frame.onpush=push;if(frameReady)push();studio(true);
 }
 addEventListener('message',e=>{
   const m=e.data;if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow||!m||m.dub!==1)return;
   if(m.t==='ready'){frameReady=true;frame.onpush();return}
+  if(m.t==='nosite'){ // ссылка с сайта не открылась: берём файл у хозяина
+    studio(false);const c=Object.values(clips).find(x=>x.k===m.key&&x.site);if(c)clips[c.r]={r:c.r,k:c.k,busy:0,asked:new Set(),last:0,skip:true};paint();return}
   studio(false);toFrame({t:'stop'});
   if(m.t==='done'){const t=view&&view.tasks&&view.tasks.find(x=>x.k===m.key);if(t){jobs[t.k]={k:t.k,sent:0,state:'wait',blob:new Blob(m.lines.flatMap(x=>x.cam?[x.audio,x.cam]:[x.audio])),head:{t:'take',r:t.r,i:t.t,k:t.k,lines:m.lines.map(x=>({n:x.n,pre:x.pre,post:x.post,gain:x.gain,score:x.score,guess:x.guess,audio:x.audio.size,at:x.audio.type,cam:x.cam?x.cam.size:0,ct:x.cam?x.cam.type:''}))}};pump()}}
   paint();

@@ -22,6 +22,7 @@ g=swap(g,"'_отрывки/'","'_cue/'",1);
 r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',2);
 r=swap(r,'href="icon-','href="/dublyash/icon-',2);
 r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/#studio'",1);
+r=swap(r,"DIRS=['контент/'],PASS='pass/'","DIRS=['/dublyash/friends/','/dublyash/content/'],PASS='/dublyash/pass/'",1);
 r=swap(r,"HOME='index.html'","HOME='/dublyash/'",1);
 if(/['"](index\.html|icon-|контент\/|content\/)/.test(r))throw new Error('В room/ остался неполный путь');
 // Картотека для друзей: лежит в friends/, сервер отдаёт её только с верным кодом (см. friends.htaccess).
@@ -42,6 +43,7 @@ fs.writeFileSync(path.join(game,'index.html'),g);
 fs.mkdirSync(path.join(game,'room'));fs.writeFileSync(path.join(game,'room','index.html'),r);
 fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
 fs.copyFileSync(path.join(here,'rele.php'),path.join(game,'rele.php')); // запасная связь комнат, заработает, когда на хостинге включён PHP
+fs.copyFileSync(path.join(here,'pass.php'),path.join(game,'pass.php')); // пропуска на закрытые ролики комнаты, тоже через PHP
 // Страницы ошибок (root.htaccess): вместо букв логотипа цифры кода, «!» и прыжки мячика берутся из index.html, чтобы анимация была одна.
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw new Error('Не найдено: '+a);return s.slice(i,j+b.length)};
 const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoMove(','\n}\n')+cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
