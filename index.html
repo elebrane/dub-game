@@ -4149,6 +4149,7 @@ b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.classList.remove
 const HOST_DIR=BASE+'_ведущий/';
 // d: секунды, e: громкость голоса 15 раз в секунду цифрами 0–9 (по ней «!» двигается), at: когда в сцене что происходит. Измерено по самим записям, при замене файла мерить заново.
 const HOST_LINES={
+  intro:{d:3.44}, // звуки вступления: удары мяча, прилёт и шлепок «!». Сведены по временам из logoMove: изменилось движение логотипа, свести заново
   r0:{d:7.85,e:"226845789992796699777655649869897422221000000033596358685288728778219995266268858854200000001786368752764686475422221",at:[5.08]},
   r1:{d:7.18,e:"23576423766664157764674848788754576345321110000000247949887862553887998531148567745683569867569726859986431",at:[3.16]},
   r2:{d:9.73,e:"4753777778872775683743779864077114998968778646367349767567268655110114766376627227874678468583368988977233100000023355898521000111048534886489973",at:[1.94,3.04,4.58,8.88]},
@@ -4165,7 +4166,7 @@ const HOST_LINES={
   vote3:{d:3.31,e:"2488987664377753665653121000000398437257995345421"},
   final1:{d:1.94,e:"48646685689957764153088733210"},
   pick1:{d:3.28,e:"2337889957633379985310004596797888766657646753210"}};
-const RULES=['r0','r1','r2','r3','r4','r5','r6'],MUSIC={theme:'theme.mp3',think:'think.mp3',vote:'vote.mp3'};
+const RULES=['r0','r1','r2','r3','r4','r5','r6'],RULES_SOUND=['intro',...RULES],MUSIC={theme:'theme.mp3',think:'think.mp3',vote:'vote.mp3'};
 let hostOn=true,musicOn=true;try{hostOn=localStorage.getItem('dub:host')!=='0';musicOn=localStorage.getItem('dub:music')!=='0'}catch(e){}
 $('hostOn').checked=hostOn;$('musicOn').checked=musicOn;
 $('hostOn').addEventListener('change',e=>{hostOn=e.target.checked;try{localStorage.setItem('dub:host',hostOn?'1':'0')}catch(q){}if(!hostOn){hostHush();if(rules.on)rulesEnd()}});
@@ -4188,8 +4189,8 @@ function soundWake(){
     else{const p=sound.fx[f]={};fetch(encodeURI(HOST_DIR+f)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
   }
   // Голос правил готовим заранее, чтобы реплики начинались сразу: на сайте раскодированным в памяти, с диска отдельным проигрывателем на каждую.
-  if(WEB&&hostOn)for(const k of RULES)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).catch(()=>null);
-  if(!WEB&&hostOn)for(const k of RULES)if(!sound.lines[k]){const e=sound.lines[k]=new Audio();e.preload='auto';e.src=encodeURI(HOST_DIR+k+'.mp3')}
+  if(WEB&&hostOn)for(const k of RULES_SOUND)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).catch(()=>null);
+  if(!WEB&&hostOn)for(const k of RULES_SOUND)if(!sound.lines[k]){const e=sound.lines[k]=new Audio();e.preload='auto';e.src=encodeURI(HOST_DIR+k+'.mp3')}
   musicRun();
 }
 // Короткие звуки: шлепок хлопушки и лопнувший пузырёк. На сайте они лежат в памяти уже раскодированными, чтобы попасть точно в кадр.
@@ -4248,10 +4249,12 @@ function rulesScene(i){
   if(!rules.on)return;if(i>=RULES.length){rulesEnd();return}
   // в правилах играют сами игроки комнаты; кто вошёл или вышел по ходу, учитывается со следующей сцены
   const now=actors(),left=rules.cast.filter(p=>now.includes(p));if(now.length>=MINP)rules.cast=[...left,...now.filter(p=>!left.includes(p))];
-  rules.i=i;rules.t0=performance.now();rules.v0=0;clearTimeout(rules.late);if(i<0){rules.late=setTimeout(()=>rulesScene(0),rulesArt.intro()*1000);return}
-  const d=HOST_LINES[RULES[i]].d,next=()=>{clearTimeout(rules.late);const left=d*1000-(performance.now()-rules.t0);rules.late=setTimeout(()=>rulesScene(i+1),Math.max(0,left)+(i===RULES.length-1?RULES_HOLD*1000:320))};
-  // Сцена стоит на первом кадре, пока не пошёл голос: иначе она начиналась и отскакивала назад. Дольше RULES_WAIT не ждём.
-  hostSay(RULES[i],()=>{rules.t0=rules.v0=performance.now()},next);
+  rules.i=i;rules.t0=performance.now();rules.v0=0;clearTimeout(rules.late);
+  const d=i<0?rulesArt.intro():HOST_LINES[RULES[i]].d,next=()=>{
+    clearTimeout(rules.late);const t=performance.now();if(i<0&&!rules.v0&&t-rules.t0<RULES_WAIT*1000)rules.t0=rules.v0=t; // звук вступления не загрузился: логотип прыгает молча
+    rules.late=setTimeout(()=>rulesScene(i+1),Math.max(0,d*1000-(t-rules.t0))+(i<0?0:i===RULES.length-1?RULES_HOLD*1000:320))};
+  // Сцена стоит на первом кадре, пока не пошёл звук: иначе она начиналась и отскакивала назад. Дольше RULES_WAIT не ждём.
+  hostSay(i<0?'intro':RULES[i],()=>{rules.t0=rules.v0=performance.now()},next);
 }
 function rulesEnd(){
   if(!rules.on)return;rules.on=false;clearTimeout(rules.late);clearTimeout(rules.raf);hostHush();const b=rules.box;rules.box=null;document.body.classList.remove('inrules');
@@ -4369,7 +4372,7 @@ const rulesArt=(()=>{
   art.intro=()=>{logo();return move.SLAM+1};
   return art})();
 function rulesDraw(now){
-  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},w=(now-rules.t0)/1000,t=rules.i<0||rules.v0||!hostOn?w:Math.max(0,w-RULES_WAIT),f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
+  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},w=(now-rules.t0)/1000,t=rules.v0||!hostOn?w:Math.max(0,w-RULES_WAIT),f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
   rulesArt(rules.box.firstChild,rules.i,Math.max(0,t),f<0?0:g(n)+(g(n+1)-g(n))*(f-n),rules.cast);
   if(rules.i===RULES.length-1&&!rules.hit&&t>L.d+RULES_END-.02){rules.hit=true;slap()}
   rules.raf=softFrame(rulesDraw);
