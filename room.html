@@ -201,6 +201,8 @@ details.dubs{display:block}details.dubs>*+*{margin-top:12px}
 // Телефон, узнаём по размеру экрана и касанию. Украшения на нём неподвижны: логотип, животные, пьедестал. Подсказки (пульс кнопок, отсчёт, таймер) и видео идут как обычно.
 // calmNow() — рисовать без движения: телефон или система просит меньше анимаций. Одинаковая в index.html и room.html.
 const phoneMQ=matchMedia('(pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape)'),calmNow=()=>phoneMQ.matches||matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Следующий кадр украшения: около 30 в секунду на любом экране, хоть 60 Гц, хоть 120. Между ними страница отдыхает. Видео, запись, отсчёт и таймер сюда не относятся.
+const softFrame=f=>setTimeout(()=>requestAnimationFrame(f),25);
 const $=id=>document.getElementById(id),main=$('main');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
@@ -901,7 +903,7 @@ function winAnim(w,pic,done,still){
     if(!L||L.W!==W||L.H!==H||L.k!==k){const r=Math.min(devicePixelRatio||1,2,Math.sqrt((k?3e6:5e6)/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,k);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
     if(t>SLAM&&!docked)told();if(!exit&&!docked&&t>=(calm?w.big?SLAM+3:5:END))leave();if(over||docked&&!b)return;
     if(calm&&w.big&&!docked&&t<SLAM){x.globalAlpha=1;x.fillStyle=DARK;x.fillRect(0,0,W,H);font(L.t1,TXT,600);x.fillStyle=CREAM;text('Итоги',W/2,L.y1)}else draw(calm?SLAM+3:t);
-    if(docked||calm)timer2=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?docked?1000:120:25);else raf=requestAnimationFrame(tick); // в итогах около 30 кадров в секунду
+    timer2=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?docked?1000:120:25); // около 30 кадров в секунду
   }
   for(const f of['400 40px "Dela Gothic One"','600 16px "Golos Text"'])try{document.fonts.load(f,w.b+w.h+'Итоги1234567890').catch(()=>{})}catch(e){}
   if(!docked){

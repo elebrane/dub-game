@@ -192,6 +192,8 @@ body:not(.start,.inwork,.inparty,.studio) .mast :is(.mleft,.mright){position:sta
 // Телефон, узнаём по размеру экрана и касанию. Украшения на нём неподвижны: логотип, животные, пьедестал. Подсказки (пульс кнопок, отсчёт, таймер) и видео идут как обычно.
 // calmNow() — рисовать без движения: телефон или система просит меньше анимаций. Одинаковая в index.html и room.html.
 const phoneMQ=matchMedia('(pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape)'),calmNow=()=>phoneMQ.matches||matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Следующий кадр украшения: около 30 в секунду на любом экране, хоть 60 Гц, хоть 120. Между ними страница отдыхает. Видео, запись, отсчёт и таймер сюда не относятся.
+const softFrame=f=>setTimeout(()=>requestAnimationFrame(f),25);
 // Движение логотипа без рисования: где в какой миг мячик, буквы и палка. mid: середины букв. По нему логотип рисуется и в шапке, и в начале правил в комнате.
 function logoMove(mid){
   const G=6500,CT=.055,R=23,BASE=266,TOP=126.8,BX=1033.3,BY=BASE-R,REST=BASE-2*R-8.5,FALL=.12;
@@ -275,7 +277,7 @@ function logoAnim(lg,on){
     if(c<END)draw(c);else if(c<HOLD){if(was<END)done()}
     else if(!gone){if(fall(c-HOLD))gone=c}
     else if(c>gone+.4){c=gone=0;ball.style.visibility='';draw(0)}
-    requestAnimationFrame(tick)};
+    softFrame(tick)};
   return{play(){if(run||!on())return;run=true;last=performance.now();requestAnimationFrame(tick)}};
 }
 const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySelector('.mast .logo'),()=>{const c=document.body.classList;return !c.contains('inwork')&&c.contains(c.contains('inparty')?'lobby':'start')});
@@ -891,7 +893,7 @@ body:not(.inwork) .mast:has(#pageFull:not([hidden])) .mleft{right:130px}
 @media (min-height:560px) and (max-width:720px){body.start:not(.inparty) .mast{padding-top:calc(clamp(30px,9vw,44px)*1.7)}}
 @media (min-height:860px){body.lobby .mast{padding-top:calc(clamp(30px,6.4vw,76px)*1.6)}}
 body:not(.inwork) .mast .logo{display:inline-block;position:relative}
-.logo .alpha{position:absolute;left:calc(100% + 1em);top:-.1em;transition:opacity .25s;transform-origin:0 0;transform:rotate(16deg);animation:swing 3.4s ease-in-out infinite;background:var(--cinnabar);color:#fff;font:600 max(.18em,10px)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:.5em .75em;border-radius:.35em;white-space:nowrap}
+.logo .alpha{position:absolute;left:calc(100% + 1em);top:-.1em;transition:opacity .25s;transform-origin:0 0;transform:rotate(16deg);animation:swing 3.4s steps(13) infinite;background:var(--cinnabar);color:#fff;font:600 max(.18em,10px)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:.5em .75em;border-radius:.35em;white-space:nowrap}
 .logo .alpha::before{content:"";position:absolute;left:.45em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;background:var(--lacquer)}
 .logo .alpha{padding-left:1.35em}
 .logo.intro .alpha{opacity:0}.logo.first .alpha{transition:none}
@@ -899,7 +901,8 @@ body:not(.inwork) .mast .logo{display:inline-block;position:relative}
 body:is(.start,.lobby):not(.inwork) .mast .logo svg{position:relative;z-index:-1}
 body.inwork .logo .alpha{position:static;display:inline-block;animation:none;transform:rotate(-5deg);margin-left:8px;font-size:9px;vertical-align:middle}
 @media (pointer:coarse) and (max-width:820px) and (orientation:portrait),(pointer:coarse) and (max-height:520px) and (orientation:landscape){.logo .alpha{animation:none}}
-@keyframes swing{0%,100%{transform:rotate(10deg)}50%{transform:rotate(24deg)}}
+/* бирка качается шагами по 1/30 секунды, на глаз плавно */
+@keyframes swing{0%,100%{transform:rotate(10deg)}12.5%,87.5%{transform:rotate(12.05deg)}25%,75%{transform:rotate(17deg)}37.5%,62.5%{transform:rotate(21.95deg)}50%{transform:rotate(24deg)}}
 .legal{margin:26px 0 0;color:var(--muted);font-size:13px;line-height:1.5;text-align:center}
 .legal a{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;padding:8px 6px;color:inherit;white-space:nowrap}
 .legal a:hover{color:var(--cream)}
@@ -3443,7 +3446,7 @@ function countBox(R){
       if(u<=0){const w=Math.max(0,1+u*FLY/.18);d.style.transform=u>-.3?'translate('+(x0<x1?-8:8)*w+'px,0) scale('+(1+.15*w)+')':'';return}
       const e=u*u*(3-2*u),b=(1-u)*(x0<x1?-8:8);d.style.transform='translate('+((x1-x0)*e+b)+'px,'+((y1-y0)*e-Math.sin(Math.PI*u)*70)+'px) scale('+(1.15+.5*Math.sin(Math.PI*u))+')'});
     who.forEach((q,i)=>{const s=hit[i]>.6?0:Math.exp(-7*hit[i])*Math.cos(2*Math.PI*2.6*hit[i]),z=q.querySelector('.zc');if(z)z.style.scale=1+.1*s;pts[i].style.transform='scale('+(1+.38*s)+')';const v=String(from[i]+got[i]);if(pts[i].textContent!==v)pts[i].textContent=v});
-    requestAnimationFrame(tick);
+    softFrame(tick);
   };
   pts.forEach((x,i)=>{x.textContent=from[i];x.style.display='inline-block'});duo.setAttribute('aria-hidden','true');
   timer=setTimeout(end,zooCalm.matches||!n?0:END*1000+400); // вкладка скрыта и кадры не идут: итог всё равно откроется
@@ -3830,7 +3833,7 @@ function winAnim(w,pic,done,still){
     if(!L||L.W!==W||L.H!==H||L.k!==k){const r=Math.min(devicePixelRatio||1,2,Math.sqrt((k?3e6:5e6)/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,k);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
     if(t>SLAM&&!docked)told();if(!exit&&!docked&&t>=(calm?w.big?SLAM+3:5:END))leave();if(over||docked&&!b)return;
     if(calm&&w.big&&!docked&&t<SLAM){x.globalAlpha=1;x.fillStyle=DARK;x.fillRect(0,0,W,H);font(L.t1,TXT,600);x.fillStyle=CREAM;text('Итоги',W/2,L.y1)}else draw(calm?SLAM+3:t);
-    if(docked||calm)timer2=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?docked?1000:120:25);else raf=requestAnimationFrame(tick); // в итогах около 30 кадров в секунду
+    timer2=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?docked?1000:120:25); // около 30 кадров в секунду
   }
   for(const f of['400 40px "Dela Gothic One"','600 16px "Golos Text"'])try{document.fonts.load(f,w.b+w.h+'Итоги1234567890').catch(()=>{})}catch(e){}
   if(!docked){
@@ -4198,7 +4201,7 @@ function rulesScene(i){
   hostSay(RULES[i],()=>{rules.t0=rules.v0=performance.now()},next);
 }
 function rulesEnd(){
-  if(!rules.on)return;rules.on=false;clearTimeout(rules.late);cancelAnimationFrame(rules.raf);hostHush();const b=rules.box;rules.box=null;document.body.classList.remove('inrules');
+  if(!rules.on)return;rules.on=false;clearTimeout(rules.late);clearTimeout(rules.raf);hostHush();const b=rules.box;rules.box=null;document.body.classList.remove('inrules');
   b.classList.add('out');setTimeout(()=>b.remove(),380);if(party.on&&party.phase==='rules')pickGo();
 }
 addEventListener('keydown',e=>{if(rules.on&&!e.repeat&&(e.key==='ArrowRight'||e.key==='Escape')){e.preventDefault();rulesEnd()}});
@@ -4313,7 +4316,7 @@ function rulesDraw(now){
   if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},t=(now-rules.t0)/1000,f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
   rulesArt(rules.box.firstChild,rules.i,Math.max(0,t),f<0?0:g(n)+(g(n+1)-g(n))*(f-n),rules.cast);
   if(rules.i===RULES.length-1&&!rules.hit&&t>L.d+RULES_END-.02){rules.hit=true;slap()}
-  rules.raf=requestAnimationFrame(rulesDraw);
+  rules.raf=softFrame(rulesDraw);
 }
 </script>
 <script>
