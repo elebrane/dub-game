@@ -3216,11 +3216,13 @@ const used=new Set();for(const p of actors())if(used.has(p.zoo))p.zoo=null;else 
 const zooBusy=p=>actors().filter(q=>q!==p).map(q=>q.zoo);
 function zooSet(p,a){if(party.phase==='lobby'&&!p.aud&&Number.isInteger(a)&&ZOO[a]&&!zooBusy(p).includes(a))p.zoo=a;partyDraw()}
 // Кадры для облачков на экране выбора: случайные из всей картотеки, поэтому чужой выбор по ним не угадать.
-let reel=[],reelFor=0;
+// Готовятся они ещё в сборе комнаты, чтобы не грузиться посреди правил; там набор роликов может смениться (папка, фильтр), дальше он постоянный.
+let reel=[],reelFor='';
 function pickReel(){
-  if(reelFor!==party.openedAt){
-    const list=reel=[];reelFor=party.openedAt;
-    for(const c of shuffle(partyClips().filter(c=>c.thumb)).slice(0,14)){const i=new Image();i.src=encodeURI(BASE+c.id+'/'+c.thumb);i.decode().then(()=>{list.push(i);if(list.length===3&&party.on&&party.phase==='pick'&&reel===list)partyDraw()}).catch(()=>{})}
+  const lobby=party.phase==='lobby',key=party.openedAt+' '+(lobby?partyClips().map(c=>c.id).join():'');
+  if(lobby?reelFor!==key:!reelFor.startsWith(key)){
+    const list=reel=[];reelFor=key;
+    for(const c of shuffle(partyClips().filter(c=>c.thumb)).slice(0,14)){const i=new Image();i.src=encodeURI(BASE+c.id+'/'+c.thumb);i.decode().then(()=>createImageBitmap(i).catch(()=>i)).then(g=>{list.push(g);if(list.length===3&&party.on&&party.phase==='pick'&&reel===list)partyDraw()}).catch(()=>{})}
   }
   return reel.length>2?reel:null;
 }
@@ -3474,6 +3476,7 @@ function partyDraw(){
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
+    pickReel();
     const j=el('div','pjoin'),l=el('div');
     if(party.net==='ok'){
       const cd=el('div','pcode',party.code);cd.style.setProperty('--em',codeEm(party.code));l.append(cd);
@@ -4126,7 +4129,7 @@ $('musicOn').addEventListener('change',e=>{musicOn=e.target.checked;try{localSto
 // Проигрыватели будит нажатие «Создать комнату» или «Начать игру»: без касания Safari новому элементу играть не даст.
 const FX=['clap.mp3','pop.mp3'];
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
-const sound={voice:null,music:{},say:null,tick:0,files:{},fx:{}};
+const sound={voice:null,music:{},say:null,tick:0,files:{},lines:{},fx:{}};
 function soundEl(src){
   const e=new Audio();e.preload='auto';const p={e,amp:null,v:0};
   if(WEB){const c=ac();p.amp=c.createGain();c.createMediaElementSource(e).connect(p.amp);p.amp.connect(c.destination)} // с диска Web Audio даёт тишину
@@ -4140,8 +4143,9 @@ function soundWake(){
     if(!WEB)sound.fx[f]=soundEl(HUSH);
     else{const p=sound.fx[f]={};fetch(encodeURI(HOST_DIR+f)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
   }
-  // Голос на сайте загружаем заранее, чтобы реплики шли без пауз.
-  if(WEB&&hostOn)for(const k of RULES)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null);
+  // Голос правил готовим заранее, чтобы реплики начинались сразу: на сайте раскодированным в памяти, с диска отдельным проигрывателем на каждую.
+  if(WEB&&hostOn)for(const k of RULES)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).catch(()=>null);
+  if(!WEB&&hostOn)for(const k of RULES)if(!sound.lines[k]){const e=sound.lines[k]=new Audio();e.preload='auto';e.src=encodeURI(HOST_DIR+k+'.mp3')}
   musicRun();
 }
 // Короткие звуки: шлепок хлопушки и лопнувший пузырёк. На сайте они лежат в памяти уже раскодированными, чтобы попасть точно в кадр.
@@ -4157,12 +4161,14 @@ timer.slap=slap;
 // Сказать реплику. on зовётся, когда голос пошёл, end — когда кончился или не загрузился.
 function hostSay(k,on,end){
   hostHush();if(!hostOn||!sound.voice||!HOST_LINES[k]){if(end)end(false);return}
-  const e=sound.voice.e,me=sound.say={k,t0:0};let late=0;
+  const ready=sound.lines[k],e=ready||sound.voice.e,me=sound.say={k,t0:0};let late=0;
   const fin=ok=>{clearTimeout(late);if(sound.say!==me)return;sound.say=null;e.onplaying=e.onended=e.onerror=null;if(end)end(ok)};me.stop=()=>{clearTimeout(late);sound.say=null;e.onplaying=e.onended=e.onerror=null;e.pause()};
   late=setTimeout(()=>{e.pause();fin(false)},4000);
   Promise.resolve(sound.files[k]).then(u=>{
-    if(sound.say!==me)return;e.onplaying=()=>{if(sound.say!==me)return;clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on()};
-    e.onended=()=>fin(true);e.onerror=()=>fin(false);e.src=u||encodeURI(HOST_DIR+k+'.mp3');soundVol(sound.voice,1);const q=e.play();if(q)q.catch(()=>fin(false))});
+    if(sound.say!==me)return;
+    if(u){const c=ac(),n=c.createBufferSource(),stop=me.stop;n.buffer=u;n.connect(c.destination);n.onended=()=>fin(true);me.stop=()=>{n.onended=null;n.stop();stop()};n.start();clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on();return}
+    e.onplaying=()=>{if(sound.say!==me)return;clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on()};
+    e.onended=()=>fin(true);e.onerror=()=>fin(false);if(ready){e.currentTime=0;e.volume=1}else{e.src=encodeURI(HOST_DIR+k+'.mp3');soundVol(sound.voice,1)}const q=e.play();if(q)q.catch(()=>fin(false))});
 }
 function hostHush(){if(sound.say)sound.say.stop()}
 // Короткие объявления этапов: варианты идут по кругу, чтобы не приедались.
@@ -4185,19 +4191,22 @@ function musicTick(){
 }
 
 /* Правила. Поле сцены 1000×700 с центром в нуле, всегда целиком на экране, занавес и свет заходят за его края. */
-const RULES_END=.12,RULES_HOLD=1; // хлопушка хлопает через RULES_END с после последнего слова, сцена стоит ещё до RULES_HOLD
+const RULES_WAIT=.7,RULES_END=.12,RULES_HOLD=1; // хлопушка хлопает через RULES_END с после последнего слова, сцена стоит ещё до RULES_HOLD
 const rules={on:false,i:0,t0:0,raf:0,late:0,hit:false,box:null,cast:[]}; // i=-1: вступление с логотипом, ведущий ещё молчит
 const rulesSkipper=()=>actors().find(p=>p.phone&&p.conn); // правила может пропустить и первый вошедший с телефона, как в Jackbox
 function rulesStart(){
   const box=rules.box=el('div','rules'),c=el('canvas'),b=picBtn(el('button','btn'),'next','Пропустить правила');b.type='button';b.append(el('span',null,'Пропустить'));b.addEventListener('click',rulesEnd);
   c.setAttribute('role','img');c.setAttribute('aria-label','Ведущий объясняет правила');box.append(c,b);document.body.append(box);document.body.classList.add('inrules');
-  const l=shuffle(actors().map(p=>p.zoo).filter(a=>a!=null));for(let a=0;l.length<5;a++)if(!l.includes(a))l.push(a);rules.cast=l;
+  rules.cast=shuffle(actors());
   rules.on=true;rules.hit=false;pickReel();go('rules');rulesScene(zooCalm.matches?0:-1);rules.raf=requestAnimationFrame(rulesDraw);b.focus({preventScroll:true});
 }
 function rulesScene(i){
   if(!rules.on)return;if(i>=RULES.length){rulesEnd();return}
-  rules.i=i;rules.t0=performance.now();rules.v0=0;if(i<0){rules.late=setTimeout(()=>rulesScene(0),rulesArt.intro()*1000);return}
+  // в правилах играют сами игроки комнаты; кто вошёл или вышел по ходу, учитывается со следующей сцены
+  const now=actors(),left=rules.cast.filter(p=>now.includes(p));if(now.length>=MINP)rules.cast=[...left,...now.filter(p=>!left.includes(p))];
+  rules.i=i;rules.t0=performance.now();rules.v0=0;clearTimeout(rules.late);if(i<0){rules.late=setTimeout(()=>rulesScene(0),rulesArt.intro()*1000);return}
   const d=HOST_LINES[RULES[i]].d,next=()=>{clearTimeout(rules.late);const left=d*1000-(performance.now()-rules.t0);rules.late=setTimeout(()=>rulesScene(i+1),Math.max(0,left)+(i===RULES.length-1?RULES_HOLD*1000:320))};
+  // Сцена стоит на первом кадре, пока не пошёл голос: иначе она начиналась и отскакивала назад. Дольше RULES_WAIT не ждём.
   hostSay(RULES[i],()=>{rules.t0=rules.v0=performance.now()},next);
 }
 function rulesEnd(){
@@ -4213,8 +4222,10 @@ const rulesArt=(()=>{
   const text=(x,s,X,Y,k,c=CR,f=TXT,w=700,max)=>{x.font=(f===BIG?400:w)+' '+k+'px '+f;x.fillStyle=c;x.textAlign='center';x.textBaseline='alphabetic';x.fillText(s,X,Y,max)};
   const rr=(x,X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r)};
   const at=(x,X,Y,s,f,rot=0)=>{if(s<=0)return;x.save();x.translate(X,Y);x.rotate(rot);x.scale(s,s);f();x.restore()};
-  // голова игрока в круге; m как в zooHead: 0 говорит, 1 думает, 2 рад
-  const ava=(x,a,X,Y,r,t,m=0,s=1,ring=CR)=>at(x,X,Y,s,()=>{x.beginPath();x.arc(0,0,r+r*.08,0,7);x.fillStyle=ring;x.fill();x.scale(r/100,r/100);zooHead(x,a,t,m)});
+  // имя игрока: длинное сначала мельчает, потом обрывается многоточием
+  const name=(x,s,X,Y,k,max,c=CR)=>{const w=z=>{x.font='700 '+k+'px '+TXT;return x.measureText(z).width};let z=max/w(s);if(z<.7){const l=[...s];while(l.length>1&&w(l.join('').trimEnd()+'…')*.7>max)l.pop();s=l.join('').trimEnd()+'…';z=max/w(s)}text(x,s,X,Y,k*Math.min(1,z),c)};
+  // голова игрока p в круге, под ней имя размером k не шире max; m как в zooHead: 0 говорит, 1 думает, 2 рад
+  const ava=(x,p,X,Y,r,t,m=0,s=1,ring=CR,k=0,max=0)=>at(x,X,Y,s,()=>{x.save();x.beginPath();x.arc(0,0,r+r*.08,0,7);x.fillStyle=ring;x.fill();x.scale(r/100,r/100);zooHead(x,p.zoo|0,t,m);x.restore();if(k)name(x,p.name,0,r*1.08+k*1.12,k,max)});
   const FALL=['#3f6fb0','#c25b8a','#2f7f86','#f29a4a','#5b4a9c','#6fae5c'];
   // карточка ролика: кадр из картотеки, а если его нет, цветная заглушка
   const card=(x,n,X,Y,w,s=1,rot=0,mark=0)=>at(x,X,Y,s,()=>{
@@ -4247,11 +4258,12 @@ const rulesArt=(()=>{
   const scenes=[
     (x,t,d,q,C)=>{ // приветствие: «!» говорит прямо из логотипа, потом внизу собираются игроки
       inLogo(x,liftOf(t),()=>{x.fillStyle=CR;letters.forEach(l=>x.fill(l.d))});
-      C.forEach((a,i)=>{const n=C.length,sp=Math.min(210,900/n),u=t-q[0]-i*.13,r=Math.min(84,sp*.42);ava(x,a,(i-(n-1)/2)*sp,mix(520,150,from(u)),r,t,0)});
+      const n=C.length,two=n>5,top=two?Math.ceil(n/2):n; // больше пяти игроков встают в два ряда
+      C.forEach((p,i)=>{const low=i>=top,m=low?n-top:top,sp=Math.min(210,900/m),Y=two?low?255:78:150;ava(x,p,(i-(low?top:0)-(m-1)/2)*sp,Y+(1-from(t-q[0]-i*.13))*(two?460:370),two?56:Math.min(84,sp*.42),t,0,1,CR,two?24:28,sp-14)});
     },
     (x,t,d,q,C)=>{ // каждый выбирает видео: карточки перебираются и улетают к игрокам
       word(x,'Выбираем видео',t);const n=Math.min(5,C.length),sp=n>4?152:180,X=i=>105+(i-(n-1)/2)*sp,T=i=>q[0]+i*Math.min(.42,(d-q[0]-.7)/n);
-      for(let i=0;i<n;i++)ava(x,C[i],X(i),200+(1-from(t-.15-i*.06))*300,58,t,t>T(i)+.35?2:1);
+      for(let i=0;i<n;i++)ava(x,C[i],X(i),200+(1-from(t-.15-i*.06))*300,58,t,t>T(i)+.35?2:1,1,CR,25,sp-12);
       const f=Math.floor(t*6),done=t>T(n-1)+.1;if(!done){for(let k=2;k>=0;k--)card(x,f+k,105+k*20,-95-k*13,270,pop(t-.2),(k-.6)*.05)}
       for(let i=0;i<n;i++){const u=(t-T(i))/.38;if(u<=0)continue;const k=io(u),l=(t-T(i)-.38);card(x,i*3+1,mix(105,X(i),k),mix(-95,50,k)-Math.sin(Math.PI*cl(u))*60,mix(270,sp-26,k),1+.12*spring(l,3,7),(1-k)*.2,1)}
     },
@@ -4259,10 +4271,10 @@ const rulesArt=(()=>{
       const s=io((t-q[2]+.12)/.3),B=C[1],roll=q[1]-.85;word(x,t<q[2]?'Один ролик, два голоса':'Свой и чужой',t<q[2]?t:t-q[2]);
       if(s<1){x.save();x.translate(-1100*s,0);
         card(x,1,80,-55,330,pop(t-.15),0,1);
-        const a=from(t-q[0]);ava(x,C[0],mix(-700,-95,a),165,86,t,0);if(t>q[0]+.25)tag(x,'выбрал',-95,285,30,pop(t-q[0]-.25));
-        const v=t-roll;if(v>0){const f=cl(v/.85),on=f>=1,k=on?B:Math.floor(v*(17-9*f))%10;ava(x,k,mix(760,255,from(v)),165,86,t,on?2:1,on?1+.18*spring(t-q[1],2.6,5):1);if(on)tag(x,'случайный',255,285,30,pop(t-q[1]),CR,DK,.04)}
+        const a=from(t-q[0]);ava(x,C[0],mix(-700,-95,a),158,84,t,0,1,CR,28,230);if(t>q[0]+.25)tag(x,'выбирает',-95,318,28,pop(t-q[0]-.25));
+        const v=t-roll;if(v>0){const f=cl(v/.85),on=f>=1,k=on?B:C[1+Math.floor(v*(17-9*f))%(C.length-1)];ava(x,k,mix(760,255,from(v)),158,84,t,on?2:1,on?1+.18*spring(t-q[1],2.6,5):1,CR,28,230);if(on)tag(x,'наугад',255,318,28,pop(t-q[1]),CR,DK,.04)}
         if(t>q[1]+.12)at(x,80,178,pop(t-q[1]-.12)*1,()=>text(x,'VS',0,24,58,RED,BIG),-.1);x.restore()}
-      if(s>0){x.save();x.translate(1100*(1-s),0);const u=t-q[2];ava(x,C[0],80,130,104,t,u>q[3]-q[2]?2:0);
+      if(s>0){x.save();x.translate(1100*(1-s),0);const u=t-q[2];ava(x,C[0],80,130,104,t,u>q[3]-q[2]?2:0,1,CR,34,420);
         card(x,1,-105,-75,250,pop(u-.2),-.06,1);tag(x,'свой',-105,25,34,pop(u-.3));card(x,4,265,-75,250,pop(t-q[3]+.1),.06);tag(x,'чужой',265,25,34,pop(t-q[3]),CR,DK,.04);x.restore()}
     },
     (x,t,d,q,C)=>{ // запись: слушаем оригинал, отсчёт, красная кнопка и волна голоса
@@ -4274,25 +4286,25 @@ const rulesArt=(()=>{
       for(let i=0;i<34;i++){const h=(.25+.75*Math.abs(Math.sin(i*1.7)*Math.cos(i*.61)))*44,X=-125+i*12.4,on=t<L?(t-q[0])/Math.max(.5,L-q[0])*34>i:false;x.strokeStyle=on?CR:'rgba(244,234,219,.22)';x.beginPath();x.moveTo(X,140-h*p);x.lineTo(X,140+h*p);x.stroke();
         if(rec&&w*34>i){const h2=h*(.72+.5*Math.abs(Math.sin(i*2.3)));x.strokeStyle=RED;x.beginPath();x.moveTo(X,140-h2*.8);x.lineTo(X,140+h2*.8);x.stroke()}}
       const b=rec?1+.09*Math.abs(Math.sin(t*9)):1;x.strokeStyle=CR;x.lineWidth=7;at(x,80,257,p,()=>{x.beginPath();x.arc(0,0,48,0,7);x.strokeStyle=rec?RED:CR;x.stroke();x.fillStyle=RED;x.beginPath();x.arc(0,0,37*b,0,7);x.fill()});
-      ava(x,C[0],-125,257,54,t,rec||t<L?0:1,p);ava(x,C[1],285,257,54,t+1,rec||t<L?0:1,p);
+      ava(x,C[0],-125,257,54,t,rec||t<L?0:1,p,CR,24,250);ava(x,C[1],285,257,54,t+1,rec||t<L?0:1,p,CR,24,250);
     },
     (x,t,d,q,C)=>{ // показ: луч проектора, на экране ролик, дубли звучат по очереди
       word(x,'Смотрим',t);const f=t<q[1]?0:1,g=reel.length?reel[1%reel.length]:null,p=pop(t-.1);
       x.save();x.globalAlpha=(.1+.02*Math.sin(t*23))*cl(t*3);x.fillStyle=CR;x.beginPath();x.moveTo(80,420);x.lineTo(-190,-215);x.lineTo(350,-215);x.fill();x.restore();
       at(x,80,-60,p,()=>{rr(x,-268,-158,536,316,14);x.fillStyle=CR;x.fill();x.save();rr(x,-260,-150,520,300,8);x.clip();if(g){const z=Math.max(520/g.width,300/g.height)*(1.05+.04*Math.sin(t*.9));x.drawImage(g,-g.width*z/2+Math.sin(t)*8,-g.height*z/2,g.width*z,g.height*z)}else{x.fillStyle=FALL[1];x.fillRect(-260,-150,520,300)}x.restore()});
-      for(const i of[0,1]){const on=f===i&&t>q[0],X=i?265:-105,k=on?1+.05*Math.sin(t*8):.84;x.globalAlpha=on?1:.55;ava(x,C[i],X,212,78,t,on?0:1,p*k,on?RED:CR);x.globalAlpha=1;
+      for(const i of[0,1]){const on=f===i&&t>q[0],X=i?265:-105,k=on?1+.05*Math.sin(t*8):.84;x.globalAlpha=on?1:.55;ava(x,C[i],X,212,78,t,on?0:1,p*k,on?RED:CR,28,300);x.globalAlpha=1;
         if(on)for(let n=0;n<3;n++){const u=(t*1.6+n/3)%1;x.strokeStyle=RED;x.globalAlpha=(1-u)*.9;x.lineWidth=6;x.beginPath();x.arc(X,212,92+u*46,-1.05,-.35);x.stroke();x.beginPath();x.arc(X,212,92+u*46,Math.PI+.35,Math.PI+1.05);x.stroke();x.globalAlpha=1}}
     },
     (x,t,d,q,C)=>{ // голосование: голосуют остальные, точки летят к тем, чей дубль понравился
-      word(x,'Голосуем',t);const V=[],n=6,to=[0,1,0,0,1,0],T=k=>q[0]+k*Math.min(.3,(d-q[0]-1)/n),X=[-110,270],got=[0,0],hit=[9,9],o=C.slice(2,5);
+      word(x,'Голосуем',t);const V=[],o=C.slice(Math.max(2,C.length-5)),n=o.length,to=o.map((p,k)=>n>2&&k%3===1?1:0),T=k=>q[0]+k*Math.min(.3,(d-q[0]-1)/n),X=[-110,270],got=[0,0],hit=[9,9],sp=n>4?126:150,vx=k=>80+(k-(n-1)/2)*sp; // голосуют остальные, у каждого один голос
       for(let k=0;k<n;k++){const u=(t-T(k))/.5;if(u>=1){got[to[k]]++;hit[to[k]]=Math.min(hit[to[k]],(u-1)*.5)}V.push(u)}
-      for(const i of[0,1]){ava(x,C[i],X[i],-85,96,t,got[i]>0&&t>T(n-1)+.5&&!i?2:0,pop(t-.15-i*.08)*(1+.1*spring(hit[i],2.6,7)),t>T(n-1)+.5&&!i?RED:CR);at(x,X[i],82,pop(t-.3)*(1+.35*spring(hit[i],2.6,7)),()=>text(x,String(got[i]),0,22,74,CR,BIG))}
-      o.forEach((a,i)=>ava(x,a,80+(i-(o.length-1)/2)*150,235,56,t+i,2,pop(t-.35-i*.07)));
-      V.forEach((u,k)=>{if(u<=0||u>=1)return;const e=io(u),a=80+(k%o.length-(o.length-1)/2)*150;x.fillStyle=RED;x.beginPath();x.arc(mix(a,X[to[k]],e),mix(170,-85,e)-Math.sin(Math.PI*e)*50,15,0,7);x.fill()});
+      for(const i of[0,1]){ava(x,C[i],X[i],-112,90,t,got[i]>0&&t>T(n-1)+.5&&!i?2:0,pop(t-.15-i*.08)*(1+.1*spring(hit[i],2.6,7)),t>T(n-1)+.5&&!i?RED:CR,28,320);at(x,X[i],92,pop(t-.3)*(1+.35*spring(hit[i],2.6,7)),()=>text(x,String(got[i]),0,22,74,CR,BIG))}
+      o.forEach((p,i)=>ava(x,p,vx(i),235,54,t+i,2,pop(t-.35-i*.07),CR,24,sp-12));
+      V.forEach((u,k)=>{if(u<=0||u>=1)return;const e=io(u),a=vx(k);x.fillStyle=RED;x.beginPath();x.arc(mix(a,X[to[k]],e),mix(170,-112,e)-Math.sin(Math.PI*e)*50,15,0,7);x.fill()});
     },
     (x,t,d,q,C)=>{ // победитель на пьедестале, а в конце хлопушка: начинаем
       const z=io((t-q[1]+.1)/.3);word(x,t<q[1]?'Побеждаем':'Поехали!',t<q[1]?t:t-q[1]);
-      if(z<1){x.save();x.translate(0,760*z);[[80,-10,1,0],[-120,75,2,1],[280,125,3,2]].forEach(([X,Y,n,i],k)=>{const u=from(t-.1-k*.08),y=mix(420,Y+40,u),v=t-(n===1?q[0]:.45+k*.12);rr(x,X-94,y,188,2000,18);x.fillStyle=n===1?RED:P2;x.fill();text(x,String(n),X,y+84,70,CR,BIG);
+      if(z<1){x.save();x.translate(0,760*z);[[80,-10,1,0],[-120,75,2,1],[280,125,3,2]].forEach(([X,Y,n,i],k)=>{const u=from(t-.1-k*.08),y=mix(420,Y+40,u),v=t-(n===1?q[0]:.45+k*.12);rr(x,X-94,y,188,2000,18);x.fillStyle=n===1?RED:P2;x.fill();name(x,C[i].name,X,y+34,26,172);text(x,String(n),X,y+108,70,CR,BIG);
           if(v>0){const w=cl(v/.22);ava(x,C[i],X,mix(-560,Y+40-76,w*w)-Math.max(0,spring(v-.22,2.2,5))*26,70,t,n===1?2:0,1,n===1?'#f2c94c':CR)}});
         const u=t-q[0]-.22;if(u>0&&!zooCalm.matches)for(let i=0;i<44;i++){const a=-Math.PI/2+((i*61%100)/100-.5)*2.5,s=360+(i*37%100)*5,k=(1-Math.exp(-1.6*u))/1.6,X=80+Math.cos(a)*s*k,Y=-90+Math.sin(a)*s*1.2*k+330*u*u;x.save();x.translate(X,Y);x.rotate(i+u*(i%2?6:-5));x.fillStyle=[RED,CR,'#f2c94c'][i%3];x.fillRect(-5,-11,10,22);x.restore()}x.restore()}
       if(z>0){const h=t-d-RULES_END;at(x,80,60+700*(1-z)+14*Math.max(0,spring(h,5,9)),1.75*(1-.07*spring(h,5,9)),()=>pickArt.clap(x,cl((d-t)/(d-q[1])),-h*1000))}
@@ -4313,7 +4325,7 @@ const rulesArt=(()=>{
   art.intro=()=>{logo();return move.SLAM+1};
   return art})();
 function rulesDraw(now){
-  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},t=(now-rules.t0)/1000,f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
+  if(!rules.on)return;const L=HOST_LINES[RULES[rules.i]]||{},w=(now-rules.t0)/1000,t=rules.i<0||rules.v0||!hostOn?w:Math.max(0,w-RULES_WAIT),f=rules.v0?t*15:-1,n=Math.floor(f),e=L.e||'',g=k=>+(e[k]||0)/9;
   rulesArt(rules.box.firstChild,rules.i,Math.max(0,t),f<0?0:g(n)+(g(n+1)-g(n))*(f-n),rules.cast);
   if(rules.i===RULES.length-1&&!rules.hit&&t>L.d+RULES_END-.02){rules.hit=true;slap()}
   rules.raf=softFrame(rulesDraw);
