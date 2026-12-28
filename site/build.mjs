@@ -10,7 +10,7 @@ fs.cpSync(path.join(here,'shots'),path.join(out,'shots'),{recursive:true});
 const swap=(s,a,b,n)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(`«${a}»: найдено ${k}, ожидалось ${n}`);return s.replaceAll(a,()=>b)};
 let g=fs.readFileSync(path.join(repo,'index.html'),'utf8'),r=fs.readFileSync(path.join(repo,'room.html'),'utf8');
 g=swap(g,"ROOM_URL='https://partyv.ru/dublyash/room/'","ROOM_URL=new URL('room/',location.href).href",1);
-g=swap(g,"ROOM_LINK='https://partyv.ru/dublyash/'","ROOM_LINK=new URL('./',location.href).href",1);
+g=swap(g,"ROOM_LINK='https://partyv.ru/'","ROOM_LINK=new URL('/',location.href).href",1);
 g=swap(g,"BASE='контент/'","BASE='content/'",1);
 g=swap(g,'src="контент/library.js"','src="content/library.js"',1);
 g=swap(g,"WEB?BASE+'_видео/","WEB?BASE+'_video/",1);
@@ -18,7 +18,7 @@ g=swap(g,"BASE+'_сеть/","BASE+'_net/",3);
 g=swap(g,"BASE+'_лицо/","BASE+'_face/",1);
 g=swap(g,"BASE+'_ведущий/'","BASE+'_host/'",1);
 g=swap(g,"'_отрывки/'","'_cue/'",1);
-// Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/dublyash/KTKB та же страница открывается уровнем выше (game.htaccess): пути к соседним файлам полные.
+// Страница игрока лежит в room/index.html, а по короткой ссылке partyv.ru/KTKB та же страница открывается из корня сайта (root.htaccess): пути к соседним файлам полные.
 r=swap(r,'src="контент/_сеть/','src="/dublyash/content/_net/',2);
 r=swap(r,'href="icon-','href="/dublyash/icon-',2);
 r=swap(r,"frame.src='index.html#studio'","frame.src='/dublyash/#studio'",1);
