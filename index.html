@@ -1762,42 +1762,71 @@ const seekTo=(t,max)=>new Promise(res=>{
 // Когда currentTime стоит (vt.deaf, см. vNow), перемотка на то же самое время не делает ничего, хотя картинка ушла дальше:
 // под запись шёл бы кусок после реплики, а у последней реплики ролика уже ничего. Тогда сначала перематываем чуть в сторону.
 const stuckAt=t=>vt.deaf&&Math.abs(v.currentTime-t)<.05;
-async function seek(t){if(stuckAt(t))await seekTo(t+.2,400);await seekTo(t,1500)}
-function jump(t){vt.end=false;try{if(stuckAt(t))v.currentTime=t+.2;v.currentTime=t}catch(e){}}
+const vtSet=t=>{vt.raw=v.currentTime;vt.t=t;vt.at=vt.seen=performance.now()};
+async function seek(t){if(stuckAt(t))await seekTo(t+.2,400);await seekTo(t,1500);vtSet(t)}
+function jump(t){vt.end=false;try{if(stuckAt(t))v.currentTime=t+.2;v.currentTime=t;vtSet(t)}catch(e){}}
 // Время ролика. На iPhone с включённым микрофоном ролик иногда идёт, а currentTime стоит на начале, и события timeupdate и ended не приходят
 // (запись экрана с iPhone от 27 декабря): отрывок не останавливался, ролик доигрывал до конца, до записи не доходило.
 // Поэтому, если ролик играет, а время полсекунды не меняется, считаем его сами от последней известной точки. deaf: в прошлый раз пришлось считать, ждать уже не нужно.
-const vt={raw:-1,at:0,deaf:false,live:0,end:false};
-v.addEventListener('play',()=>{vt.at=performance.now()});
+// Считаем только с того мига, когда картинка тронулась: iPhone говорит «играет» сразу, а ролик начинает на секунду-две позже (в комнате это было видно),
+// и счёт от нажатия обрывал отрывок ещё до реплики. t: последнее известное место, оно не теряется и на паузе.
+const vt={raw:-1,t:0,at:0,seen:0,deaf:false,live:0,end:false,wait:false,go:0,ok:0,pic:null,moves:0,look:0};
+v.addEventListener('play',()=>{const n=performance.now();vt.wait=true;vt.go=vt.at=vt.seen=n;vt.ok=vt.moves=0;vt.pic=null});
+v.addEventListener('playing',()=>{vt.ok=vt.ok||performance.now()});
+// Тронулась ли картинка: сравниваем маленькие снимки кадра. Две смены подряд это уже движение, одна бывает от перемотки.
+const vtEye=document.createElement('canvas');vtEye.width=32;vtEye.height=18;let vtEyeX=null;
+function vtMoved(now){
+  if(now-vt.look<40)return 0;vt.look=now;
+  try{
+    const x=vtEyeX||(vtEyeX=vtEye.getContext('2d',{willReadFrequently:true}));x.drawImage(v,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let q=0;
+    if(vt.pic)for(let i=0;i<d.length;i+=4)q+=Math.abs(d[i]-vt.pic[i])+Math.abs(d[i+1]-vt.pic[i+1])+Math.abs(d[i+2]-vt.pic[i+2]);
+    vt.pic=d;if(q>250&&++vt.moves>1)return now-60;
+  }catch(e){}
+  // Кадр может и стоять: тёмная или неподвижная сцена. Тогда верим событию playing, а если нет и его, ждём не дольше трёх секунд.
+  return vt.ok&&now-vt.ok>1500?vt.ok:now-vt.go>3000?now:0;
+}
 function vNow(){
   const raw=v.currentTime,now=performance.now();
-  if(raw!==vt.raw||v.paused){if(raw!==vt.raw&&!v.paused){vt.live=now-vt.at<300?vt.live+1:0;if(vt.live>3)vt.deaf=false}vt.raw=raw;vt.at=now;return raw}
-  const d=now-vt.at;if(!vt.deaf&&(v.readyState<3||d<500))return raw;
-  if(d>=500)vt.deaf=true;return Math.min(raw+d/1000,v.duration||1e9);
+  if(raw!==vt.raw){if(!v.paused){vt.live=now-vt.seen<300?vt.live+1:0;if(vt.live>3)vt.deaf=false;vt.wait=false}vt.raw=vt.t=raw;vt.at=vt.seen=now;return raw}
+  if(v.paused){vt.at=now;return vt.t}
+  if(vt.wait){const at=now-vt.seen>250?vtMoved(now):0;if(!at)return vt.t;vt.wait=false;vt.at=at}
+  const d=now-vt.at;if(!vt.deaf&&(v.readyState<3||d<500))return vt.t;
+  vt.deaf=true;vt.at=now;return vt.t=Math.min(vt.t+d/1000,v.duration||1e9);
 }
 // Проигрывает только отрывок от a до b. Возвращает false, если до конца отрывка не дошло.
-// iPhone, включая микрофон или камеру, может сам поставить ролик на паузу и сам же потом запустить. Поэтому паузу, о которой не просили, пережидаем
-// (hold(t): можно ли в этом месте), а ролик, который пошёл вне отрывка, останавливаем: иначе он играл бы целиком.
+// iPhone, включая микрофон, камеру или запись, может сам поставить ролик на паузу и сам же потом запустить. Паузу, о которой не просили, пережидаем и будим ролик.
+// hold(t): можно ли в этом месте ждать. Нельзя, когда игрок уже говорит: тогда время идёт дальше по часам, и запись доходит до конца, даже если картинка отстала.
+// Ролик, который пошёл вне отрывка, останавливаем: иначе он играл бы целиком.
 let ranging=false;
 v.addEventListener('playing',()=>{if(curPanel==='dub'&&!ranging&&!exporting)v.pause()});
 async function playRange(a,b,muted,onStart,onTick,hold=()=>true){
   v.pause();await seek(a);v.muted=muted;ranging=true;
   // Вкладку свернули или экран погас: кадры не идут, а ролик со звуком играл бы дальше. Поэтому конец отрывка проверяем ещё и по таймеру.
-  let past=false;const edge=setInterval(()=>{if(!v.paused&&vNow()>=b){past=true;v.pause()}},100);
+  let past=false,own=null;const edge=setInterval(()=>{if(!v.paused&&!own&&vNow()>=b){past=true;v.pause()}},100);
   try{
     // Движок Safari иногда не отвечает на play(), хотя ролик уже идёт: тогда считаем начало по движению времени.
-    let off=false;const moving=(async()=>{while(!off&&!stopFlag&&(v.paused||vNow()<=a+.02))await wait(15)})();
-    try{await Promise.race([v.play(),moving])}catch(e){if(e&&e.name==='NotAllowedError')return false}finally{off=true}
-    if(Math.abs(vNow()-a)>1)await seek(a); // перемотка до первого пуска не сработала
+    let off=false;const t0=performance.now(),late=()=>performance.now()-t0>6000,moving=(async()=>{while(!off&&!stopFlag&&!late()&&(v.paused||vNow()<=a+.005))await wait(15)})();
+    try{await Promise.race([v.play(),moving])}catch(e){if(e&&e.name==='NotAllowedError'){off=true;return false}}
+    if(Math.abs(v.currentTime-a)>1)await seek(a); // перемотка до первого пуска не сработала
+    // Игра уже «идёт», а картинка ещё стоит: ждём её, чтобы отсчёт и запись начались вместе с роликом.
+    while(!stopFlag&&!late()&&!v.paused&&vNow()<=a+.005)await wait(15);off=true;
     if(onStart)onStart();let lost=0,kick=0;
     return await new Promise((res,rej)=>{(function f(){try{
-      const t=past?b:vNow(),now=performance.now();if(vt.deaf&&v.duration)b=Math.min(b,v.duration-.03); // о конце ролика iPhone тогда не сообщит$('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
-      const done=t>=b||v.ended||stopFlag;
-      if(v.paused&&!done&&hold(t)&&now-(lost=lost||now)<4000){bgTick(t,false);if(now-kick>300){kick=now;v.play().catch(()=>{})}requestAnimationFrame(f);return}
-      if(!v.paused)lost=0;
+      const now=performance.now(),t=past?b:own?own.t+(now-own.at)/1000:vNow();
+      if(vt.deaf&&v.duration)b=Math.min(b,v.duration-.03); // о конце ролика iPhone тогда не сообщит
+      $('prog').style.width=Math.max(0,Math.min(100,(t-a)/(b-a)*100))+'%';
+      const done=t>=b||(v.ended&&!own)||stopFlag;
+      if(v.paused&&!done){
+        if(now-kick>300){kick=now;v.play().catch(()=>{})}
+        if(!own){
+          if(!hold(t))own={t,at:now};
+          else if(now-(lost=lost||now)<4000){bgTick(t,false);requestAnimationFrame(f);return}
+          else{bgTick(t,false);res(false);return}
+        }
+      }else if(!v.paused)lost=0;
       if(onTick)onTick(t);
-      const end=done||v.paused,on=!end&&bgOn?bgOn(t):false;bgTick(t,on===true,on==='warm');
-      if(end){v.pause();res(done);return}
+      const on=!done&&bgOn?bgOn(t):false;bgTick(t,on===true,on==='warm');
+      if(done){v.pause();res(true);return}
       requestAnimationFrame(f)}catch(e){rej(e)}})()});
   }finally{clearInterval(edge);ranging=false}
 }
