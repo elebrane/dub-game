@@ -115,7 +115,8 @@ p{margin:0}
   #games li:first-child h2{font-size:clamp(56px,6.4vw,84px);overflow-wrap:normal}
   #games li:first-child p{font-size:24px}
   #games li:first-child .who{margin-top:22px;font-size:26px}
-  #games li:first-child .shot{width:auto;height:min(516px,67vh);min-height:430px;margin:0 -20px 0 0}
+  /* Не шире половины окна, иначе кадр закроет название. */
+  #games li:first-child .shot{width:min(max(81vh,520px),625px,49vw);margin:0 -20px 0 0}
   #games a:hover .shot{transform:rotate(1.5deg) scale(1.02)}
 }
 @media (prefers-reduced-motion:reduce){.shot,#join button svg{transition:none}.code:focus-within .now{animation:none}}
