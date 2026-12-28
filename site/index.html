@@ -54,8 +54,10 @@ p{margin:0}
 .nm{margin-top:20px}
 #name{display:block;width:100%;height:50px;margin:0;padding:0;border:0;border-bottom:3px solid #0e0c0b;border-radius:0;outline:0;background:none;color:inherit;font:600 25px/1.2 "Golos Text",system-ui,Arial,sans-serif;-webkit-appearance:none;appearance:none}
 #name:focus{border-color:#e5351f}
-#join button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:68px;margin:0;padding:0;border:0;border-radius:18px;background:#0e0c0b;color:#f4eadb;font-size:24px;cursor:pointer;touch-action:manipulation}
-#join.ok button{background:#f4eadb;color:#0e0c0b}
+#join button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:68px;margin:0;padding:0;border:0;border-radius:18px;background:#c5beb2;color:#7b746a;font-size:24px;cursor:default;touch-action:manipulation}
+/* Серая, пока не хватает кода или имени (.go: есть и то и другое). Нажатие на серую показывает, чего не хватает. */
+#join.ok button{background:rgba(244,234,219,.3);color:rgba(255,255,255,.6)}
+#join.go button{background:#f4eadb;color:#0e0c0b;cursor:pointer}
 #join button svg{display:none;width:28px;height:28px}
 #join button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
@@ -81,8 +83,10 @@ p{margin:0}
   .l{padding:30px 38px 36px;border-radius:26px 0 0 26px;background:radial-gradient(circle var(--n) at 100% 0,transparent 97%,var(--paper)) 0 0/100% 51% no-repeat,radial-gradient(circle var(--n) at 100% 100%,transparent 97%,var(--paper)) 0 100%/100% 51% no-repeat}
   .r{padding:0;border-radius:0 26px 26px 0;background:radial-gradient(circle var(--n) at 0 0,transparent 97%,var(--stub)) 0 0/100% 51% no-repeat,radial-gradient(circle var(--n) at 0 100%,transparent 97%,var(--stub)) 0 100%/100% 51% no-repeat}
   .r::before{left:-2px;right:auto;top:24px;bottom:24px;border:0;border-left:4px dotted #0e0c0b}
-  #join button,#join.ok button{height:100%;border-radius:0 26px 26px 0;background:none;color:#0e0c0b;font-size:28px}
-  #join.ok button{color:#fff}
+  #join button,#join.ok button{height:100%;border-radius:0 26px 26px 0;background:none;font-size:28px}
+  #join button{color:#958b7b}
+  #join.ok button{color:rgba(255,255,255,.5)}
+  #join.go button{color:#fff}
   #join button svg{display:block}
   .cap{height:34px;font-size:16px;line-height:34px}#game{font-size:28px;line-height:34px}
   #cells{gap:14px}#cells i{height:116px;font-size:100px}
@@ -105,7 +109,7 @@ p{margin:0}
   .nm{width:180px;margin:0}#name{height:46px;border-width:4px;font-size:20px}
   .r{width:156px}.r::before{top:16px;bottom:16px;border-width:3px}
   #join button,#join.ok button{gap:10px;border-radius:0 18px 18px 0;font-size:20px}#join button svg{width:26px;height:26px}
-  #join button:hover svg{transform:translateX(4px)}#join button svg{transition:transform .2s}
+  #join.go button:hover svg{transform:translateX(4px)}#join button svg{transition:transform .2s}
   /* Первая игра во всю ширину, остальные по три в ряд. */
   #games{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 26px;margin:0}
   #games li:first-child{grid-column:1/-1}
@@ -134,7 +138,7 @@ p{margin:0}
     <div class="nm"><div class="cap"><label for="name">Ваше имя</label><span class="err" id="nameErr" role="alert"></span></div>
     <input id="name" type="text" maxlength="20" aria-describedby="nameErr" autocomplete="nickname" enterkeyhint="go"></div>
   </div>
-  <div class="r"><button type="submit" class="d">Войти<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
+  <div class="r"><button type="submit" class="d" aria-disabled="true">Войти<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
 </form>
 </header>
 <ul id="games"></ul>
@@ -155,6 +159,7 @@ const err=(i,t)=>{$(i).textContent=t;$(i).parentNode.classList.toggle('bad',!!t)
 function show(){
   const c=codeIn.value,g=gameOf(c);cells.forEach((e,i)=>{e.textContent=c[i]||'';e.className=i===c.length?'now':''});
   $('game').textContent=g?g.title:'';$('join').classList.toggle('ok',!!g);if(g)$('join').style.setProperty('--gc',g.color);
+  const go=!!g&&!!nameIn.value.trim();$('join').classList.toggle('go',go);document.querySelector('#join button').setAttribute('aria-disabled',!go);
 }
 $('join').addEventListener('submit',e=>{
   e.preventDefault();const c=readCode(),bad=codeBad(c),n=nameIn.value.trim(),was=document.activeElement;
@@ -165,11 +170,11 @@ $('join').addEventListener('submit',e=>{
 });
 // После четвёртой буквы курсор сам переходит к имени.
 codeIn.addEventListener('input',e=>{err('codeErr','');if(e.isComposing)return;const c=readCode();if(codeIn.value!==c)codeIn.value=c;show();if(c.length===4){const bad=codeBad(c);if(bad)err('codeErr',bad);else nameIn.focus()}});
-nameIn.addEventListener('input',()=>err('nameErr',''));
+nameIn.addEventListener('input',()=>{err('nameErr','');show()});
 // Курсор в коде всегда в конце: буквы встают по порядку.
 for(const t of['focus','click'])codeIn.addEventListener(t,()=>setTimeout(()=>codeIn.setSelectionRange(9,9)));
 // «Назад» из комнаты возвращает сюда: код пустой, имя прежнее.
-addEventListener('pageshow',()=>{codeIn.value='';show();try{nameIn.value=localStorage.getItem('dub:room:name')||''}catch(e){}});
+addEventListener('pageshow',()=>{codeIn.value='';try{nameIn.value=localStorage.getItem('dub:room:name')||''}catch(e){}show()});
 const list=document.getElementById('games');
 for(const g of GAMES){
   const li=document.createElement('li'),a=document.createElement('a'),box=document.createElement('div');
