@@ -238,6 +238,9 @@ function form(err){dock.hidden=true;
   const e=el('p',null,err||'');e.id='err';e.hidden=!err;f.append(el('h1',null,'Присоединиться к\u00a0комнате'),lc,ln,e,b);
   f.addEventListener('submit',ev=>{ev.preventDefault();code=readCode(c.value);name=n.value.trim();if(!name)return;mem.set('dub:room:name',name);if(!codeOk(code)){form('Такого кода не бывает. Проверьте буквы.');return}joined=true;view=null;tries=0;micAt=0;wait('Подключаюсь…');connect()});
   main.append(f);(c.value?n:c).focus();
+  // Код и имя уже ввели на главной partyv.ru: входим сразу. Отметка одноразовая, при обновлении страницы снова покажется форма.
+  let go='';try{go=sessionStorage.getItem('partyv:go');sessionStorage.removeItem('partyv:go')}catch(e){}
+  if(!err&&go&&go===c.value&&name)f.requestSubmit();
 }
 function wait(text,sub){dock.hidden=true;document.body.className='';main.textContent='';main.append(el('h1',null,text));if(sub)main.append(el('p','mut',sub))}
 // Серверы, которые подсказывают устройствам их внешний адрес. Встроенные в PeerJS ретрансляторы, по отзывам, отключены, а сервер Google в России часто не отвечает, поэтому список свой. Одинаковый в index.html и room.html.

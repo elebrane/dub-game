@@ -28,19 +28,28 @@ main{max-width:880px;margin:0 auto;padding:40px 16px 56px}
 h1,h2{font-family:"Dela Gothic One","Golos Text",Arial,sans-serif;font-weight:400;margin:0;line-height:1.1}
 h1{font-size:clamp(28px,6vw,44px)}
 #sub{margin:8px 0 28px;color:var(--soft);font-size:19px}
-/* Вход в комнату: самое крупное на странице. Буквы кода показывают четыре клетки, само поле ввода прозрачное и лежит поверх них: касание в любом месте блока открывает клавиатуру. */
-#join{position:relative;margin:0 0 30px;padding:clamp(22px,5vw,40px);border-radius:20px;background:#f4eadb;color:#0e0c0b}
-#join label{display:block;font:400 clamp(28px,6.4vw,54px)/1.1 "Dela Gothic One",Arial,sans-serif}
-#cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,16px);max-width:560px;margin-top:clamp(18px,3vw,28px)}
-#cells i{display:grid;place-items:center;aspect-ratio:1;border:4px solid #0e0c0b;border-radius:16px;background:#0e0c0b;color:#f4eadb;font:400 clamp(36px,10.5vw,76px)/1 "Dela Gothic One",Arial,sans-serif}
-#join:focus-within #cells .now{border-color:#e5351f;animation:now 1.1s ease-in-out infinite}
+/* Вход в комнату, как на jackbox.fun: код, имя, кнопка, ниже игры. Буквы кода показывают четыре клетки, само поле ввода прозрачное и лежит поверх них. */
+#join{margin:0 0 30px;padding:clamp(20px,4.4vw,36px);border-radius:20px;background:#f4eadb;color:#0e0c0b}
+#join .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:36px}
+#game{color:#c92c18;font:400 clamp(20px,3.4vw,28px)/1 "Dela Gothic One",Arial,sans-serif}
+#game::before{content:'Игра ';color:#0e0c0b;font:600 17px/1 "Golos Text",Arial,sans-serif}
+#game:empty::before{content:none}
+#join label{display:block;margin-bottom:8px;font-weight:600}
+.code{position:relative;margin-bottom:clamp(16px,2.4vw,22px)}
+#cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,14px)}
+#cells i{display:grid;place-items:center;height:clamp(76px,13vw,112px);border:4px solid #0e0c0b;border-radius:16px;background:#0e0c0b;color:#f4eadb;font:400 clamp(38px,8vw,68px)/1 "Dela Gothic One",Arial,sans-serif}
+.code:focus-within .now{border-color:#e5351f;animation:now 1.1s ease-in-out infinite}
 @keyframes now{50%{border-color:rgba(229,53,31,.25)}}
 #code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:none;color:transparent;caret-color:transparent;font-size:20px;cursor:pointer;-webkit-appearance:none;appearance:none}
 #code::selection{background:none}
+#name{display:block;box-sizing:border-box;width:100%;height:64px;margin:0;padding:0 20px;border:3px solid #0e0c0b;border-radius:16px;outline:0;background:#fff;color:#0e0c0b;font-family:inherit;font-size:22px;font-weight:600;-webkit-appearance:none;appearance:none}
+#name:focus{border-color:#e5351f}
+#join button{display:block;width:100%;margin-top:clamp(18px,2.6vw,24px);padding:20px 16px;border:0;border-radius:999px;background:#e5351f;color:#fff;font:400 clamp(20px,4vw,32px)/1.15 "Dela Gothic One",Arial,sans-serif;cursor:pointer}
+#join button:hover{background:#cf2d19}
+#join button:focus-visible{outline:4px solid #0e0c0b;outline-offset:3px}
 #join p{margin:14px 0 0;max-width:none;font-weight:600;color:#b32410}
 #join p:empty{display:none}
-#join button{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
-@media (prefers-reduced-motion:reduce){#join:focus-within #cells .now{animation:none}}
+@media (prefers-reduced-motion:reduce){.code:focus-within .now{animation:none}}
 #games{display:grid;gap:16px;list-style:none;margin:0;padding:0}
 #games a{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;padding:clamp(22px,5vw,40px);border-radius:14px;color:#fff;text-decoration:none}
 #games li{padding:20px 0}
@@ -53,6 +62,10 @@ p{margin:14px 0 0;max-width:48ch}
 /* Кадр наклонён и выходит за края карточки: сверху, снизу и справа. */
 .shot{display:block;border:3px solid var(--ink);width:calc(100% + 64px);height:auto;margin:-64px -64px -64px 0;border-radius:14px;transform:rotate(4deg);box-shadow:0 14px 36px rgba(0,0,0,.5);transition:transform .25s}
 #games a:hover .shot{transform:rotate(2deg) scale(1.02)}
+/* Место будущих игр: пунктир и приглушённый текст, чтобы не принимали за кнопку. */
+#soon{margin-top:20px;padding:clamp(22px,5vw,40px);border:3px dashed rgba(244,234,219,.3);border-radius:14px;color:rgba(244,234,219,.65)}
+#soon h2{font-size:clamp(26px,4.6vw,38px)}
+#soon p{margin-top:10px}
 @media (max-width:940px){.shot{width:calc(100% + 40px)}}
 @media (max-width:640px){
   #games a{grid-template-columns:minmax(0,1fr);gap:26px}
@@ -68,34 +81,42 @@ p{margin:14px 0 0;max-width:48ch}
 <h1>partyV</h1>
 <p id="sub">Игры от Влада</p>
 <form id="join" novalidate>
-  <label for="code">Присоединиться к&nbsp;комнате</label>
-  <div id="cells" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <input id="code" type="text" aria-describedby="codeErr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-  <button type="submit" tabindex="-1">Войти</button>
-  <p id="codeErr" role="alert"></p>
+  <div class="row"><label for="code">Код комнаты</label><span id="game" role="status"></span></div>
+  <div class="code"><div id="cells" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <input id="code" type="text" aria-describedby="joinErr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"></div>
+  <label for="name">Ваше имя</label>
+  <input id="name" type="text" maxlength="20" aria-describedby="joinErr" autocomplete="nickname" enterkeyhint="go">
+  <p id="joinErr" role="alert"></p>
+  <button type="submit">Присоединиться к&nbsp;комнате</button>
 </form>
 <ul id="games"></ul>
+<section id="soon"><h2>Скоро</h2><p>Ещё игры для вашей компании</p></section>
 <noscript><p><a href="dublyash/" style="color:var(--gold)">Дубляшь!</a></p></noscript>
 </main>
 <script src="games.js"></script>
 <script>
-// Вход по коду: ведёт на partyv.ru/КОД, дальше адрес разбирает сервер (root.htaccess). Раскладка и регистр не важны, буквы те же, что в readCode из room.html.
-// Кнопку нажимать не нужно: после четвёртой буквы страница открывает комнату сама.
-const ABC='ABEKMHOPCTYX',RU='АВЕКМНОРСТУХ',codeIn=document.getElementById('code'),codeErr=document.getElementById('codeErr');
+// Вход в комнату: ведёт на partyv.ru/КОД, дальше адрес разбирает сервер (root.htaccess). Раскладка и регистр не важны, буквы те же, что в readCode из room.html.
+// Имя страница игрока берёт из dub:room:name, а отметка partyv:go говорит ей войти сразу, без второй такой же формы.
+const ABC='ABEKMHOPCTYX',RU='АВЕКМНОРСТУХ',codeIn=document.getElementById('code'),nameIn=document.getElementById('name'),joinErr=document.getElementById('joinErr'),cells=[...document.querySelectorAll('#cells i')];
 const readCode=()=>[...codeIn.value.replace(/\s/g,'').toUpperCase()].map(x=>ABC[RU.indexOf(x)]||({'Ё':'E','0':'O'})[x]||x).join('').slice(0,4);
-const cells=[...document.querySelectorAll('#cells i')];
-function show(){const c=codeIn.value;cells.forEach((e,i)=>{e.textContent=c[i]||'';e.className=i===Math.min(c.length,3)?'now':''})}
-function join(){
-  const c=readCode();
-  if(c.length===4&&[...c].every(x=>ABC.includes(x))){location.href='/'+c;return}
-  codeErr.textContent=c.length===4?'Такого кода не бывает. Проверьте буквы.':'Введите 4 буквы с экрана комнаты.';codeIn.focus();
-}
-document.getElementById('join').addEventListener('submit',e=>{e.preventDefault();join()});
-codeIn.addEventListener('input',e=>{codeErr.textContent='';if(e.isComposing)return;const c=readCode();if(codeIn.value!==c)codeIn.value=c;show();if(c.length===4)join()});
-// «Назад» из комнаты возвращает сюда: поле снова пустое.
-addEventListener('pageshow',()=>{codeIn.value='';show()});
-// Курсор всегда в конце: клетки заполняются по порядку.
-codeIn.addEventListener('focus',()=>setTimeout(()=>codeIn.setSelectionRange(9,9)));codeIn.addEventListener('click',()=>codeIn.setSelectionRange(9,9));
+const fail=(e,t)=>{joinErr.textContent=t;e.focus()};
+const gameOf=c=>codeBad(c)?null:GAMES.find(g=>g.rooms==='all'||(g.rooms||[]).includes(c));
+// Клетки кода, а когда код набран целиком, над ними название игры, в которую он ведёт.
+function show(){const c=codeIn.value,g=gameOf(c);document.getElementById('game').textContent=g?g.title:'';cells.forEach((e,i)=>{e.textContent=c[i]||'';e.className=i===Math.min(c.length,3)?'now':''})}
+function codeBad(c){return c.length<4?'Введите 4 буквы с экрана комнаты.':[...c].every(x=>ABC.includes(x))?'':'Такого кода не бывает. Проверьте буквы.'}
+document.getElementById('join').addEventListener('submit',e=>{
+  e.preventDefault();const c=readCode(),bad=codeBad(c),n=nameIn.value.trim();
+  if(bad)return fail(codeIn,bad);if(!n)return fail(nameIn,document.activeElement===codeIn?'':'Впишите имя.');
+  try{localStorage.setItem('dub:room:name',n);sessionStorage.setItem('partyv:go',c)}catch(e){}
+  location.href='/'+c;
+});
+// После четвёртой буквы курсор сам переходит к имени.
+codeIn.addEventListener('input',e=>{joinErr.textContent='';if(e.isComposing)return;const c=readCode();if(codeIn.value!==c)codeIn.value=c;show();if(c.length===4){const bad=codeBad(c);if(bad)joinErr.textContent=bad;else nameIn.focus()}});
+nameIn.addEventListener('input',()=>{joinErr.textContent=''});
+// Курсор в коде всегда в конце: клетки заполняются по порядку.
+for(const t of['focus','click'])codeIn.addEventListener(t,()=>setTimeout(()=>codeIn.setSelectionRange(9,9)));
+// «Назад» из комнаты возвращает сюда: код пустой, имя прежнее.
+addEventListener('pageshow',()=>{codeIn.value='';show();try{nameIn.value=localStorage.getItem('dub:room:name')||''}catch(e){}});
 const list=document.getElementById('games');
 for(const g of GAMES){
   const li=document.createElement('li'),a=document.createElement('a'),box=document.createElement('div');
