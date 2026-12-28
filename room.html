@@ -293,6 +293,9 @@ function searchRank(q,card,lines){
   const w=q.split(' ').map(x=>x.length<3?' '+x+' ':' '+(x.length<5?x:x.slice(0,x.length<7?-1:-2)));
   return lines.some(l=>w.every(x=>(' '+l+' ').includes(x)))?3:0;
 }
+// scrolling() — список сейчас едет: в это время отрывки не начинаем и рисунки не обновляем.
+let scrollAt=-1e9;const scrolling=()=>performance.now()-scrollAt<150;
+addEventListener('scroll',()=>{scrollAt=performance.now()},{passive:true});
 // Как строка адреса на iPhone: листают вниз — строка поиска сжимается, вверх — раскрывается. Пока в неё пишут или открыты фильтры, она целая.
 // pinned() — закреплена ли строка сейчас, set(small) — как показать. Одинаковая в index.html и room.html.
 function shrinkOnScroll(pinned,set){
@@ -359,7 +362,7 @@ ownCard.addEventListener('click',()=>{if(!ownCard.classList.contains('wait'))pk(
 pk('ownFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendOwn(f)});
 function cardFor(c){
   let b=cards.get(c.id);if(b)return b;b=cardFace(c);cards.set(c.id,b);b.dataset.id=c.id;if(c.p)picShow(c.id,b.querySelector('.shot'));
-  const play=()=>peekPlay(b,c);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play,()=>cueGet(c.id));
+  const play=()=>peekPlay(b,c);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peekArm(play,()=>cueGet(c.id))});b.addEventListener('pointerleave',peekStop);peekTouch(b,play,()=>cueGet(c.id));
   b.addEventListener('click',()=>{if(performance.now()-peek.upAt<500)return;say({t:'pick',clip:c.id})});return b;
 }
 function pickCats(all){
@@ -396,6 +399,12 @@ document.addEventListener('click',()=>{
   if(!navigator.maxTouchPoints||peek.el||!joined)return;const e=peekEl();if(peek.ctx)peek.ctx.resume();
   e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
 });
+// Мышь на карточке: отрывок просим почти сразу, играем через 0,22 с. Пока список едет, карточки сами проходят под мышью, поэтому ждём остановки.
+function peekArm(play,warm){
+  const t0=performance.now();let asked=false;
+  const step=()=>{if(scrolling()){peek.wait=setTimeout(step,80);return}if(!asked){asked=true;warm()}const left=220-(performance.now()-t0);if(left>0)peek.wait=setTimeout(step,left);else play()};
+  peek.wait=setTimeout(step,70);
+}
 // Палец: держит 0,35 с на месте, играет отрывок; сдвинулся раньше, это прокрутка; отпустил после отрывка, ролик не открывается.
 function peekTouch(b,play,warm){ // warm: заранее попросить отрывок у хозяина
   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;peekStop();peek.held=false;peek.touch=null;if(!e.isPrimary)return;if(warm)peek.warm=setTimeout(warm,150);
@@ -705,9 +714,11 @@ function whoEl(w,p){
   if(!w.seen){w.seen=new ResizeObserver(()=>w.parentNode.style.setProperty('--who',w.offsetWidth+'px'));w.seen.observe(w)}
   w.parentNode.style.setProperty('--who',w.offsetWidth+'px');
 }
+// Рисуем только то, что видно, и не во время прокрутки: рисунки животных за краем экрана тормозили список роликов под ними.
+const onView=c=>{const r=c.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
 function zooLoop(ms){
   zooRaf=0;let on=false;
-  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
+  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(!scrolling()&&onView(z.c))zooDraw(z,z.a,ms/1000)}
   if(on)zooRaf=setTimeout(()=>requestAnimationFrame(zooLoop),25); // около 30 кадров в секунду: между ними страница отдыхает
 }
 function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
@@ -934,6 +945,7 @@ function timerEl(left,all){
 }
 function timerDraw(now){
   const c=timer.el;timer.raf=0;if(!c.isConnected)return;timer.raf=requestAnimationFrame(timerDraw);
+  if(timer.end-now>11000&&now-timer.at<(scrolling()?450:90)&&c.width===Math.round(c.clientWidth*Math.min(3,devicePixelRatio||1)))return; // до последних секунд планка едет медленно, частые кадры не нужны
   const W=c.clientWidth,H=c.clientHeight,q=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
   if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
   const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;

@@ -1456,6 +1456,12 @@ function peekWake(){
   e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
 }
 document.addEventListener('click',peekWake);
+// Мышь на карточке: отрывок просим почти сразу, играем через 0,22 с. Пока список едет, карточки сами проходят под мышью, поэтому ждём остановки.
+function peekArm(play,warm){
+  const t0=performance.now();let asked=false;
+  const step=()=>{if(scrolling()){peek.wait=setTimeout(step,80);return}if(!asked){asked=true;warm()}const left=220-(performance.now()-t0);if(left>0)peek.wait=setTimeout(step,left);else play()};
+  peek.wait=setTimeout(step,70);
+}
 // Палец: держит 0,35 с на месте, играет отрывок; сдвинулся раньше, это прокрутка; отпустил после отрывка, ролик не открывается.
 function peekTouch(b,play){
   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;peekStop();peek.held=false;peek.touch=null;if(!e.isPrimary)return;
@@ -1469,6 +1475,20 @@ $('lib').addEventListener('touchmove',e=>{if(peek.held&&e.cancelable)e.preventDe
 // если её сдвинули, старая копия не подойдёт по имени и до новой нарезки играет целый ролик. Так же и у ролика без копии.
 const cueCut=(c,r)=>'_отрывки/'+cueName(c,r);
 const cueName=(c,r)=>c.id+'-'+r.map(t=>Math.round(t*100)).join('-')+'.mp4',cueMiss=new Set();
+// На сайте отрывок качаем целиком и держим в памяти страницы: повторное наведение к серверу не ходит. Готовим и те, что видны на экране, по одному.
+const cueGot=new Map();
+function cueLoad(c,dir){
+  const r=!c.file&&WEB&&cueOf(c),cut=r&&cueCut(c,r);if(!r||cueMiss.has(cut))return null;
+  let x=cueGot.get(cut);if(!x){x={url:'',job:null};cueGot.set(cut,x);
+    x.job=fetch(dir+'../'+cut).then(q=>{if(!q.ok){if(q.status===404)cueMiss.add(cut);throw 0}return q.blob()}).then(b=>{x.url=URL.createObjectURL(b)}).catch(()=>{cueGot.delete(cut)})}
+  return x;
+}
+let cueAhead=false;
+setInterval(async()=>{
+  if(!WEB||cueAhead||busy||document.hidden||scrolling()||!$('lib').offsetParent||navigator.connection&&navigator.connection.saveData)return;
+  const b=[...$('lib').querySelectorAll('.libcard:not(.own)')].find(b=>b.cue&&!b.cueAsked&&onView(b));if(!b)return;
+  b.cueAsked=true;cueAhead=true;try{const x=cueLoad(...b.cue);if(x)await x.job}finally{cueAhead=false}
+},250);
 function peekPlay(b,c,dir,cr){
   const r=cueOf(c);if(!r||busy||!b.offsetParent)return;
   const e=peekEl(),cut=cueCut(c,r),full=c.file?c.url:dir+c.video;let small=!c.file&&!cueMiss.has(cut);
@@ -1484,7 +1504,9 @@ function peekPlay(b,c,dir,cr){
       tick=setInterval(()=>{const t=e.currentTime+(small?a:0);if(t>=z||document.hidden||!b.offsetParent){end();return}e.volume=top*Math.max(0,Math.min(1,(t-a)/.08,(z-t)/.15))},20)};
     // звук без нажатия на странице запрещён: тогда показываем молча
     Promise.resolve(e.play()).then(go,()=>{if(peek.stop!==end)return;e.muted=true;Promise.resolve(e.play()).then(go,end)})};
-  e.src=small?dir+'../'+cut:full;
+  const got=small&&cueLoad(c,dir);
+  if(got&&!got.url)got.job.then(()=>{if(peek.stop===end){if(!got.url)small=!cueMiss.has(cut);e.src=got.url||(small?dir+'../'+cut:full)}});
+  else e.src=got?got.url:small?dir+'../'+cut:full;
 }
 // Что написано на карточке. Этот же набор хозяин комнаты отправляет игрокам: t название, r роль, s сцена, n реплик, d длина, cr кадрирование, o подпись об авторах.
 function cardOf(c){const sec=clipSec(c);return{t:titleOf(c),r:c.role||'',s:sceneOf(c),n:c.segs.length,d:sec?fmt(sec):'',cr:c.crop||CROPS[cueKey(c.id)],o:srcOf(c)}}
@@ -1530,15 +1552,18 @@ function renderLib(){
   if(!DUB.clips.length&&!P){if(!WEB)box.append(el('div','empty','Картотека не найдена. Она лежит в папке «контент» рядом с файлом игры: откройте файл «Народный дубляж.html» из папки игры.'));return}
   if(!list.length){if(P&&!all.length){libMarks();return}const e=el('div','empty','Ничего не нашлось. '),x=el('button','btn','Показать все');x.type='button';x.addEventListener('click',()=>{filt.cat='';qReset()});e.append(x);box.append(e);libMarks();return}
   list.forEach((c,i)=>{
-    const dir=BASE+c.id+'/',f=cardOf(c),cr=f.cr,b=cardFace(f),shot=b.querySelector('.shot');b.dataset.id=c.id;if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
+    const dir=BASE+c.id+'/',f=cardOf(c),cr=f.cr,b=cardFace(f),shot=b.querySelector('.shot');b.dataset.id=c.id;b.cue=[c,dir];if(!renderLib.seen){b.classList.add('rise');b.style.animationDelay=Math.min(i,14)*45+'ms'}
     cardPic(c,shot,cr);
-    const play=()=>peekPlay(b,c,dir,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peek.wait=setTimeout(play,220)});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
+    const play=()=>peekPlay(b,c,dir,cr);b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;peekStop();peekArm(play,()=>cueLoad(c,dir))});b.addEventListener('pointerleave',peekStop);peekTouch(b,play);
     b.addEventListener('click',()=>{if(busy||performance.now()-peek.upAt<500)return;const p=picker();if(p){peekStop();setPick(p,c.id);return}
       openClip({src:dir+c.video,name:fullTitle(c),key:'dub:'+c.id+':r'+(c.rev||0),entry:c,bg:c.bg?{src:dir+c.bg}:null})});
     box.append(b);
   });
   libMarks();renderLib.seen=1;
 }
+// scrolling() — список сейчас едет: в это время отрывки не начинаем и рисунки не обновляем.
+let scrollAt=-1e9;const scrolling=()=>performance.now()-scrollAt<150;
+addEventListener('scroll',()=>{scrollAt=performance.now()},{passive:true});
 // Как строка адреса на iPhone: листают вниз — строка поиска сжимается, вверх — раскрывается. Пока в неё пишут или открыты фильтры, она целая.
 // pinned() — закреплена ли строка сейчас, set(small) — как показать. Одинаковая в index.html и room.html.
 function shrinkOnScroll(pinned,set){
@@ -1986,11 +2011,11 @@ let micSrc=null,analyser=null,abuf=null;
 // Кроме suspended на iPhone бывает interrupted: система забрала звук, например под микрофон или звонок.
 function ac(){if(!actx){if(!stream)audioKind('playback');actx=new (window.AudioContext||window.webkitAudioContext)()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
 // Chrome на Mac отключает звуковой выход, когда ничего не звучит, и при каждом старте ролика включает его заново: на это время кадры замирают.
-// Поэтому, пока открыт ролик или идёт комната, выход держит занятым постоянный сигнал около -86 дБ: его не слышно. Ровный ноль не годится: тишину браузер узнаёт.
+// Поэтому, пока открыт ролик или список роликов или идёт комната, выход держит занятым постоянный сигнал около -86 дБ: его не слышно. Ровный ноль не годится: тишину браузер узнаёт.
 // На iPhone не нужно: там звук устроен иначе (audioSession).
 let awake=null;
 function keepSound(){
-  const on=!navigator.audioSession&&!document.hidden&&(party.on||!$('work').hidden)&&(!navigator.userActivation||navigator.userActivation.hasBeenActive);
+  const on=!navigator.audioSession&&!document.hidden&&(party.on||!$('work').hidden||!!$('lib').offsetParent)&&(!navigator.userActivation||navigator.userActivation.hasBeenActive);
   if(awake&&(!on||awake.context!==actx)){try{awake.stop()}catch(e){}awake.disconnect();awake=null}
   if(!on||awake)return;
   try{const c=ac(),g=c.createGain();g.gain.value=5e-5;g.connect(c.destination);awake=c.createConstantSource();awake.connect(g);awake.start()}catch(e){awake=null}
@@ -2234,6 +2259,18 @@ function gainFor(s,buf){
 function fitBuf(ctx,buf,s){
   const o=voiceFit(monoOf(buf),buf.sampleRate,s.gain||1,Math.max(0,(s.pre||0)-.05)),b=ctx.createBuffer(1,o.length,buf.sampleRate);b.getChannelData(0).set(o);return b;
 }
+// То же, но в отдельном потоке: на показе реплики приходят с телефонов ещё не выровненными, и этот расчёт останавливал картинку как раз при старте ролика.
+let fitJobs=null;
+function fitLater(ctx,buf,s){
+  if(!fitJobs)try{
+    const src='const VHZ='+VHZ+',pct='+pct+';'+[to8k,speechDb,voiceDb,limit,voiceFit].join('\n')+';onmessage=e=>{const [id,...a]=e.data,o=voiceFit(...a);postMessage([id,o],[o.buffer])}';
+    const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map();let id=0;
+    const fail=()=>{fitJobs={run:null};for(const q of wait.values())q(null);wait.clear()};w.onerror=fail;w.onmessage=e=>{const q=wait.get(e.data[0]);wait.delete(e.data[0]);if(q)q(e.data[1])};
+    fitJobs={run:(...a)=>new Promise(ok=>{wait.set(++id,ok);w.postMessage([id,...a],[a[0].buffer])})};
+  }catch(e){fitJobs={run:null}}
+  if(!fitJobs.run)return Promise.resolve(fitBuf(ctx,buf,s));
+  return fitJobs.run(monoOf(buf),buf.sampleRate,s.gain||1,Math.max(0,(s.pre||0)-.05)).then(o=>{if(!o)return fitBuf(ctx,buf,s);const b=ctx.createBuffer(1,o.length,buf.sampleRate);b.getChannelData(0).set(o);return b});
+}
 // Уровень громких мест: среднеквадратичное по самым громким 15% отрезков.
 function p90(a){if(!a||!a.length)return 0;const s=Array.from(a).sort((x,y)=>y-x),n=Math.max(1,Math.round(s.length*.15));let q=0;for(let i=0;i<n;i++)q+=s[i]*s[i];return Math.sqrt(q/n)}
 // Дубль звучит через Web Audio, а не через new Audio(): новому элементу iPhone не даёт играть без касания, и вместо голоса была тишина.
@@ -2271,7 +2308,7 @@ function takeAudio(s){
     get currentTime(){return src?at+c.currentTime-t0:at},
     play(t){au.pause();at=t;if(!buf||t>=buf.duration)return;const n=src=c.createBufferSource();n.buffer=buf;n.connect(g);n.onended=()=>{if(src===n)au.pause()};t0=c.currentTime;n.start(0,t)},
     pause(){if(!src)return;at=au.currentTime;const n=src;src=null;try{n.stop()}catch(e){}n.disconnect()}};
-  au.ready=takeBuf(s).then(b=>{buf=fitBuf(c,b,s)},()=>{au.bad=true});
+  au.ready=takeBuf(s).then(b=>fitLater(c,b,s)).then(b=>{buf=b},()=>{au.bad=true});
   return au;
 }
 function recordLine(){return guard(async()=>{
@@ -2450,11 +2487,13 @@ function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(
 // На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
 // Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
 function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
-function finStart(){v.pause();micFree();v.muted=false;jump(0);setMode('dub');bgLoad();segs.forEach(s=>{camEl(s);if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+function finStart(){v.pause();micFree();v.muted=false;jump(0);setMode('dub');bgLoad();camAhead(0);segs.forEach(s=>{if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+// Записи с камеры открываем по очереди, за 4 секунды до реплики: все сразу браузер открывал как раз в момент старта ролика.
+function camAhead(t){for(const s of segs)if(s.a<t+4&&s.b>t&&camTake(s)&&!s.cam.el){camEl(s);return}}
 function finTick(){
   if(!fin.on)return;
   const t=vNow(),d=isFinite(v.duration)?v.duration:0;if(vt.deaf&&d&&t>=d-.03&&!v.paused){vt.end=true;v.pause()} // событие о конце ролика тогда тоже не приходит
-  const playing=!v.paused&&!v.ended;
+  const playing=!v.paused&&!v.ended;camAhead(t);
   let cur=-1;if(fin.mode==='dub')segs.forEach((s,i)=>{if(s.url&&t>=s.a&&t<s.b)cur=i});
   v.muted=cur>=0;
   segs.forEach((s,i)=>{
@@ -3031,6 +3070,7 @@ function timerEl(left,all){
 }
 function timerDraw(now){
   const c=timer.el;timer.raf=0;if(!c.isConnected)return;timer.raf=requestAnimationFrame(timerDraw);
+  if(timer.end-now>11000&&now-timer.at<(scrolling()?450:90)&&c.width===Math.round(c.clientWidth*Math.min(3,devicePixelRatio||1)))return; // до последних секунд планка едет медленно, частые кадры не нужны
   const W=c.clientWidth,H=c.clientHeight,q=Math.min(3,devicePixelRatio||1);if(!W||!H)return;
   if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
   const L=timer.end-now,goal=Math.max(0,Math.min(1,L/timer.all)),dt=Math.min(.1,(now-timer.at)/1000),k=Math.min(W/240,H/200)*q,x=c.getContext('2d'),s=pickArt.said(L);timer.at=now;
@@ -3281,7 +3321,8 @@ function openTake(r,t,pan){
   party.r=r;party.t=t;const R=party.rounds[r],c=R.clip,dir=BASE+c.id+'/',key=takeKey(r,t);
   if(!kept.has(key))kept.set(key,{segs:freshSegs(c),cur:0,pan:'dub'});
   const k=kept.get(key);k.pan=pan;if(pan==='dub'){const i=k.segs.findIndex(s=>!s.url);k.cur=i<0?k.segs.length-1:i}
-  openClip({src:c.url||dir+c.video,name:c.title,who:whoOf(R.who[t]),key,entry:c,bg:c.bg?{src:dir+c.bg}:null});
+  const f=!c.file&&R.ready,u=b=>URL.createObjectURL(b); // файлы ролика уже скачаны: играем из памяти, а не с сервера
+  openClip({src:f?u(f[0]):c.url||dir+c.video,blob:!!f,name:c.title,who:whoOf(R.who[t]),key,entry:c,bg:c.bg?f&&f[1]?{src:u(f[1]),blob:true}:{src:dir+c.bg}:null});
   curClip.title=titleOf(c)+' — '+pName(R.who[t]);if(c.file)curClip.file=c.file;
   if(pan==='fin'){
     const box=$('partyFin'),last=t===1||!R.takes[1];box.textContent='';box.hidden=false;
@@ -3324,6 +3365,8 @@ addEventListener('beforeunload',e=>{if(party.on&&party.phase!=='lobby'){e.preven
 /* общий экран */
 // Противостояние перед показом ролика: двое в порядке озвучки, под ними сам ролик.
 function vsBox(R){
+  if(WEB)clipBlobs(R).catch(()=>{}); // пока смотрят на пару, готовим ролик и голоса обоих дублей
+  for(const k of R.takes)if(k&&kept.has(k))for(const s of kept.get(k).segs)if(s.url)takeAudio(s);
   const box=el('section','vs'),w=el('div','lib'),f=cardOf(R.clip),b=cardFace(f);
   for(const [i,id] of R.who.entries()){
     const p=pById(id)||{name:'?'},d=el('div','p'+(R.takes[i]?'':' none'));
@@ -3570,9 +3613,11 @@ function nowWho(p){
   let t=p.n;if(t.length>10){const m=t.length/2,i=[...t].reduce((k,c,j)=>c===' '&&(k<0||Math.abs(j-m)<Math.abs(k-m))?j:k,-1);if(i>0)t=t.slice(0,i)+'\n'+t.slice(i+1)} // перенос у пробела ближе к середине
   w.append(el('b',null,t));w.title=p.n;w.classList.toggle('two',t.includes('\n'));w.style.setProperty('--n',Math.max(1,...t.split('\n').map(x=>x.length)));
 }
+// Рисуем только то, что видно, и не во время прокрутки: рисунки животных за краем экрана тормозили список роликов под ними.
+const onView=c=>{const r=c.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
 function zooLoop(ms){
   zooRaf=0;let on=false;
-  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(z.c.clientWidth)zooDraw(z,z.a,ms/1000)}
+  for(const z of zooAll.values()){if(!z.c.isConnected)continue;on=true;if(!scrolling()&&onView(z.c))zooDraw(z,z.a,ms/1000)}
   if(on)zooRaf=setTimeout(()=>requestAnimationFrame(zooLoop),25); // около 30 кадров в секунду: между ними страница отдыхает
 }
 function zooDraw(z,a,now){ // рисунок в поле 120×112, крупный 170×152
@@ -3777,15 +3822,18 @@ function winShow(){
   winNow.put($('winStage'));
 }
 /* лица для анимации: 2 секунды с камеры каждого, 20 кадров одной картинкой. Звука в ней нет, весит около 100 КБ и открывается на любом телефоне.
-   Готовим, пока идёт показ, и сразу раздаём игрокам, чтобы к итогам всё было на месте. */
+   Готовим между дублями и сразу раздаём игрокам, чтобы к итогам всё было на месте. */
 let faceBusy=false,faceQ=Promise.resolve();
 const faceCut=(...a)=>faceQ=faceQ.catch(()=>{}).then(()=>facePic(...a)); // по одной записи за раз, чтобы не грузить компьютер
+const faceRest=async()=>{while(party.on&&document.body.classList.contains('inwork'))await wait(250)}; // пока на экране идёт дубль или запись, лица не режем: это тормозило показ
 async function facePic(blob,from,FACE=200){
+  await faceRest();
   const MB=await loadMB(),inp=new MB.Input({source:new MB.BlobSource(blob),formats:MB.ALL_FORMATS}),tr=await inp.getPrimaryVideoTrack();if(!tr)return null;
   const cv=new OffscreenCanvas(FACE*5,FACE*4),cx=cv.getContext('2d');let t0=null,n=0;
   const put=(s,k)=>{const w=s.displayWidth,h=s.displayHeight,m=Math.min(w,h);s.draw(cx,(w-m)/2,(h-m)/2,m,m,k%5*FACE,Math.floor(k/5)*FACE,FACE,FACE)};
   let last=null;
   for await(const s of new MB.VideoSampleSink(tr).samples()){
+    await faceRest();
     if(t0===null)t0=s.timestamp;while(n<20&&s.timestamp-t0>=from+n*.1)put(s,n++);
     if(last)last.close();last=s;if(n>=20)break;
   }
@@ -3965,7 +4013,7 @@ async function clipFile(c,n){const f=libFile(c.id+'/'+n);if(f)return f;if(!WEB)t
 function clipBlobs(R){
   const c=R.clip,get=n=>clipFile(c,n);
   if(c.file)return Promise.resolve([c.file,null]);
-  return R.files=R.files||Promise.all([get(c.video),c.bg?get(c.bg):null]).catch(e=>{R.files=null;throw e});
+  return R.files=R.files||Promise.all([get(c.video),c.bg?get(c.bg):null]).then(f=>R.ready=f,e=>{R.files=null;throw e});
 }
 async function giveClip(p,m){
   const R=party.rounds[m.r];if(party.phase!=='record'||!R||!R.who.includes(p.id))return;
