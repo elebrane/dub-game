@@ -1,0 +1,48 @@
+# Разовая чистка сайта по просьбе владельца 2026-12-28: две старые картинки и убранная сцена (шесть файлов и пустая папка).
+# Ветка временная, в main не попадает.
+name: Разовая чистка сайта
+on:
+  push:
+    branches: [tmp/site-cleanup]
+permissions:
+  contents: read
+concurrency: jino
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      JINO_HOST: 3c947919fef6.hosting.myjino.ru
+      JINO_PORT: '2222'
+      KNOWN_HOSTS: ${{ github.workspace }}/site/known_hosts
+      JINO_USER: ${{ secrets.JINO_USER }}
+      JINO_PASSWORD: ${{ secrets.JINO_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Удалить шесть файлов
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          printf '#!/bin/sh\nprintf "%%s\\n" "$JINO_PASSWORD"\n' > "$tmp/ask"; chmod 700 "$tmp/ask"
+          export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+          for t in partyv.ru 3c947919fef6.hosting.myjino.ru; do
+            echo "cd \"$t\""
+            cat <<'END'
+          -ls -la shots
+          -ls -la dublyash/friends/sluzhebnyy-roman-zachem-ya-vam
+          -rm shots/dublyash.webp
+          -rm shots/dublyash-preview.jpg
+          -rm dublyash/friends/sluzhebnyy-roman-zachem-ya-vam/settings.js
+          -rm dublyash/friends/sluzhebnyy-roman-zachem-ya-vam/video.mp4
+          -rm dublyash/friends/sluzhebnyy-roman-zachem-ya-vam/background.mp3
+          -rm dublyash/friends/sluzhebnyy-roman-zachem-ya-vam/thumb.jpg
+          -rmdir dublyash/friends/sluzhebnyy-roman-zachem-ya-vam
+          -ls -la shots
+          -ls -la dublyash/friends/sluzhebnyy-roman-zachem-ya-vam
+          cd ..
+          END
+          done > "$tmp/batch"
+          timeout 240 sftp -4 -oServerAliveInterval=10 -oServerAliveCountMax=3 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=15 \
+            -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$KNOWN_HOSTS" -P "$JINO_PORT" -b "$tmp/batch" "$JINO_USER@$JINO_HOST" 2>&1
