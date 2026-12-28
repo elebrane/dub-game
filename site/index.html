@@ -32,9 +32,8 @@ p{margin:0}
 .logo h1{font-size:34px}
 .logo p{color:var(--soft)}
 
-/* Вход в комнату: билет. --gc: цвет игры, в которую ведёт код, им окрашивается корешок с кнопкой. Название игры стоит над кодом и кнопку не сдвигает; ошибка заменяет подпись поля, поэтому тоже ничего не двигает. */
+/* Вход в комнату: билет. --gc: цвет игры, в которую ведёт код, им написано её название. Оно стоит над кодом и кнопку не сдвигает; ошибка заменяет подпись поля, поэтому тоже ничего не двигает. */
 #join{--paper:#f4eadb;--stub:#e6d6bb;--n:17px;--gc:#c92c18;color:#0e0c0b}
-#join.ok{--stub:var(--gc)}
 .l{padding:22px 24px 26px;border-radius:22px 22px 0 0;background:radial-gradient(circle var(--n) at 0 100%,transparent 97%,var(--paper)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,transparent 97%,var(--paper)) 100% 0/51% 100% no-repeat}
 .r{position:relative;display:flex;padding:24px;border-radius:0 0 22px 22px;background:radial-gradient(circle var(--n) at 0 0,transparent 97%,var(--stub)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,transparent 97%,var(--stub)) 100% 0/51% 100% no-repeat}
 .r::before{content:"";position:absolute;left:26px;right:26px;top:-2px;border-top:4px dotted #0e0c0b;opacity:.5}
@@ -56,8 +55,7 @@ p{margin:0}
 #name:focus{border-color:#e5351f}
 #join button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:68px;margin:0;padding:0;border:0;border-radius:18px;background:#c5beb2;color:#7b746a;font-size:24px;cursor:default;touch-action:manipulation}
 /* Серая, пока не хватает кода или имени (.go: есть и то и другое). Нажатие на серую показывает, чего не хватает. */
-#join.ok button{background:rgba(244,234,219,.3);color:rgba(255,255,255,.6)}
-#join.go button{background:#f4eadb;color:#0e0c0b;cursor:pointer}
+#join.go button{background:#0e0c0b;color:#f4eadb;cursor:pointer}
 #join button svg{display:none;width:28px;height:28px}
 #join button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
@@ -75,18 +73,15 @@ p{margin:0}
 #soon h2{font-size:28px}
 #soon p{margin-top:8px}
 
-/* Планшет и билет в шапке компьютера: корешок сбоку, он целиком кнопка. */
+/* Планшет и билет в шапке компьютера: корешок с кнопкой сбоку. */
 @media (min-width:701px){
   main{max-width:980px;margin:0 auto;padding:36px 32px 60px}
   .logo{margin-bottom:26px}.logo h1{font-size:46px}
   #join{display:grid;grid-template-columns:minmax(0,1fr) 230px}
   .l{padding:30px 38px 36px;border-radius:26px 0 0 26px;background:radial-gradient(circle var(--n) at 100% 0,transparent 97%,var(--paper)) 0 0/100% 51% no-repeat,radial-gradient(circle var(--n) at 100% 100%,transparent 97%,var(--paper)) 0 100%/100% 51% no-repeat}
-  .r{padding:0;border-radius:0 26px 26px 0;background:radial-gradient(circle var(--n) at 0 0,transparent 97%,var(--stub)) 0 0/100% 51% no-repeat,radial-gradient(circle var(--n) at 0 100%,transparent 97%,var(--stub)) 0 100%/100% 51% no-repeat}
+  .r{align-items:center;padding:0 24px 0 26px;border-radius:0 26px 26px 0;background:radial-gradient(circle var(--n) at 0 0,transparent 97%,var(--stub)) 0 0/100% 51% no-repeat,radial-gradient(circle var(--n) at 0 100%,transparent 97%,var(--stub)) 0 100%/100% 51% no-repeat}
   .r::before{left:-2px;right:auto;top:24px;bottom:24px;border:0;border-left:4px dotted #0e0c0b}
-  #join button,#join.ok button{height:100%;border-radius:0 26px 26px 0;background:none;font-size:28px}
-  #join button{color:#958b7b}
-  #join.ok button{color:rgba(255,255,255,.5)}
-  #join.go button{color:#fff}
+  #join button{height:112px;font-size:25px}
   #join button svg{display:block}
   .cap{height:34px;font-size:16px;line-height:34px}#game{font-size:28px;line-height:34px}
   #cells{gap:14px}#cells i{height:116px;font-size:100px}
@@ -107,8 +102,8 @@ p{margin:0}
   .cap{height:24px;font-size:14px;line-height:24px}#game{font-size:17px;line-height:24px}
   .cd{width:236px}#cells{gap:8px}#cells i{height:46px;border-width:4px;font-size:34px}
   .nm{width:180px;margin:0}#name{height:46px;border-width:4px;font-size:20px}
-  .r{width:156px}.r::before{top:16px;bottom:16px;border-width:3px}
-  #join button,#join.ok button{gap:10px;border-radius:0 18px 18px 0;font-size:20px}#join button svg{width:26px;height:26px}
+  .r{width:176px;padding:0 16px 0 18px}.r::before{top:16px;bottom:16px;border-width:3px}
+  #join button{gap:10px;height:60px;border-radius:14px;font-size:19px}#join button svg{width:26px;height:26px}
   #join.go button:hover svg{transform:translateX(4px)}#join button svg{transition:transform .2s}
   /* Первая игра во всю ширину, остальные по три в ряд. */
   #games{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 26px;margin:0}
@@ -158,7 +153,7 @@ const err=(i,t)=>{$(i).textContent=t;$(i).parentNode.classList.toggle('bad',!!t)
 // Буквы кода, а когда он набран целиком, название и цвет игры, в которую он ведёт.
 function show(){
   const c=codeIn.value,g=gameOf(c);cells.forEach((e,i)=>{e.textContent=c[i]||'';e.className=i===c.length?'now':''});
-  $('game').textContent=g?g.title:'';$('join').classList.toggle('ok',!!g);if(g)$('join').style.setProperty('--gc',g.color);
+  $('game').textContent=g?g.title:'';if(g)$('join').style.setProperty('--gc',g.color);
   const go=!!g&&!!nameIn.value.trim();$('join').classList.toggle('go',go);document.querySelector('#join button').setAttribute('aria-disabled',!go);
 }
 $('join').addEventListener('submit',e=>{
