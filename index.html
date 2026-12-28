@@ -3109,7 +3109,7 @@ function onPhone(conn,m){
     let p=party.players.find(q=>q.id==='p-'+id);
     if(!p){
       if(party.players.length>=40||(early()&&actors().length>=MAXP)){try{conn.send({t:'view',kind:'full',head:'Комната заполнена',text:'Играть могут до '+MAXP+' человек.'})}catch(e){}return}
-      p={id:'p-'+id,name:uniqueName(name),phone:true,aud:!early(),pts:0,clip:null};party.players.push(p);zooDeal();
+      p={id:'p-'+id,name:uniqueName(name),phone:true,aud:!early(),pts:0,clip:null};party.players.push(p);zooDeal();joinPop();
     }
     p.conn=conn;p.seen=Date.now();partyDraw();faceSend(p);return;
   }
@@ -3412,7 +3412,7 @@ function partyDraw(){
     if(z){const w=el('div','zfor');w.append(el('b',null,z.name),zooPick(z.zoo,zooBusy(z),a=>{party.zooFor='';zooSet(z,a)}));B.append(w)}
     const add=el('form','padd'),inp=el('input');inp.id='partyName';inp.maxLength=20;inp.placeholder='Кто играет за этим устройством';inp.setAttribute('aria-label',inp.placeholder);inp.autocomplete='off';inp.value=draft;
     const ab=picBtn(el('button','btn sm'),'add','Добавить');ab.type='submit';add.append(inp,ab);
-    add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;const id=party.zooFor='h-'+Math.random().toString(36).slice(2);party.players.push({id,name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();inp.value='';partyDraw();$('partyName').focus()});
+    add.addEventListener('submit',e=>{e.preventDefault();const n=inp.value.replace(/\s+/g,' ').trim();if(!n||actors().length>=MAXP)return;const id=party.zooFor='h-'+Math.random().toString(36).slice(2);party.players.push({id,name:uniqueName(n),phone:false,aud:false,pts:0,clip:null});zooDeal();joinPop();inp.value='';partyDraw();$('partyName').focus()});
     const n=actors().length,need=!WEB&&!libFiles,s=btn('Начать игру',startPick,'red');s.id='partyStart';s.disabled=n<MINP||need;const who=el('div'),go=el('div'),end=el('div','lobbygo');
     if(party.net==='ok'||party.net==='wait'){const w=el('label','pshow'),c=el('input');c.type='checkbox';c.id='partyShowOnly';c.checked=party.show;c.addEventListener('change',()=>setShow(c.checked));w.append(c,el('span',null,'Это устройство только показывает'));who.append(w)}
     if(!party.show)who.append(add);
@@ -4039,8 +4039,9 @@ $('hostOn').checked=hostOn;$('musicOn').checked=musicOn;
 $('hostOn').addEventListener('change',e=>{hostOn=e.target.checked;try{localStorage.setItem('dub:host',hostOn?'1':'0')}catch(q){}if(!hostOn){hostHush();if(rules.on)rulesEnd()}});
 $('musicOn').addEventListener('change',e=>{musicOn=e.target.checked;try{localStorage.setItem('dub:music',musicOn?'1':'0')}catch(q){}musicRun()});
 // Проигрыватели будит нажатие «Создать комнату» или «Начать игру»: без касания Safari новому элементу играть не даст.
+const FX=['clap.mp3','pop.mp3'];
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
-const sound={voice:null,music:{},say:null,tick:0,files:{},slap:null};
+const sound={voice:null,music:{},say:null,tick:0,files:{},fx:{}};
 function soundEl(src){
   const e=new Audio();e.preload='auto';const p={e,amp:null,v:0};
   if(WEB){const c=ac();p.amp=c.createGain();c.createMediaElementSource(e).connect(p.amp);p.amp.connect(c.destination)} // с диска Web Audio даёт тишину
@@ -4050,20 +4051,23 @@ function soundVol(p,v){p.v=v;if(p.amp)p.amp.gain.value=v;else p.e.volume=Math.mi
 function soundWake(){
   ac();if(!sound.voice)sound.voice=soundEl(HUSH);
   for(const [k,f] of Object.entries(MUSIC))if(!sound.music[k]){const p=sound.music[k]=soundEl(HUSH);p.on=false;p.src=encodeURI(HOST_DIR+f)}
-  if(!sound.slap){
-    if(!WEB)sound.slap=soundEl(HUSH);
-    else{const p=sound.slap={};fetch(encodeURI(HOST_DIR+'clap.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
+  for(const f of FX)if(!sound.fx[f]){
+    if(!WEB)sound.fx[f]=soundEl(HUSH);
+    else{const p=sound.fx[f]={};fetch(encodeURI(HOST_DIR+f)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
   }
   // Голос на сайте загружаем заранее, чтобы реплики шли без пауз.
   if(WEB&&hostOn)for(const k of RULES)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null);
   musicRun();
 }
-// Шлепок хлопушки. На сайте он лежит в памяти уже раскодированным, чтобы попасть точно в кадр.
-function slap(){
-  const p=sound.slap;if(!p)return;
-  if(p.buf){const c=ac(),s=c.createBufferSource(),g=c.createGain();g.gain.value=.8;s.buffer=p.buf;s.connect(g);g.connect(c.destination);s.start()}
-  else if(p.e){p.e.src=encodeURI(HOST_DIR+'clap.mp3');soundVol(p,.8);const q=p.e.play();if(q)q.catch(()=>{})}
+// Короткие звуки: шлепок хлопушки и лопнувший пузырёк. На сайте они лежат в памяти уже раскодированными, чтобы попасть точно в кадр.
+function fxPlay(f,vol){
+  const p=sound.fx[f];if(!p)return;
+  if(p.buf){const c=ac(),s=c.createBufferSource(),g=c.createGain();g.gain.value=vol;s.buffer=p.buf;s.connect(g);g.connect(c.destination);s.start()}
+  else if(p.e){p.e.src=encodeURI(HOST_DIR+f);soundVol(p,vol);const q=p.e.play();if(q)q.catch(()=>{})}
 }
+const slap=()=>fxPlay('clap.mp3',.8);
+// Новый игрок в сборе комнаты. Кто вернулся после обрыва связи и зрители, вошедшие посреди партии, входят без звука.
+const joinPop=()=>{if(early())fxPlay('pop.mp3',.8)};
 timer.slap=slap;
 // Сказать реплику. on зовётся, когда голос пошёл, end — когда кончился или не загрузился.
 function hostSay(k,on,end){
