@@ -1770,7 +1770,9 @@ const seekTo=(t,max)=>new Promise(res=>{
 // под запись шёл бы кусок после реплики, а у последней реплики ролика уже ничего. Тогда сначала перематываем чуть в сторону.
 const stuckAt=t=>vt.deaf&&Math.abs(v.currentTime-t)<.05;
 const vtSet=t=>{vt.raw=v.currentTime;vt.t=t;vt.at=vt.seen=performance.now()};
-async function seek(t){if(stuckAt(t))await seekTo(t+.2,400);await seekTo(t,1500);vtSet(t)}
+// Ролик ещё не открылся (его только что загрузили заново): перематывать пока нечего, ждём.
+const vMeta=()=>v.readyState||v.error?Promise.resolve():new Promise(r=>{const z=setTimeout(r,8000);v.addEventListener('loadedmetadata',()=>{clearTimeout(z);r()},{once:true})});
+async function seek(t){await vMeta();if(stuckAt(t))await seekTo(t+.2,400);await seekTo(t,1500);vtSet(t)}
 function jump(t){vt.end=false;try{if(stuckAt(t))v.currentTime=t+.2;v.currentTime=t;vtSet(t)}catch(e){}}
 // Время ролика. На iPhone с включённым микрофоном ролик иногда идёт, а currentTime стоит на начале, и события timeupdate и ended не приходят
 // (запись экрана с iPhone от 27 декабря): отрывок не останавливался, ролик доигрывал до конца, до записи не доходило.
@@ -2058,7 +2060,8 @@ function keepSound(){
 }
 setInterval(keepSound,1000);document.addEventListener('visibilitychange',()=>keepSound());
 // iPhone: без этого Web Audio молчит, когда на телефоне включён беззвучный режим. Под микрофон нужен свой вид, иначе он не включится.
-function audioKind(k){try{if(navigator.audioSession&&navigator.audioSession.type!==k)navigator.audioSession.type=k}catch(e){}}
+// Внутри комнаты запись идёт во фрейме, вид звука тогда ставим и самой странице: в одиночной игре это одна и та же страница.
+function audioKind(k){for(const w of inRoom?[window,parent]:[window])try{const a=w.navigator.audioSession;if(a&&a.type!==k)a.type=k}catch(e){}}
 // iPhone разрешает звук отдельно каждому элементу и только в момент касания, а фон включается сам, посреди ролика.
 // Поэтому при первом касании load() снимает с него запрет, а при каждом следующем будим Web Audio, если система его остановила.
 let bgFree=false;
@@ -2317,19 +2320,21 @@ function takeBuf(s){ // прочитанный дубль держим вмес�
 // Проверка звука на телефоне: адрес игры с ?zvuk показывает вверху, что происходит с голосом и фоном. Обычный игрок этого не видит.
 const sndTest=/[?&]zvuk\b/.test(location.search)?(()=>{
   const o=el('div');o.style.cssText='position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);z-index:9999;padding:6px 10px;background:#000;color:#fff;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap';document.body.append(o);
-  let an=null,max=0,bgErr='',last=0,micMs=0,was=false,press=0,first=0,page=0,film=0,pt=0,vt=0,vAt=0;const f=new Float32Array(2048);
+  const evs=[];for(const n of['play','playing','pause','waiting','stalled','seeked','ended','error','emptied'])v.addEventListener(n,()=>{evs.push(n+' '+v.currentTime.toFixed(1));if(evs.length>14)evs.shift()});
+  let an=null,max=0,bgErr='',last=0,micMs=0,was=false,press=0,first=0,page=0,film=0,pt=0,vl=0,vAt=0;const f=new Float32Array(2048);
   // Плавность с последнего нажатия «Записать»: пауза до первого кадра, самая долгая остановка страницы и самая долгая остановка ролика.
   (function look(t){requestAnimationFrame(look);if(!t)return;
     if(busy&&!was){press=t;first=page=film=0;vAt=0}was=busy;const go=!v.paused&&!v.seeking;
-    if(busy){if(pt)page=Math.max(page,t-pt);if(go){if(!vAt||v.currentTime!==vt){if(vAt){film=Math.max(film,t-vAt);first=first||t-press}vAt=t}else film=Math.max(film,t-vAt)}else vAt=0}
-    pt=t;vt=v.currentTime})();
+    if(busy){if(pt)page=Math.max(page,t-pt);if(go){if(!vAt||v.currentTime!==vl){if(vAt){film=Math.max(film,t-vAt);first=first||t-press}vAt=t}else film=Math.max(film,t-vAt)}else vAt=0}
+    pt=t;vl=v.currentTime})();
   setInterval(()=>{
     if(an&&an.context.state==='running'){an.getFloatTimeDomainData(f);for(const x of f)max=Math.max(max,Math.abs(x))}
     const c=actx?actx.currentTime:0,moving=c>last;last=c;const s=segs.find(q=>q.au&&!q.au.paused),p=bgPcm;
     o.textContent='Звук: '+(actx?actx.state:'нет')+', часы '+(moving?'идут':'стоят')+', вид '+(navigator.audioSession?navigator.audioSession.type:'нет')+', микрофон '+(stream?'открыт':'закрыт')
       +'\nГолос: записано '+segs.filter(q=>q.url).length+(segs.some(q=>q.au&&q.au.bad)?', не читается':'')+', '+(s?'играет':'молчит')+', громкость до '+max.toFixed(2)
       +'\nФон: '+(!bgURL?'нет':(!p?'не читался':p.bad?'запасной':p.buf?'прочитан':'читается')+', '+(bgPlaying()?'играет'+(bgSrc?' с '+bgSrc.at.toFixed(1)+' с':''):'молчит'))+(bgErr?', отказ '+bgErr:'')
-      +'\nЗапись, мс: микрофон включался '+Math.round(micMs)+', до первого кадра '+Math.round(first)+', остановка страницы до '+Math.round(page)+', ролика до '+Math.round(film);
+      +'\nЗапись, мс: микрофон включался '+Math.round(micMs)+', до первого кадра '+Math.round(first)+', остановка страницы до '+Math.round(page)+', ролика до '+Math.round(film)
+      +'\nРолик: '+(clipBlob?'из памяти':'с сайта')+', '+v.currentTime.toFixed(1)+' с, счёт '+vt.t.toFixed(1)+(vt.deaf?' по часам':'')+', '+(v.paused?'стоит':'идёт')+', готовность '+v.readyState+(v.error?', ошибка '+v.error.code:'')+(evs.length?'\n'+evs.join(' '):'');
   },200);
   return{tap(n){an=n.context.createAnalyser();n.connect(an)},bg(e){bgErr=e.name},mic(ms){micMs=ms}};
 })():null;
@@ -2442,7 +2447,7 @@ document.addEventListener('touchstart',()=>{},{passive:true}); // без это�
 function phoneFit(){if(phoneMQ.matches)$('wavRow').append($('dubMine'));else $('dubGo').after($('dubMine'));if(!busy&&!$('dub').hidden)requestAnimationFrame(()=>drawWaves(0))}
 phoneMQ.addEventListener('change',phoneFit);phoneFit();
 v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)$('stage').style.setProperty('--ar',v.videoWidth/v.videoHeight)});
-$('dubGo').addEventListener('click',()=>{if(busy)halt();else recordLine()});
+$('dubGo').addEventListener('click',()=>{if(busy)halt();else{if(studio.on)studioTap();recordLine()}});
 // Отклик на касание сразу, не дожидаясь click; на Android ещё и короткая вибрация.
 $('dubGo').addEventListener('pointerdown',()=>{$('dubGo').classList.add('press');if(phoneMQ.matches&&navigator.vibrate)navigator.vibrate(12)});
 for(const n of['pointerup','pointercancel','pointerleave'])$('dubGo').addEventListener(n,()=>$('dubGo').classList.remove('press'));
@@ -4336,21 +4341,37 @@ function rulesDraw(now){
    room.html открывает игру во фрейме, отдаёт ей ролик и получает готовые записи. Со страницей говорим только в пределах своего сайта. */
 const studio={on:WEB&&location.hash==='#studio'&&parent!==window,key:'',sending:false};
 const studioSay=m=>parent.postMessage(Object.assign({dub:1},m),location.origin);
+// Ролик играем так же, как в одиночной игре: по ссылке с сайта, а не из памяти. Присланный хозяином файл нужен, когда ролика на сайте нет
+// (своё видео игрока, другая версия у хозяина) или у телефона нет промокода: замок закрытых роликов проверяет сервер, как обычно.
+async function studioFiles(m){
+  const c=m.entry||{},id=String(c.id||''),own=async(u,b)=>{const r=await fetch(u,{method:'HEAD',signal:AbortSignal.timeout(3000)});return r.ok&&+r.headers.get('content-length')===b.size};
+  if(/^[\w-]+$/.test(id)&&c.video)for(const base of [typeof FRIENDS==='undefined'?'':FRIENDS,BASE])if(base)try{
+    const dir=base+id+'/',q=await Promise.all([own(encodeURI(dir+c.video),m.video),!m.bg||!!c.bg&&own(encodeURI(dir+c.bg),m.bg)]);
+    if(q.every(Boolean))return{video:dir+c.video,bg:m.bg?dir+c.bg:null,blob:false};
+  }catch(e){}
+  // Файл пришёл кусками: собираем его в один цельный.
+  const one=async b=>URL.createObjectURL(new Blob([await b.arrayBuffer()],{type:b.type}));
+  return{video:await one(m.video),bg:m.bg?await one(m.bg):null,blob:true};
+}
+// iPhone разрешает звук отдельно каждому видео и только в момент касания. В одиночной игре ролик открывает касание карточки,
+// а здесь он открывается сам, по сообщению от страницы комнаты. Поэтому первое нажатие «Записать» загружает его ещё раз.
+function studioTap(){if(studio.tapped!==clipKey){studio.tapped=clipKey;v.load()}}
 async function studioDone(){
   if(studio.sending||busy)return;studio.sending=true;
   try{const lines=[];for(let n=0;n<segs.length;n++){const s=segs[n];if(s.url)lines.push({n,pre:s.pre,post:s.post,gain:s.gain,score:s.score,guess:s.guess,audio:await(await fetch(s.url)).blob(),cam:s.cam&&s.cam.url===s.url?s.cam.blob:null})}
     studioSay({t:'done',key:studio.key,lines})}finally{studio.sending=false}
 }
 if(studio.on){
-  document.body.classList.add('studio');
-  addEventListener('message',e=>{
+  document.body.classList.add('studio');let asked=0;
+  addEventListener('message',async e=>{
     const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||m.dub!==1)return;
-    if(m.t==='stop'){v.pause();micOff();camStop();return}
+    if(m.t==='stop'){asked++;v.pause();micOff();camStop();return}
     if(m.t!=='open'||busy)return;
     if(studio.key===m.key&&!$('work').hidden){nowWho(m.who);camSync();return}
     if(clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:'dub'});
-    studio.key=m.key;if(!kept.has(m.key))kept.set(m.key,{segs:m.segs.map(seg),cur:0,pan:'dub'});
-    openClip({src:URL.createObjectURL(m.video),blob:true,name:m.entry.title,key:m.key,entry:m.entry,who:m.who,bg:m.bg?{src:URL.createObjectURL(m.bg),blob:true}:null});
+    $('work').hidden=true;const n=++asked,f=await studioFiles(m);if(n!==asked)return; // пока ищем файл, прошлый ролик не показываем
+    studio.key=m.key;studio.tapped='';if(!kept.has(m.key))kept.set(m.key,{segs:m.segs.map(seg),cur:0,pan:'dub'});
+    openClip({src:f.video,blob:f.blob,name:m.entry.title,key:m.key,entry:m.entry,who:m.who,bg:f.bg?{src:f.bg,blob:f.blob}:null});
   });
   studioSay({t:'ready'});
 }
