@@ -984,7 +984,7 @@ const dock=document.createElement('div');dock.className='dock';dock.hidden=true;
 function draw(){
   dock.hidden=!((view.kind==='pick'||view.kind==='vote')&&view.tm);if(!dock.hidden)dock.append(timerEl(view.tm.left,view.tm.all));
   if(view.album){if(album&&album.id!==view.album.id)for(const k in dubs)delete dubs[k];album=view.album}else if(!['vote','end','full'].includes(view.kind))album=null;
-  const addDubs=()=>{if(!album||view.kind==='vote')return;const d=el('div','dubs');d.id='dubs';main.append(d);paintDubs()};
+  const addDubs=()=>{if(!album||view.nodubs||view.kind==='vote')return;const d=el('div','dubs');d.id='dubs';main.append(d);paintDubs()};
   if(view.kind!=='record'&&frame&&!frame.hidden){studio(false);toFrame({t:'stop'})}
   winPlay(view.win);
   const o=view,y=scrollY,stay=o.kind==='pick'&&pickBox.isConnected,y0=stay?pickBox.getBoundingClientRect().top:0,to=o.kind==='pick'?pickHead:main;$('top').textContent=(o.name||name)+(o.code?' · '+o.code:'');

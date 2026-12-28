@@ -2528,7 +2528,8 @@ function finStop(){if(!fin.on)return;fin.on=false;v.pause();segs.forEach(s=>{if(
 // На iPhone с открытым микрофоном весь звук тише и хрипит, поэтому к премьере его отпускаем; для новой записи он включится сам.
 // Вместе с микрофоном меняем и Web Audio: созданный до включения микрофона, на iPhone он может замолчать.
 function micFree(){if(!stream||!navigator.audioSession)return;micOff();segs.forEach(s=>{if(s.au)s.au.pause();s.au=null});const c=actx;actx=null;if(c)c.close().catch(()=>{})}
-function finStart(){v.pause();micFree();v.muted=false;jump(0);setMode('dub');bgLoad();camAhead(0);segs.forEach(s=>{if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
+function finStart(){$('dl').closest('.finrow').hidden=party.on&&party.phase!=='final'; // в комнате скачивают в итогах, а не на показе перед голосованием
+  v.pause();micFree();v.muted=false;jump(0);setMode('dub');bgLoad();camAhead(0);segs.forEach(s=>{if(s.url)takeAudio(s)});$('dlNote').hidden=true;$('dlPickRow').hidden=true;dlSolo('');if(!fin.on){fin.on=true;requestAnimationFrame(finTick)}}
 // Записи с камеры открываем по очереди, за 4 секунды до реплики: все сразу браузер открывал как раз в момент старта ролика.
 function camAhead(t){for(const s of segs)if(s.a<t+4&&s.b>t&&camTake(s)&&!s.cam.el){camEl(s);return}}
 function finTick(){
@@ -3298,6 +3299,7 @@ function cueNext(){
   e.src=url;
 }
 
+const noDubs=ph=>['rules','show','vote','result'].includes(ph); // идут правила, показ или голоса: прошлые дубли не предлагаем ни на общем экране, ни на телефонах
 /* что видит каждый телефон */
 function viewFor(p){
   const R=party.rounds[party.r],o={t:'view',code:party.code,name:p.name,kind:'wait',head:'',text:''};
@@ -3321,7 +3323,7 @@ function viewFor(p){
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}));if(party.win)o.win=winFor(party.win,p)}
   if(ph==='lobby'||ph==='rules'||ph==='pick')o.zoo=zooView(p);
   if(ph==='record'&&!p.aud)o.who=whoOf(p.id); // его имя и животное в шапке экрана записи
-  if(party.album&&ph!=='vote')o.album=albumView(party.album);
+  if(party.album&&ph!=='vote'){o.album=albumView(party.album);if(noDubs(ph))o.nodubs=1}
   return o;
 }
 const tally=R=>[0,1].map(i=>Object.values(R.votes).filter(x=>x===i).length);
@@ -3533,7 +3535,7 @@ function partyDraw(){
     }else B.append(el('h2',null,'Игра окончена'));
     const r=el('div','pagain');r.append(picBtn(btn('',startPick,'red'),'again','Сыграть ещё'));B.append(r);
   }
-  if(party.album&&!['rules','show','vote','result'].includes(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
+  if(party.album&&!noDubs(ph)){const d=el('div');d.id='dubs';B.append(d);albumDraw()}
   if(keep&&$(keep[0])){const x=$(keep[0]);x.focus();try{x.setSelectionRange(keep[2],keep[2])}catch(e){}}
 }
 
