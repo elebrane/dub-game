@@ -399,9 +399,15 @@ function peekEl(){
   const C=window.AudioContext||window.webkitAudioContext;if(C&&/^https?:$/.test(location.protocol)){const c=peek.ctx=new C();peek.amp=c.createGain();c.createMediaElementSource(e).connect(peek.amp);peek.amp.connect(c.destination)}
   return e;
 }
+// На время записи звук на телефоне нужен только ролику и микрофону. В одиночной игре звуковой движок один, а здесь второй, от отрывков,
+// оставался бы включённым на этой странице рядом с записью во фрейме. Поэтому закрываем его, следующее нажатие вне записи заведёт новый.
+function peekDrop(){
+  peekStop();clearTimeout(peek.wait);const e=peek.el,c=peek.ctx;peek.el=peek.ctx=peek.amp=null;
+  if(e){e.pause();e.removeAttribute('src');e.load();e.remove()}if(c)c.close().catch(()=>{});
+}
 // Удержание для Safari не считается нажатием, и звук он не даст. Поэтому проигрыватель заранее будит обычное нажатие, например «Войти».
 document.addEventListener('click',()=>{
-  if(!navigator.maxTouchPoints||peek.el||!joined)return;const e=peekEl();if(peek.ctx)peek.ctx.resume();
+  if(!navigator.maxTouchPoints||peek.el||!joined||frame&&!frame.hidden)return;const e=peekEl();if(peek.ctx)peek.ctx.resume();
   e.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';const p=e.play();if(p)p.catch(()=>{});
 });
 // Мышь на карточке: отрывок просим почти сразу, играем через 0,22 с. Пока список едет, карточки сами проходят под мышью, поэтому ждём остановки.
@@ -496,8 +502,8 @@ setInterval(()=>{ // один ролик за раз; если связь про
 function studio(show){if(frame)frame.hidden=!show;document.body.style.overflow=show?'hidden':''}
 const toFrame=m=>frame.contentWindow.postMessage(Object.assign({dub:1},m),location.origin);
 function openStudio(t){
-  const c=clips[t.r];if(!c||!c.ready)return;const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,video:c.video,bg:c.bg,who:view.who||{n:view.name||name}});
-  if(!frame){frame=el('iframe');frame.id='studio';frame.title='Запись озвучки';frame.allow='microphone; camera; autoplay; fullscreen';frame.src='index.html#studio';document.body.append(frame)}
+  const c=clips[t.r];if(!c||!c.ready)return;peekDrop();const push=()=>toFrame({t:'open',key:c.k,entry:c.entry,segs:c.segs,video:c.video,bg:c.bg,who:view.who||{n:view.name||name}});
+  if(!frame){frame=el('iframe');frame.id='studio';frame.title='Запись озвучки';frame.allow='microphone; camera; autoplay; fullscreen';frame.src='index.html#studio';if(/[?&]zvuk\b/.test(location.search))frame.src=frame.src.replace('#','?zvuk#');document.body.append(frame)}
   frame.onpush=push;if(frameReady)push();studio(true);
 }
 addEventListener('message',e=>{
