@@ -202,10 +202,6 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 #party .head span{color:var(--muted)}
 #party h2{font-size:clamp(24px,3.6vw,40px);line-height:1.1;margin:0 0 8px}
 #party .lead{font-size:clamp(17px,1.8vw,21px);margin:0 0 18px;color:var(--cream)}
-.pjoin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin-bottom:20px}
-.pjoin>div:first-child{container-type:inline-size}
-.pcode{font-family:var(--display);font-size:11vw;font-size:calc(100cqw/var(--em,4.2));line-height:1;color:var(--cinnabar);letter-spacing:.04em;margin-right:-.04em;white-space:nowrap}
-.pqr{background:#fff;border-radius:16px;padding:12px;width:clamp(150px,22vw,230px)}.pqr svg{display:block;width:100%;height:auto}
 .plist{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px;padding:0;list-style:none}
 .plist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--lacquer)}
 .plist li.off{opacity:.5}.plist li.ok{border-color:var(--cream)}
@@ -222,7 +218,7 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .plist li.zoo>.zb.zb{margin:0;padding:0;border:0;background:none;cursor:pointer;line-height:0;border-radius:14px}.zb canvas{transition:transform .2s}.zb:hover canvas{transform:scale(1.06)}
 .plist .btn{margin-top:8px}
 .plist .kick{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px;font-size:18px;line-height:1}
-.plink{display:flex;gap:10px;align-items:center;margin-top:14px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
+.plink{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px;font-size:18px}.plink span{min-width:0;overflow-wrap:anywhere}.plink small{color:var(--muted)}
 .ptask{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.ptask .note{margin:0}
 .pshow{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}.pshow input{width:22px;height:22px;margin:0;accent-color:var(--cinnabar);cursor:inherit}
 .padd{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
@@ -242,7 +238,6 @@ body.inparty #setBtn,body.inparty #fin .total,body.inparty #lines,body.inparty #
 .dub>.note{grid-column:1/-1;margin:0}
 @media (max-width:620px){.dub .row{flex-wrap:nowrap}}
 #partyFin{text-align:center;margin-bottom:16px}#partyFin h2{overflow-wrap:anywhere}
-@media (max-width:720px){.pjoin{grid-template-columns:1fr}}
 /* Кто с кем: игроки друг против друга, под ними их ролики по порядку. Одинаково в index.html и room.html. */
 .vs{display:grid;grid-template:"a v b" auto "a c b" auto/minmax(0,230px) minmax(0,320px) minmax(0,230px);justify-content:center;align-items:center;gap:14px clamp(12px,4vw,56px);margin-bottom:18px}
 .vs .p{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}.vs .p:first-child{grid-area:a}.vs .p+.p{grid-area:b}
@@ -521,11 +516,33 @@ body{background:var(--lacquer);background-image:none}
 .btn.primary:hover{background:#fff}
 .btn.red{background:var(--cinnabar);border-color:var(--cinnabar);font-family:var(--display);font-weight:400;box-shadow:0 0 0 8px rgba(229,53,31,.18);animation:breathe 1.8s ease-in-out infinite}
 .btn.red:hover{background:#ff4a32}
-/* набор комнаты: слева кто за этим компьютером, справа крупная «Начать игру», на телефоне она во всю ширину */
-.lobbygo{display:flex;gap:8px 24px;justify-content:space-between;align-items:flex-end;padding:0 8px 14px 0}
-.lobbygo>div:first-child{flex:1;min-width:0}.lobbygo .padd{margin:0}.lobbygo>div:last-child{display:grid;gap:18px;justify-items:center}
-.lobbygo .btn.red{font-size:clamp(24px,2.6vw,32px);line-height:1.15;padding:20px 46px}
-@media (max-width:720px){.lobbygo{display:block;padding:0 8px 14px}.lobbygo .padd{margin:0 -8px 26px}.lobbygo .pshow{margin-left:-8px}.lobbygo .btn.red{width:100%;padding:20px}}
+/* Набор комнаты. Слева крупный QR и под ним полная ссылка, справа для тех, кто вводит сам: адрес сайта, код и места игроков. Внизу кто за этим компьютером и крупная «Начать игру».
+   --q: сторона QR, зависит от высоты окна, чтобы экран помещался без прокрутки. */
+body.lobby #party{--q:clamp(250px,50vh,540px);position:relative;padding:22px 28px 28px}
+body.lobby #party .head{position:absolute;right:28px;top:22px;z-index:1;margin:0}
+body.lobby #party .lead{padding-right:64px}
+.pjoin{display:grid;grid-template-columns:var(--q) minmax(0,1fr);gap:40px;margin-bottom:24px}
+.pqr svg{display:block;width:100%;height:auto}
+.pside{display:flex;flex-direction:column;min-width:0}
+.psite{font-family:var(--display);font-size:clamp(26px,3.2vw,44px);line-height:46px;color:var(--cream)}
+.pword{container-type:inline-size;width:calc(100% - 64px);max-width:460px;margin:18px 0 24px}
+/* Код занимает строку от края до края букв: --ink ширина букв, --lsb пустой край первой буквы, --cap высота, --dy сдвиг строки (codeFit). */
+.pcode{height:calc(var(--cap)*1em);font-family:var(--display);font-size:calc(100cqw/var(--ink));line-height:var(--cap);letter-spacing:.04em;white-space:nowrap;color:var(--cinnabar)}
+.pcode span{position:relative;display:block;left:calc(var(--lsb)*-1em);top:calc(var(--dy)*1em)}
+/* места игроков: до трёх крупно, дальше по пять в ряд. Пустой круг: ещё не хватает игрока */
+.plist.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px;align-items:start;margin:auto 0 0}
+.plist.seats li.zoo{width:auto;margin-left:-11px}.plist.seats li.zoo span{font-size:15px}
+.plist.seats li:not(.zoo,.seat){grid-column:span 2;flex-wrap:wrap}
+.plist .seat{aspect-ratio:1;width:88px;margin-top:12px;padding:0;border:2px dashed rgba(244,234,219,.28);border-radius:50%;background:none}
+@media (min-width:1000px){.plist.seats.few{grid-template-columns:repeat(3,minmax(0,1fr))}.plist.few .zc{width:168px;height:157px}.plist.few .seat{width:123px;margin-top:17px}.plist.seats.few li.zoo{margin-left:-15px}.plist.seats.few li.zoo span{font-size:19px}}
+.lobbygo{display:flex;gap:24px;justify-content:space-between;align-items:flex-end}
+.lobbygo>div:first-child{flex:1;min-width:0}.lobbygo .padd{flex-wrap:nowrap;margin:0}.lobbygo .note{margin:0}.lobbygo>div:last-child{display:flex;gap:16px 24px;align-items:center;justify-content:center}
+.lobbygo .btn.red{font-size:clamp(24px,2.6vw,32px);line-height:1.15;padding:22px 42px;white-space:nowrap}
+@media (max-width:720px){
+  body.lobby #party{--q:min(250px,62vw);padding:16px 16px 20px}body.lobby #party .head{right:16px;top:14px}
+  .pjoin{grid-template-columns:minmax(0,1fr);gap:22px;justify-items:center}.pqr{width:var(--q)}.pside{width:100%;align-items:center}.pword{width:var(--q)}
+  .plist.seats{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.lobbygo{display:block}.lobbygo>div:last-child{flex-direction:column}.lobbygo .padd{margin-bottom:26px}.lobbygo .btn.red{width:100%;padding:20px}
+}
 /* экран выбора: слева что происходит, справа крупный таймер, его видно всем, кто смотрит на экран хозяина. Пока за этим компьютером выбирают ролик из списка, таймер висит в углу */
 .picktop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-bottom:22px}#party .picktop h2{font-size:clamp(34px,5vw,64px);line-height:1.08;margin:0}
 .timer{display:block;width:324px;height:270px}
@@ -3133,10 +3150,27 @@ const send=(p,m)=>{if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}};
 // Код комнаты: четыре буквы, одинаковые на вид в русском и английском. Внутри и в ссылке они латинские, русские заменяет readCode в room.html.
 // Только согласные В, К, М, Н, Т, чтобы не складывались слова, и только коды из этого списка: он просмотрен целиком на неприличные сочетания, в том числе задом наперёд.
 const CODES='BKBH BKBT BKMK BKMH BKMT BKTK BHBK BHBT BHKM BHKH BHKT BHMK BHMH BHMT BHTK BTBK KBKM KBKT KBHB KBHK KBHM KBTB KMKB KMKH KMKT KMHB KMHK KMHM KMTK KMTM KMTH KHBK KHBH KHKM KHMK KHMH KTKB KTKM KTKH KTMK KTMH KTMT KTHB MKBK MKBH MKBT MKMH MKMT MKHB MKHK MKHM MKTK MKTM MKTH MHBK MHBH MHKM MHKH MHMK MTKM MTKH MTKT MTMK MTMH HBKB HBKM HBKT HBHK HBHM HBHT HKMK HKMH HKMT HKHB HKHM HKTK HKTM HKTH HMKB HMKM HMKH HMKT HMHB HMHK HMTK HMTM HMTH HTKM HTKH HTKT HTMK HTMH HTMT TBKB TBKM TBKT TBHB TBHT TKBK TKBH TKBT TKMK TKMH TKMT TKHB TKTM TKTH TMKB TMKM TMKH TMKT TMHB TMTK TMTH THBH THBT'.split(' ');
-// Ширина кода в долях кегля: буквы разной ширины, а код должен занимать всю строку (.pcode). Пока шрифт не загружен, берём самую большую.
-function codeEm(c){
-  const f='100px "Dela Gothic One"';if(!document.fonts.check(f,c)){document.fonts.load(f,c).then(l=>{if(l.length&&party.phase==='lobby')partyDraw()}).catch(()=>{});return 4.2}
-  const x=document.createElement('canvas').getContext('2d');x.font=f;return (x.measureText(c).width+12)/100+.01;
+// Размеры букв кода в долях кегля: по ним код встаёт ровно по краям строки (.pcode), без пустых полей шрифта. Пока шрифт не загружен, берём размеры запасного и рисуем заново, когда загрузится.
+function codeFit(e,c){
+  const f='100px "Dela Gothic One"',x=document.createElement('canvas').getContext('2d');x.font=f+',Georgia,serif';
+  if(!document.fonts.check(f,c))document.fonts.load(f,c).then(l=>{if(l.length&&party.phase==='lobby')partyDraw()}).catch(()=>{});
+  const m=x.measureText(c),last=x.measureText(c.slice(-1)),lsb=-m.actualBoundingBoxLeft/100,rsb=(last.width-last.actualBoundingBoxRight)/100,cap=m.actualBoundingBoxAscent/100;
+  const v={ink:m.width/100+.04*(c.length-1)-lsb-rsb+.004,lsb,cap,dy:cap/2-(m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/200};
+  for(const k in v)e.style.setProperty('--'+k,v[k].toFixed(4));
+}
+// QR в виде игры: соседние клетки слиты и скруглены, в середине «!» из логотипа. Адрес заглавными: так он короче в QR, клетки крупнее, а запас на ошибки (Q) закрывает место под «!».
+// Рамки трёх угловых меток оставлены с прямыми углами: со скруглёнными часть сканеров QR не находит.
+function qrArt(url){
+  const g=qrcode(0,'Q');g.addData(url.toUpperCase(),'Alphanumeric');g.make();
+  const N=g.getModuleCount(),mid=(N-1)/2,PAD=3,S=N+2*PAD,R=.5;
+  const eye=(r,c)=>(r<7&&(c<7||c>=N-7))||(r>=N-7&&c<7),logo=(r,c)=>Math.abs(r-mid)<=2&&Math.abs(c-mid)<=2;
+  const on=(r,c)=>r>=0&&c>=0&&r<N&&c<N&&!eye(r,c)&&!logo(r,c)&&g.isDark(r,c);
+  let d='';
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(on(r,c)){
+    const x=c+PAD,y=r+PAD,u=on(r-1,c),b=on(r+1,c),l=on(r,c-1),t=on(r,c+1),[p,q,s,w]=[u||l,u||t,b||t,b||l].map(k=>k?0:R);
+    d+=`M${x+p} ${y}H${x+1-q}A${q} ${q} 0 0 1 ${x+1} ${y+q}V${y+1-s}A${s} ${s} 0 0 1 ${x+1-s} ${y+1}H${x+w}A${w} ${w} 0 0 1 ${x} ${y+1-w}V${y+p}A${p} ${p} 0 0 1 ${x+p} ${y}Z`}
+  const mark=(x,y)=>`<rect x="${x+PAD+.5}" y="${y+PAD+.5}" width="6" height="6" fill="none" stroke="#0e0c0b"/><rect x="${x+PAD+2}" y="${y+PAD+2}" width="3" height="3" rx=".5" fill="#e5351f"/>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="QR-код со ссылкой на комнату"><rect width="${S}" height="${S}" rx="2" fill="#f4eadb"/><path d="${d}" fill="#0e0c0b" stroke="#0e0c0b" stroke-width=".02"/>${mark(0,0)+mark(N-7,0)+mark(0,N-7)}<g transform="translate(${S/2} ${S/2}) scale(.108) translate(-32 -32.5)"><path d="M26 8H38Q41 8 40.8 11L39.4 33Q39.2 36 36.4 36H27.6Q24.8 36 24.6 33L23.2 11Q23 8 26 8Z" fill="#0e0c0b"/><circle cx="32" cy="48" r="9" fill="#e5351f"/></g></svg>`;
 }
 // Рядом с прямой связью у комнаты есть запасная, через сайт (контент/_сеть/rele.js): по ней входят те, у кого прямая не строится. Комната открыта, если работает хотя бы одна.
 function phoneConn(c,mine){c.on('data',m=>{if(mine())onPhone(c,m)});c.on('close',()=>{const p=party.players.find(q=>q.conn===c);if(p){p.conn=null;partyDraw()}})}
@@ -3452,23 +3486,27 @@ function partyDraw(){
   if(!party.on)return;for(const p of party.players)if(p.conn)send(p,viewFor(p));
   loopRun();
   const B=$('partyBody'),R=party.rounds[party.r],ph=party.phase,f=document.activeElement,keep=f&&B.contains(f)&&f.id?[f.id,f.value,f.selectionStart]:null,draft=$('partyName')?$('partyName').value:'';
-  $('partyTop').textContent=ph==='lobby'?'Код комнаты':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
+  $('partyTop').textContent=ph==='lobby'?'':(party.net==='ok'?'Комната '+party.code:'Комната')+(['show','vote','result'].includes(ph)?' · ролик '+(party.r+1)+' из '+party.rounds.length:'');
   B.textContent='';
   const btn=(text,fn,cls)=>{const b=el('button','btn '+(cls||''),text);b.type='button';b.addEventListener('click',()=>{if(!busy)fn()});return b},row=(...x)=>{const r=el('div','row');r.append(...x);return r};
   if(ph==='lobby'){
     pickReel();
-    const j=el('div','pjoin'),l=el('div');
+    const j=el('div','pjoin'),l=el('div'),pl=people(true),ok=party.net==='ok';
     if(party.net==='ok'){
-      const cd=el('div','pcode',party.code);cd.style.setProperty('--em',codeEm(party.code));l.append(cd);
+      const q=el('div','pqr');q.innerHTML=qrArt(ROOM_LINK+party.code);l.append(q);
       const w=el('div','plink'),u=ROOM_LINK+party.code,a=el('span',null,u.replace('https://','')),cp=el('button','icon'),name=party.copied?'Ссылка скопирована':'Скопировать ссылку';
       cp.id='partyCopy';cp.type='button';cp.title=name;cp.setAttribute('aria-label',name);cp.innerHTML=party.copied?ICON_OK:ICON_COPY;
       // Если браузер не дал скопировать, выделяем ссылку, чтобы её можно было взять вручную.
       cp.addEventListener('click',()=>copyText(u).then(k=>{if(!k){getSelection().selectAllChildren(a);return}clearTimeout(party.copied);party.copied=setTimeout(()=>{party.copied=0;partyDraw()},2000);partyDraw()}));
       w.append(a,cp);if(party.copied)w.append(el('small',null,'Скопировано'));l.append(w);
-      const q=el('div','pqr'),g=qrcode(0,'M');g.addData(ROOM_LINK+party.code);g.make();q.innerHTML=g.createSvgTag({scalable:true,margin:0});j.append(l,q);
+      const side=el('div','pside'),word=el('div','pword'),cd=el('div','pcode');cd.setAttribute('role','img');cd.setAttribute('aria-label','Код комнаты: '+party.code);cd.append(el('span',null,party.code));codeFit(cd,party.code);word.append(cd);
+      pl.classList.add('seats');if(!party.players.length)pl.textContent='';
+      for(let i=actors().length;i<MINP;i++){const s=el('li','seat');s.setAttribute('aria-hidden','true');pl.append(s)}
+      pl.classList.toggle('few',pl.children.length<=MINP);
+      side.append(el('div','psite',new URL(ROOM_LINK).host),word,pl);j.append(l,side);
     }else{l.append(el('p','lead',party.net==='wait'?'Открываю комнату…':party.net==='nolib'?'Вход по ссылке не работает: рядом с игрой нет папки «контент/_сеть». Впишите игроков ниже, голосовать можно на этом экране.':'Вход по ссылке сейчас не работает: нет связи с сервером комнат. Впишите игроков ниже, голосовать можно на этом экране.'));
-      if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.append(l)}
-    B.append(j,people(true));
+      if(party.net==='fail')l.append(btn('Попробовать снова',()=>{if(party.peer)party.peer.destroy();netStart();partyDraw()},'sm'));j.style.display='block';j.append(l)}
+    B.append(j);if(!ok)B.append(pl);
     // Тем, кто играет за этим устройством, животное меняют здесь: ряд открывается, когда игрока вписали, и по нажатию на его животное.
     const z=party.players.find(p=>p.id===party.zooFor&&p.zoo!=null);
     if(z){const w=el('div','zfor');w.append(el('b',null,z.name),zooPick(z.zoo,zooBusy(z),a=>{party.zooFor='';zooSet(z,a)}));B.append(w)}
