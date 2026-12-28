@@ -224,7 +224,7 @@ let code='',name=mem.get('dub:room:name'),peer=null,conn=null,joined=false,last=
 const CODE_ABC='ABEKMHOPCTYX',CODE_RU='АВЕКМНОРСТУХ';
 const readCode=t=>[...t.trim().toUpperCase()].map(x=>CODE_ABC[CODE_RU.indexOf(x)]||({Ё:'E','0':'O'})[x]||x).join('');
 const codeOk=c=>c.length===4&&[...c].every(x=>CODE_ABC.includes(x));
-// Код из ссылки partyv.ru/dublyash/KTKB (или …/room/#KTKB).
+// Код из ссылки partyv.ru/KTKB (или …/dublyash/KTKB, …/room/#KTKB).
 const asCode=x=>{let c='';try{c=readCode(decodeURIComponent(x))}catch(e){}return codeOk(c)?c:''};
 const pathCode=()=>asCode(location.pathname.replace(/\/$/,'').split('/').pop()),linkCode=()=>pathCode()||asCode(location.hash.slice(1));
 // Домой ведут стрелка и название, но только пока игрок не в комнате: случайное касание не должно выбрасывать из игры.
