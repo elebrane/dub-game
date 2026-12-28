@@ -739,6 +739,8 @@ body.inwork .mast:has(#nowWho:not([hidden])) .logo{display:none}
    а слева отступ шириной с ухо, поэтому красная всегда посередине и не прыгает. На телефоне ухо стоит у дорожки, и отступ не нужен. */
 #dub .ctl .icon{transition:background .2s,transform .35s var(--ease),opacity .3s}
 #dub .ctl .icon[hidden]{display:grid!important;visibility:hidden;opacity:0;transform:scale(.4)}
+/* Идёт запись (от нажатия до готового дубля или «Стоп»): на экране только красная кнопка, остальные спрятаны, а место под ними остаётся. */
+#dub.taking .icon{visibility:hidden;opacity:0;transform:scale(.4)}
 #dub .ctl:has(#dubMine) #dubPrev{margin-left:calc(var(--sd) + 26px)}
 /* Подсказки под кнопками: только для мыши, текст берётся из aria-label. Кнопка под мышью не пульсирует, иначе прыгал бы и текст. Во время записи подсказки нет. */
 @media (hover:hover) and (pointer:fine){
@@ -1828,7 +1830,7 @@ async function playRange(a,b,muted,onStart,onTick,hold=()=>true){
       requestAnimationFrame(f)}catch(e){rej(e)}})()});
   }finally{clearInterval(edge);ranging=false}
 }
-async function guard(fn){if(busy)return;busy=true;detShow(false);stopFlag=false;lock(true);bgLoad();try{await fn()}finally{v.pause();stopFlag=false;stoppable(false);recFace(false);recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
+async function guard(fn){if(busy)return;busy=true;detShow(false);stopFlag=false;lock(true);bgLoad();try{await fn()}finally{v.pause();stopFlag=false;stoppable(false);recFace(false);$('dub').classList.remove('taking');recPhase('');bgOn=null;bgTick(0,false);v.muted=false;gapCard();busy=false;lock(false);flag()}}
 // Пока идёт запись, главная кнопка (и пробел) останавливает её. Нажатие в первые 0,4 с не считаем: это двойной щелчок по «Записать».
 let haltAt=0;
 function stoppable(on){haltAt=on?performance.now():0;const b=$('dubGo');if(on){b.disabled=false;goFace('Стоп',true)}else{b.disabled=busy;goLabel()}}
@@ -2345,6 +2347,7 @@ function takeAudio(s){
   return au;
 }
 function recordLine(){return guard(async()=>{
+  $('dub').classList.add('taking');
   const s=segs[cur],len=s.b-s.a;ac();recFace(camOn&&!camBad);
   if(!await micOn()){dubSay('Микрофон недоступен. Разрешите его для этой страницы в браузере.');return}
   if(camOn&&!camBad&&!(camStream&&camStream.active)){
