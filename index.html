@@ -4272,6 +4272,14 @@ const rulesArt=(()=>{
   // имя игрока: длинное сначала мельчает, потом обрывается многоточием
   const name=(x,s,X,Y,k,max,c=CR)=>{const w=z=>{x.font='700 '+k+'px '+TXT;return x.measureText(z).width};let z=max/w(s);if(z<.7){const l=[...s];while(l.length>1&&w(l.join('').trimEnd()+'…')*.7>max)l.pop();s=l.join('').trimEnd()+'…';z=max/w(s)}text(x,s,X,Y,k*Math.min(1,z),c)};
   // голова игрока p в круге, под ней имя размером k не шире max; m как в zooHead: 0 говорит, 1 думает, 2 рад
+  // Затемнить рисунок целиком. Полупрозрачность каждой части зверя отдельно не годится: части просвечивают друг через друга.
+  // Рисуем на запасном холсте вокруг (X,Y), красим поверх нарисованного тёмным и кладём на сцену уже одним куском.
+  let shade=null;
+  const dim=(x,X,Y,R,a,f)=>{
+    const m=x.getTransform(),k=Math.hypot(m.a,m.b),n=Math.ceil(2*R*k),s=shade||=document.createElement('canvas'),z=s.getContext('2d'),l=Math.round(m.e+X*m.a+Y*m.c-n/2),u=Math.round(m.f+X*m.b+Y*m.d-n/2);
+    if(s.width!==n)s.width=s.height=n;z.setTransform(1,0,0,1,0,0);z.clearRect(0,0,n,n);z.save();z.setTransform(m.a,m.b,m.c,m.d,m.e-l,m.f-u);f(z);z.restore();
+    z.save();z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='source-atop';z.globalAlpha=a;z.fillStyle=DK;z.fillRect(0,0,n,n);z.restore();
+    x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(s,l,u);x.restore()};
   const ava=(x,p,X,Y,r,t,m=0,s=1,ring=CR,k=0,max=0)=>at(x,X,Y,s,()=>{x.save();x.beginPath();x.arc(0,0,r+r*.08,0,7);x.fillStyle=ring;x.fill();x.scale(r/100,r/100);zooHead(x,p.zoo|0,t,m);x.restore();if(k)name(x,p.name,0,r*1.08+k*1.12,k,max)});
   const FALL=['#3f6fb0','#c25b8a','#2f7f86','#f29a4a','#5b4a9c','#6fae5c'];
   // карточка ролика: кадр из картотеки, а если его нет, цветная заглушка
@@ -4339,7 +4347,7 @@ const rulesArt=(()=>{
       word(x,'Смотрим',t);const f=t<q[1]?0:1,g=reel.length?reel[1%reel.length]:null,p=pop(t-.1);
       x.save();x.globalAlpha=(.1+.02*Math.sin(t*23))*cl(t*3);x.fillStyle=CR;x.beginPath();x.moveTo(80,420);x.lineTo(-190,-215);x.lineTo(350,-215);x.fill();x.restore();
       at(x,80,-60,p,()=>{rr(x,-268,-158,536,316,14);x.fillStyle=CR;x.fill();x.save();rr(x,-260,-150,520,300,8);x.clip();if(g){const z=Math.max(520/g.width,300/g.height)*(1.05+.04*Math.sin(t*.9));x.drawImage(g,-g.width*z/2+Math.sin(t)*8,-g.height*z/2,g.width*z,g.height*z)}else{x.fillStyle=FALL[1];x.fillRect(-260,-150,520,300)}x.restore()});
-      for(const i of[0,1]){const on=f===i&&t>q[0],X=i?265:-105,k=on?1+.05*Math.sin(t*8):.84;x.globalAlpha=on?1:.55;ava(x,C[i],X,212,78,t,on?0:1,p*k,on?RED:CR,28,300);x.globalAlpha=1;
+      for(const i of[0,1]){const on=f===i&&t>q[0],X=i?265:-105,k=on?1+.05*Math.sin(t*8):.84;one=x=>ava(x,C[i],X,212,78,t,on?0:1,p*k,on?RED:CR,28,300);if(on)one(x);else dim(x,X,212,190,.45,one);
         if(on)for(let n=0;n<3;n++){const u=(t*1.6+n/3)%1;x.strokeStyle=RED;x.globalAlpha=(1-u)*.9;x.lineWidth=6;x.beginPath();x.arc(X,212,92+u*46,-1.05,-.35);x.stroke();x.beginPath();x.arc(X,212,92+u*46,Math.PI+.35,Math.PI+1.05);x.stroke();x.globalAlpha=1}}
     },
     (x,t,d,q,C)=>{ // голосование: голосуют остальные, точки летят к тем, чей дубль понравился
