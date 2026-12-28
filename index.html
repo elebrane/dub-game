@@ -2300,14 +2300,17 @@ function fitBuf(ctx,buf,s){
 }
 // То же, но в отдельном потоке: на показе реплики приходят с телефонов ещё не выровненными, и этот расчёт останавливал картинку как раз при старте ролика.
 let fitJobs=null;
-function fitLater(ctx,buf,s){
+function fitWorker(){
   if(!fitJobs)try{
-    const src='const VHZ='+VHZ+',pct='+pct+';'+[to8k,speechDb,voiceDb,limit,voiceFit].join('\n')+';onmessage=e=>{const [id,...a]=e.data,o=voiceFit(...a);postMessage([id,o],[o.buffer])}';
+    const src='const VHZ='+VHZ+',pct='+pct+';'+[to8k,speechDb,voiceDb,limit,voiceFit].join('\n')+';onmessage=e=>{const [id,...a]=e.data;if(a[0]==="limit"){const ch=a[1];limit(ch,a[2],a[3]);postMessage([id,ch],ch.map(c=>c.buffer));return}const o=voiceFit(...a);postMessage([id,o],[o.buffer])}';
     const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map();let id=0;
     const fail=()=>{fitJobs={run:null};for(const q of wait.values())q(null);wait.clear()};w.onerror=fail;w.onmessage=e=>{const q=wait.get(e.data[0]);wait.delete(e.data[0]);if(q)q(e.data[1])};
-    fitJobs={run:(...a)=>new Promise(ok=>{wait.set(++id,ok);w.postMessage([id,...a],[a[0].buffer])})};
+    fitJobs={run:(...a)=>new Promise(ok=>{wait.set(++id,ok);w.postMessage([id,...a],a[0]==="limit"?a[1].map(c=>c.buffer):[a[0].buffer])})};
   }catch(e){fitJobs={run:null}}
-  if(!fitJobs.run)return Promise.resolve(fitBuf(ctx,buf,s));
+  return fitJobs;
+}
+function fitLater(ctx,buf,s){
+  if(!fitWorker().run)return Promise.resolve(fitBuf(ctx,buf,s));
   return fitJobs.run(monoOf(buf),buf.sampleRate,s.gain||1,Math.max(0,(s.pre||0)-.05)).then(o=>{if(!o)return fitBuf(ctx,buf,s);const b=ctx.createBuffer(1,o.length,buf.sampleRate);b.getChannelData(0).set(o);return b});
 }
 // Уровень громких мест: среднеквадратичное по самым громким 15% отрезков.
@@ -2914,18 +2917,20 @@ async function mixOffline(f,list=segs){
   const gV=off.createGain(),sV=off.createBufferSource();sV.buffer=orig;sV.connect(gV);gV.connect(off.destination);sV.start(0);
   let gB=null;if(bgb){gB=off.createGain();gB.gain.value=0;const sB=off.createBufferSource();sB.buffer=bgb;sB.connect(gB);gB.connect(off.destination);sB.start(0)}
   for(const s of list){
-    if(!s.url)continue;let buf;try{buf=fitBuf(ctx,await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer()),s)}catch(e){continue}
+    if(!s.url)continue;let buf;try{buf=await fitLater(ctx,await ctx.decodeAudioData(await (s.raw||await fetch(s.url)).arrayBuffer()),s)}catch(e){continue}
     gV.gain.setValueAtTime(0,s.a);gV.gain.setValueAtTime(1,s.b);if(gB){gB.gain.setValueAtTime(1,s.a);gB.gain.setValueAtTime(0,s.b)}
     const p0=s.a-(s.pre||0),st=Math.max(0,s.a-headOf(s)),n=off.createBufferSource();n.buffer=buf;n.connect(fxIn(off,off.destination));
     n.start(st,st-p0,Math.max(.05,s.b-st+(s.post||0)));
   }
   // Голос вместе с фоном может выйти за предел и захрипеть: пики аккуратно убавляем.
-  const mix=await off.startRendering();limit([mix.getChannelData(0),mix.getChannelData(1)],SR,.98);return mix;
+  const mix=await off.startRendering(),ch=[mix.getChannelData(0),mix.getChannelData(1)];
+  const o=fitWorker().run?await fitJobs.run('limit',ch.map(c=>c.slice()),SR,.98):null;if(o)o.forEach((c,i)=>ch[i].set(c));else limit(ch,SR,.98);return mix;
 }
 // Собирает MP4 из файлов ролика f и записей list. cams: реплики с видео камеры;
 // stick: функция «чьё лицо на герое в момент t», если вместо кружка нужна вырезка;
 // safe: перекодировать всё, кроме H.264, чтобы файл открылся на любом телефоне. say(текст, процент) сообщает, как идёт дело.
-async function buildFast(f,{list,cams:camList,safe,stick},say){
+// rest(мс): передышка после каждого кадра, чтобы сборка в фоне не тормозила страницу; мс — сколько занял кадр.
+async function buildFast(f,{list,cams:camList,safe,stick,rest},say){
   if(!window.VideoEncoder||!window.AudioEncoder||!window.OfflineAudioContext)throw new Error('браузер без WebCodecs');
   const MB=await loadMB();
   say('Свожу звук…',0);const mixed=await mixOffline(f,list);
@@ -2954,13 +2959,13 @@ async function buildFast(f,{list,cams:camList,safe,stick},say){
       }
       return q.cur;
     };
-    feed=async()=>{let n=0;for await(const smp of new MB.VideoSampleSink(vt).samples()){
+    feed=async()=>{let n=0,at=performance.now();for await(const smp of new MB.VideoSampleSink(vt).samples()){
       smp.draw(cx,0,0,w,h);const k=stick&&stick(smp.timestamp);
       if(k){const tm=k.t-k.s.a+(k.s.pre||0),c=await camGet(k.s,tm);if(c)drawStick(cx,faceAt(smp.timestamp),k.s.cam.fm,tm,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,0,0,w,h)}
       const s=withCam?camAt(smp.timestamp,camList):null,al=s&&stick?camAlpha(s,smp.timestamp):1,c=s&&al>0?await camGet(s,smp.timestamp-s.a+(s.pre||0)):null;
       if(c){cx.globalAlpha=al;camFrame(cx,(x,...a)=>c.draw(x,...a),c.displayWidth,c.displayHeight,w,h);cx.globalAlpha=1}
       await vSrc.add(smp.timestamp,smp.duration);
-      if(++n%15===0)say((withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close()}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
+      if(++n%15===0)say((withCam?'Собираю видео с камерой: ':'Собираю видео: ')+pc(smp.timestamp)+'%',pc(smp.timestamp));smp.close();if(rest){await rest(performance.now()-at);at=performance.now()}}for(const q of cams.values()){if(q.cur)q.cur.close();if(q.next)q.next.close();if(q.it)await q.it.return()}vSrc.close()};
   }
   output.addAudioTrack(aSrc);await output.start();
   await Promise.all([feed(),(async()=>{await aSrc.add(mixed);aSrc.close()})()]);
@@ -3394,7 +3399,7 @@ function nextRound(){
 function partyFree(){
   for(const [k,x] of [...kept])if(k.startsWith('party:')){x.segs.forEach(s=>{if(s.cam&&s.cam.src)URL.revokeObjectURL(s.cam.src);dropTake(s)});kept.delete(k)}
   if(lastOpen&&String(lastOpen.key).startsWith('party:')){lastOpen=null;curClip=null;clipKey='';v.removeAttribute('src');v.load();segs=[]}
-  party.openedAt++;party.best=party.win=null;party.players.forEach(p=>{p.face=null});if(winNow)winNow.stop();winNow=null;party.up={};partyCam=false;$('partyFin').hidden=true;
+  party.openedAt++;party.best=party.win=null;party.players.forEach(p=>{p.face=null});winDrop();if(winNow)winNow.stop();winNow=null;party.up={};partyCam=false;$('partyFin').hidden=true;
 }
 function partyOpen(){
   if(busy)return;Object.assign(party,{on:true,phase:'lobby',players:[],rounds:[],album:null,code:'',pickFor:null,copied:0,up:{},openedAt:Date.now(),show:false,benched:[],zooFor:''});
@@ -3442,7 +3447,7 @@ function countBox(R){
     dots.forEach(d=>{d.style.visibility='hidden'});who.forEach((d,i)=>{d.style.transform=pts[i].style.transform='';pts[i].textContent=from[i]+c[i];
       if(c[i]>c[1-i]){d.classList.add('win');const p=pById(R.who[i]);if(p&&p.zoo!=null)zooEl(p.zoo,2,'',null,null,'vs'+i)}});
     h.textContent=!n?'Никто не проголосовал':c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);
-    if(party.on&&party.phase==='result'&&party.rounds[party.r]===R)partyDraw();
+    if(party.on&&party.phase==='result'&&party.rounds[party.r]===R){partyDraw();setTimeout(winEarly,300)}
   };
   const tick=()=>{
     if(C.done||!party.on||party.phase!=='result'||party.rounds[party.r]!==R)return;const t=(performance.now()-t0)/1000;if(t>=END){end();return}
@@ -3702,7 +3707,8 @@ function zooDraw(z,a,now){ // рисунок в поле 120×112, крупны�
 // still: сразу готовый пьедестал в итогах, для тех, кто вернулся позже.
 // w.big: рядом есть общий экран. Неподвижный пьедестал тогда ждёт удара на нём, чтобы телефон не назвал победителя раньше.
 // pic(ключ) даёт картинку с кадрами 5×4 или null, тогда в кружке говорящее животное. Всё считается от времени, поэтому на всех экранах идёт одинаково.
-function winAnim(w,pic,done,still){
+// early: собрать заранее и невидимо нарисовать готовый пьедестал один раз, чтобы буквы и лица были наготове; начинает go().
+function winAnim(w,pic,done,still,early){
   const RED='#e5351f',DARK='#0e0c0b',CREAM='#f4eadb',BLOCK='#241e1b',BIG='"Dela Gothic One","Golos Text",Arial,sans-serif',TXT='"Golos Text",system-ui,Arial,sans-serif';
   const calm=calmNow(),box=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d');
   box.setAttribute('role','status');box.style.cssText='position:fixed;inset:0;z-index:90;background:'+DARK+';touch-action:none;cursor:pointer';
@@ -3840,18 +3846,25 @@ function winAnim(w,pic,done,still){
     }
     const t=now(),W=box.clientWidth,H=box.clientHeight,b=docked&&W?box.getBoundingClientRect():null;
     if(!W||!H||b&&(b.bottom<0||b.top>innerHeight)){if(docked)timer=setTimeout(tick,300);else raf=requestAnimationFrame(tick);return} // не видно: не рисуем
-    if(!L||L.W!==W||L.H!==H||L.k!==k){const r=Math.min(devicePixelRatio||1,2,Math.sqrt((k?3e6:5e6)/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,k);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
+    if(!L||L.W!==W||L.H!==H||L.k!==k){if(!exit||docked||!L){const r=Math.min(devicePixelRatio||1,2,Math.sqrt((k?3e6:5e6)/(W*H)));cv.width=Math.round(W*r);cv.height=Math.round(H*r)} // пока пьедестал летит на место, холст прежний: новый на каждый кадр дорог
+      x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,k);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H}
     if(t>SLAM&&!docked)told();if(!exit&&!docked&&t>=(calm?w.big?SLAM+3:5:END))leave();if(over||docked&&!b)return;
     if(calm&&w.big&&!docked&&t<SLAM){x.globalAlpha=1;x.fillStyle=DARK;x.fillRect(0,0,W,H);font(L.t1,TXT,600);x.fillStyle=CREAM;text('Итоги',W/2,L.y1)}else draw(calm?SLAM+3:t);
     timer2=setTimeout(()=>{raf=requestAnimationFrame(tick)},calm?docked?1000:120:25); // около 30 кадров в секунду
   }
   for(const f of['400 40px "Dela Gothic One"','600 16px "Golos Text"'])try{document.fonts.load(f,w.b+w.h+'Итоги1234567890').catch(()=>{})}catch(e){}
-  if(!docked){
+  function go(){
+    if(over)return;box.style.opacity=box.style.pointerEvents='';t0=performance.now()-(w.t||0)*1000;
     box.addEventListener('click',()=>{if(now()>.5)leave()});addEventListener('keydown',key,true);
     timer=setTimeout(leave,Math.max(0,(END-(w.t||0))*1000+1500)); // вкладка скрыта и кадры не идут: итоги всё равно откроются
-    document.body.append(box);tick();
+    if(!box.isConnected)document.body.append(box);tick();
   }
-  return{stop,put,SLAM,END};
+  if(early){
+    box.style.opacity='.001';box.style.pointerEvents='none';document.body.append(box);
+    const W=box.clientWidth,H=box.clientHeight,r=Math.min(devicePixelRatio||1,2,Math.sqrt(5e6/(W*H)));
+    if(W&&H){cv.width=Math.round(W*r);cv.height=Math.round(H*r);x.setTransform(cv.width/W,0,0,cv.height/H,0,0);layout(W,H,0);L.y0=L.blocks.length?L.blocks[0].y+L.blocks[0].h:H;draw(SLAM+1)}
+  }else if(!docked)go();
+  return{stop,put,go,onend(f){done=f},SLAM,END};
 }
 // Итог для анимации. Без голосов победителя нет, тогда сразу список.
 function winMake(){
@@ -3861,11 +3874,20 @@ function winMake(){
 }
 // Игроку уходит то же самое, но без чужих id: по ним страница узнаёт вернувшегося игрока.
 const winFor=(w,p)=>({id:w.id,t:(performance.now()-w.at)/1000,h:w.h,b:w.b,ps:w.ps.map(({id,...q})=>id===p.id?{...q,me:1}:q)});
-let winNow=null;
+let winNow=null,winNext=null;
+const winPic=k=>{const p=party.players.find(q=>q.face&&q.face.k===k);return p?p.face.img:null},winKey=w=>JSON.stringify([w.h,w.b,w.ps.map(p=>[p.id,p.n,p.p,p.s,p.a])]);
+function winDrop(){if(winNext)winNext.a.stop();winNext=null}
+// Последний подсчёт закончен: собираем анимацию победителя, пока на экране стоит его итог.
+function winEarly(){
+  winDrop();if(!party.on||party.phase!=='result'||party.r<party.rounds.length-1)return;
+  const w=winMake();if(w)winNext={w,k:winKey(w),a:winAnim(w,winPic,null,false,true)};
+}
 function winShow(){
   if(!party.win){albumRun();return}
   // Сборка видео грузит компьютер, поэтому начинается после анимации.
-  winNow=winAnim(party.win,k=>{const p=party.players.find(q=>q.face&&q.face.k===k);return p?p.face.img:null},albumRun);
+  const e=winNext;winNext=null;
+  if(e&&e.k===winKey(party.win)){Object.assign(e.w,{at:party.win.at});party.win.ps.forEach((p,i)=>{e.w.ps[i].f=p.f});party.win=e.w;winNow=e.a;winNow.go();winNow.onend(albumRun)}
+  else{if(e)e.a.stop();winNow=winAnim(party.win,winPic,albumRun)}
   winNow.put($('winStage'));
 }
 /* лица для анимации: 2 секунды с камеры каждого, 20 кадров одной картинкой. Звука в ней нет, весит около 100 КБ и открывается на любом телефоне.
@@ -3949,12 +3971,14 @@ async function albumRun(){
     if(busy||exporting||(!$('work').hidden&&!(fin&&x.want))){await wait(500);continue}
     x.state='run';albumDraw();
     try{
-      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,cams:x.lines.filter(s=>s.cam),safe:true},(t,p)=>{if(p!==x.p){x.p=p;albumDraw()}});
+      const [video,bg]=await clipBlobs(x.R),o=await buildFast({video,bg},{list:x.lines,cams:x.lines.filter(s=>s.cam),safe:true,rest:ms=>wait(document.hidden?0:x.want?4:Math.min(60,Math.max(8,ms)))},(t,p)=>{if(p!==x.p){x.p=p;albumStep(x)}});
       x.blob=o.blob;x.opus=o.acodec==='opus';x.state='ok';x.lines=null;if(x.save&&party.album===A){saveFile(x.blob,x.name);x.saved=true}
     }catch(e){console.warn('Дубль не собрался:',e);x.state='err'}
     x.save=x.want=false;albumDraw();
   }}finally{albumBusy=false}
 }
+// Меняем только кольцо готовности: перерисовывать весь список на каждом проценте незачем.
+function albumStep(x){const b=$('dubGet'+party.album?.items.indexOf(x));if(b&&x.save)dlFace(b,'wait',x.p,x.who+', «'+titleOf(x.clip)+'»')}
 function albumDraw(){
   const D=$('dubs'),A=party.album;if(!D||!A)return;const f=document.activeElement,keep=f&&D.contains(f)?f.id:'',fin=party.phase==='final';D.textContent='';
   D.append(el('h3',null,fin?'Все дубли':'Дубли прошлой партии'));
