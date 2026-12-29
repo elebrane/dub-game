@@ -1,6 +1,8 @@
 <?php
 // Счётчики роликов «Дубляшь!»: сколько раз ролик открыли и записали. Шлёт их site/stat.js, показывает страница stat/ (site/stat.html).
 // Хранятся только числа по дням: ни адресов, ни имён, ни меток посетителя. Без PHP на хостинге сервер отдаёт этот текст как есть, и страница видит, что ответ не начинается с ST1.
+// Числа видит только хозяин сайта по личной ссылке stat/#ключ. Здесь лежит отпечаток ключа, сам ключ по нему не узнать. Новый: printf %s КЛЮЧ | sha256sum.
+const OWNER = 'a52531c2cecaf38ab2370460099699530d68dcfb536a6e24b3fbd7a0e3a17b09';
 const KEYS = ['o', 'r', 'p', 'q']; // что значат, написано в stat.js
 ini_set('display_errors', '0');
 date_default_timezone_set('Europe/Moscow');
@@ -12,12 +14,6 @@ $base = __DIR__ . '/stat-data'; // снаружи закрыта в .htaccess
 $dirs = [__DIR__ . '/friends', __DIR__ . '/content'];
 function out(string $s): void { echo 'ST1', $s; exit; }
 function post(string $n): string { return is_string($_POST[$n] ?? null) ? $_POST[$n] : ''; }
-// Та же проверка, что в pass.php: коды лежат только в friends/.htaccess.
-function known(string $code, string $cards): bool {
-  if (!preg_match('/^[A-Z0-9]{6,64}$/D', $code)) return false;
-  foreach (@file("$cards/.htaccess") ?: [] as $l) if (preg_match('/^\s*SetEnvIf\s+Cookie\s.*dub_code=([A-Z0-9]+)\(/', $l, $m) && hash_equals($m[1], $code)) return true;
-  return false;
-}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out('-bad');
 
 if (post('k') !== '') { // игра: плюс один
@@ -34,8 +30,8 @@ if (post('k') !== '') { // игра: плюс один
   out('+');
 }
 
-// Страница с числами: любой действующий промокод. days: за сколько последних дней, 0 за всё время.
-if (!known(post('code'), $dirs[0])) { usleep(300000); out('-code'); }
+// Страница с числами, только по ключу хозяина. days: за сколько последних дней, 0 за всё время.
+if (!hash_equals(OWNER, hash('sha256', post('key')))) { usleep(300000); out('-key'); }
 $days = min(3650, (int) post('days')); $from = $days > 0 ? date('Y-m-d', strtotime('-' . ($days - 1) . ' days')) : '';
 $sum = []; $since = '';
 foreach (glob("$base/????-??-??.json") ?: [] as $f) {

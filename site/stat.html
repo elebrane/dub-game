@@ -17,9 +17,8 @@ main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
 h1{margin:0 0 18px;font:400 clamp(24px,6vw,38px)/1.15 "Dela Gothic One",Arial,sans-serif}
 button,input{font:inherit;color:inherit}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.bar button,form button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;cursor:pointer}
-.bar button[aria-pressed=true],form button{background:var(--red);border-color:var(--red);color:#fff}
-form{display:flex;gap:8px;margin:0 0 14px}form input{min-height:44px;min-width:0;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);text-transform:uppercase}
+.bar button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 #note{color:var(--dim);margin:0 0 14px}
 label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:18px;cursor:pointer}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);flex:none}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -41,7 +40,6 @@ tfoot td{font-weight:700}
 <body>
 <main>
 <h1>Счётчики роликов</h1>
-<form id="form" hidden><input id="code" aria-label="Промокод" placeholder="Промокод" autocomplete="off" autocapitalize="characters"><button>Показать</button></form>
 <div class="bar" id="bar" hidden><button data-d="0">Всё время</button><button data-d="30">30 дней</button><button data-d="7">7 дней</button></div>
 <p id="note" role="status"></p>
 <table id="tab" hidden>
@@ -49,11 +47,12 @@ tfoot td{font-weight:700}
 <tr><th data-s="-1"><button>Ролик</button></th><th data-s="0"><button>Открыли</button></th><th data-s="1"><button>Записали</button></th><th data-s="2"><button>Выбрали</button></th><th data-s="3"><button>Записали</button></th></tr></thead>
 <tbody></tbody><tfoot></tfoot>
 </table>
-<label><input type="checkbox" id="me"> Не считать игру в этом браузере</label>
+<label id="mine" hidden><input type="checkbox" id="me"> Не считать игру в этом браузере</label>
 </main>
 <script>
-const $=id=>document.getElementById(id),tab=$('tab');let data=null,by=0,days=0,code='';
-try{code=localStorage.getItem('dub:code')||'';$('me').checked=localStorage.getItem('dub:nostat')==='1'}catch(e){}
+const $=id=>document.getElementById(id),tab=$('tab');let data=null,by=0,days=0,key=location.hash.slice(1);
+// Ключ из личной ссылки запоминается в этом браузере и убирается из адреса, чтобы не попал на снимок экрана.
+try{if(key){localStorage.setItem('dub:stat',key);history.replaceState(null,'',location.pathname)}else key=localStorage.getItem('dub:stat')||'';$('me').checked=localStorage.getItem('dub:nostat')==='1'}catch(e){}
 $('me').addEventListener('change',e=>{try{e.target.checked?localStorage.setItem('dub:nostat','1'):localStorage.removeItem('dub:nostat')}catch(x){}});
 const row=(name,sub,n)=>{const r=document.createElement('tr'),t=r.insertCell();t.textContent=name;if(sub){const s=document.createElement('small');s.textContent=sub;t.append(s)}for(const x of n){const c=r.insertCell();c.textContent=x;if(!x)c.className='z'}return r};
 function draw(){
@@ -64,14 +63,13 @@ function draw(){
   $('note').textContent=data.since?'Считаем с '+data.since.split('-').reverse().join('.')+'.':'Пока никто ничего не открывал.';
 }
 async function load(){
-  if(!code){$('form').hidden=false;$('note').textContent='Введите промокод от картотеки.';return}
+  if(!key){$('note').textContent='Эта страница открывается только по личной ссылке.';return}
   $('note').textContent='Загружаю…';let t='';
-  try{t=await(await fetch('../stat.php',{method:'POST',body:new URLSearchParams({code,days})})).text()}catch(e){}
-  if(t.startsWith('ST1-code')){tab.hidden=$('bar').hidden=true;$('form').hidden=false;$('note').textContent='Такой промокод не подходит.';return}
+  try{t=await(await fetch('../stat.php',{method:'POST',body:new URLSearchParams({key,days})})).text()}catch(e){}
+  if(t.startsWith('ST1-key')){tab.hidden=$('bar').hidden=true;$('note').textContent='Эта страница открывается только по личной ссылке.';return}
   try{if(!t.startsWith('ST1+'))throw 0;data=JSON.parse(t.slice(4))}catch(e){$('note').textContent='Не получилось загрузить числа. Обновите страницу.';return}
-  $('form').hidden=true;tab.hidden=$('bar').hidden=false;draw();
+  tab.hidden=$('bar').hidden=$('mine').hidden=false;draw();
 }
-$('form').addEventListener('submit',e=>{e.preventDefault();code=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');load()});
 $('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b){days=+b.dataset.d;load()}});
 tab.tHead.addEventListener('click',e=>{const h=e.target.closest('[data-s]');if(h){by=+h.dataset.s;draw()}});
 load();
