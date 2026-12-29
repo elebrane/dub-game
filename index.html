@@ -549,7 +549,7 @@ body.lobby #party .lead{padding-right:64px}
 }
 /* экран выбора: слева что происходит, справа крупный таймер, его видно всем, кто смотрит на экран хозяина. Пока за этим компьютером выбирают ролик из списка, таймер висит в углу */
 .picktop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-bottom:22px}#party .picktop h2{font-size:clamp(34px,5vw,64px);line-height:1.08;margin:0}
-.picktop .btn{padding:16px 28px;font-size:18px}
+.picktop .btn{padding:16px 28px;font-size:18px}.picktop .btn.ic{width:72px;height:72px;padding:0;justify-self:center}.picktop .btn.ic svg{width:32px;height:32px}.picktop h2+.btn{margin-top:18px}@media (max-width:820px){.picktop>div{text-align:center}}
 .timer{display:block;width:324px;height:270px}
 @media (max-width:820px){.picktop{grid-template-columns:1fr}#party .picktop h2{text-align:center}.picktop .timer{width:228px;height:190px;margin:0 auto}}
 #party .timernote{margin:0 0 12px;font-size:19px;text-align:right}
@@ -3163,7 +3163,7 @@ $('timersOn').addEventListener('change',e=>timersSet(e.target.checked));
 $('pickMin').addEventListener('input',pickLenOut);
 $('pickMin').addEventListener('change',e=>{pickLenSet(e.target.value*60);if(!timersOn)timersSet(true)});
 function pickClock(){party.pickAll=timersOn?pickSec*1000:0;party.pickEnd=timersOn?Date.now()+party.pickAll:0;party.pickNote=''}
-function pickStop(){if(party.phase==='pick'&&!party.pickEnd){party.pickEnd=Date.now()-600;partyDraw();pickTick()}} // кнопка хозяина: дальше всё как по таймеру
+function pickStop(){if(party.phase==='pick'&&pickLeft()>0){party.pickEnd=Date.now()-600;partyDraw();pickTick()}} // кнопка хозяина: дальше всё как по таймеру. С таймером она открывается, когда выбрали все
 // Время не сокращается, даже когда выбрали все: кто-то ещё нажимает на ролики ради звуков.
 const pickLeft=()=>party.pickEnd?party.pickEnd-Date.now():Infinity;
 function pickTick(){
@@ -3561,9 +3561,11 @@ function partyDraw(){
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     if(n<MINP)go.append(el('span','note','Нужно минимум трое'));go.append(s);end.append(who,go);B.append(end);
   }else if(ph==='pick'){
-    const top=el('div','picktop');top.append(el('h2',null,'Выбираем видео'));B.append(top);
-    if(party.pickAll){const tm=timerEl(pickLeft(),party.pickAll);if(picker())$('timerDock').append(tm);else top.append(tm)}
-    else if(!party.pickEnd){const k=actors().filter(p=>p.clip).length,all=k===actors().length,b=btn(all?'Дальше':k?'Остальным случайное видео':'Всем случайное видео',pickStop,all?'red':'');b.id='pickNext';top.append(b)}
+    const top=el('div','picktop'),h=el('div'),k=actors().filter(p=>p.clip).length,all=k===actors().length;h.append(el('h2',null,'Выбираем видео'));top.append(h);B.append(top);
+    if(party.pickAll){
+      const tm=timerEl(pickLeft(),party.pickAll),b=picBtn(btn('',pickStop,'red'),'next','Дальше');b.id='pickNext';b.style.visibility=all&&pickLeft()>0?'':'hidden'; // место под кнопку есть всегда, чтобы экран не прыгал
+      if(picker())$('timerDock').append(tm);else{h.append(b);top.append(tm)}
+    }else if(!party.pickEnd){const b=all?picBtn(btn('',pickStop,'red'),'next','Дальше'):btn(k?'Остальным случайное видео':'Всем случайное видео',pickStop);b.id='pickNext';top.append(b)}
     if(party.pickNote)B.append(el('p','timernote',party.pickNote));B.append(people(false));
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
