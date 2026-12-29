@@ -549,6 +549,7 @@ body.lobby #party .lead{padding-right:64px}
 }
 /* экран выбора: слева что происходит, справа крупный таймер, его видно всем, кто смотрит на экран хозяина. Пока за этим компьютером выбирают ролик из списка, таймер висит в углу */
 .picktop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-bottom:22px}#party .picktop h2{font-size:clamp(34px,5vw,64px);line-height:1.08;margin:0}
+.picktop .btn{padding:16px 28px;font-size:18px}
 .timer{display:block;width:324px;height:270px}
 @media (max-width:820px){.picktop{grid-template-columns:1fr}#party .picktop h2{text-align:center}.picktop .timer{width:228px;height:190px;margin:0 auto}}
 #party .timernote{margin:0 0 12px;font-size:19px;text-align:right}
@@ -558,10 +559,11 @@ body.lobby #party .lead{padding-right:64px}
 .rules{position:fixed;inset:0;z-index:70;background:var(--lacquer);animation:rulesin .3s both}.rules.out{opacity:0;transition:opacity .35s;pointer-events:none}@keyframes rulesin{from{opacity:0}}
 .rules canvas{display:block;width:100%;height:100%}body.inrules{overflow:hidden}
 .rules .btn{position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;align-items:center;gap:10px;width:auto;height:auto;padding:12px 20px;border-radius:999px;background:rgba(14,12,11,.55);opacity:.8}.rules .btn:hover{opacity:1}
-/* время на выбор: в колонке галочек такой же красный квадрат, в нём число минут; под ним прозрачный системный список */
-.opt .mins{position:relative;width:22px;height:22px;border-radius:3px;background:var(--cinnabar);color:#fff;font-weight:700;font-size:16px;line-height:22px;text-align:center}
-.opt .mins select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px}.opt .mins:focus-within:has(:focus-visible){outline:2px solid var(--cream);outline-offset:2px}
-.opt .pickmin{position:relative}@media (pointer:coarse){.opt .mins{position:static}} /* на телефоне список открывает вся строка */
+/* настройки с галочкой и ползунком: выключенный ползунок бледный, но если его сдвинуть, настройка включится */
+.opt.lev{display:grid;grid-template-columns:minmax(0,1fr) 170px 118px;gap:0 14px;align-items:center}
+.opt.lev input[type=range]{width:100%;height:30px;cursor:pointer;transition:opacity .2s}.opt.lev output{font-size:15px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.opt.lev:has(input[type=checkbox]:not(:checked)) :is(input[type=range],output){opacity:.35}
+@media (max-width:560px){.opt.lev{grid-template-columns:minmax(0,1fr) auto}.opt.lev label{grid-column:1/-1}.opt.lev input[type=range]{width:auto;margin:-6px 0 10px 74px}.opt.lev output{margin:-6px 0 10px}}
 .btn:disabled{transform:none;animation:none}
 .icon{border:1px solid var(--line);color:var(--cream);transition:background .2s,transform .35s var(--ease)}
 .icon:hover{background:var(--lacquer-3);transform:scale(1.06)}
@@ -904,9 +906,9 @@ const logoIntro=location.hash==='#studio'?{play(){}}:logoAnim(document.querySele
     <div class="opt"><label title="Часть слов в реплике заполняете по памяти"><input type="checkbox" id="hardOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4.2c-.5-.7-.7-1.2-.7-2a2.8 2.8 0 0 1 5.6 0c0 .8-.2 1.3-.7 2h4.1v4.2c.7-.5 1.2-.7 2-.7a2.8 2.8 0 0 1 0 5.6c-.8 0-1.3-.2-2-.7V21H5a1 1 0 0 1-1-1z"/></svg><b>Пропуски слов</b></label></div>
     <div class="opt" id="kidsRow"><label title="Скрыть ролики с сексом, матом и насилием"><input type="checkbox" id="kidsOn"><svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="22" cy="5" r="2.5"/><path d="M2 20v-6a4 4 0 0 1 7-2.6M26 20v-6a4 4 0 0 0-7-2.6"/><circle cx="14" cy="13" r="2.2"/><path d="M10 21.5V21a4 3.5 0 0 1 8 0v.5"/></svg><b>Семейный фильтр</b></label>
       <p class="note" id="kidsNote" hidden></p></div>
-    <div class="opt"><label title="Объясняет правила перед первой игрой в комнате и объявляет, что сейчас происходит"><input type="checkbox" id="hostOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h3l8 5V4L7 9H4a1 1 0 0 0-1 1z"/><path d="M18.5 9a4 4 0 0 1 0 6"/></svg><b>Голос ведущего</b></label></div>
-    <div class="opt"><label title="Играет в комнате. Во время записи и показа молчит"><input type="checkbox" id="musicOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="18" r="3"/><circle cx="17.5" cy="16" r="3"/><path d="M9.5 18V6l11-2.5V16"/></svg><b>Музыка</b></label></div>
-    <div class="opt"><label class="pickmin" title="Кто в комнате не успел выбрать видео, получит случайное"><span class="mins"><span id="pickLen" aria-hidden="true"></span><select id="pickMin" aria-label="Минуты на выбор видео"></select></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5v3"/></svg><b>Минуты на выбор видео</b></label></div>
+    <div class="opt lev"><label title="Объясняет правила перед первой игрой в комнате и объявляет, что сейчас происходит"><input type="checkbox" id="hostOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h3l8 5V4L7 9H4a1 1 0 0 0-1 1z"/><path d="M18.5 9a4 4 0 0 1 0 6"/></svg><b>Голос ведущего</b></label><input type="range" id="hostVol" min="0" max="100" step="5" aria-label="Громкость ведущего"><output id="hostVolOut" for="hostVol"></output></div>
+    <div class="opt lev"><label title="Играет в комнате и в одиночной игре. Во время записи и показа молчит"><input type="checkbox" id="musicOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="18" r="3"/><circle cx="17.5" cy="16" r="3"/><path d="M9.5 18V6l11-2.5V16"/></svg><b>Музыка</b></label><input type="range" id="musicVol" min="0" max="100" step="5" aria-label="Громкость музыки"><output id="musicVolOut" for="musicVol"></output></div>
+    <div class="opt lev"><label title="В комнате время на выбор видео и 20 секунд на голосование. Без таймеров дальше ведёт хозяин своей кнопкой"><input type="checkbox" id="timersOn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5v3"/></svg><b>Таймеры</b></label><input type="range" id="pickMin" min="1" max="5" step="1" aria-label="Минуты на выбор видео"><output id="pickMinOut" for="pickMin"></output></div>
   </div>
   <a class="tgl" href="https://t.me/elebrane" target="_blank" rel="noopener" title="Откроется Телеграм"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5L2.5 11l6.5 2.8L18 20z"/><path d="M21.5 3.5L9 13.8V20l3.4-3.8"/></svg><b>Написать автору</b></a>
 </section>
@@ -2482,7 +2484,7 @@ function goHome(){
   if(studio.on){if(!busy&&!exporting)studioSay({t:'back'});return}
   if(busy||exporting)return;if($('work').hidden&&!party.on){closeModals();showStart(true);return}finStop();v.pause();closeModals();edSave();
   if(curClip&&clipKey&&!$('work').hidden)kept.set(clipKey,{segs,cur,pan:curPanel});
-  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;camSync();takesRest(segs);micRest();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
+  document.body.classList.remove('inwork');$('homeTop').hidden=true;$('backTop').hidden=party.on;$('work').hidden=true;$('load').hidden=false;if(!party.on)musicWake();camSync();takesRest(segs);micRest();renderResume();if(party.on)partyDraw();window.scrollTo(0,0);
 }
 function goBack(){
   if(busy||exporting)return;if(closeModals())return;
@@ -2549,7 +2551,7 @@ function finTick(){
   flag(cur<0?'':actx&&actx.state!=='running'?'Коснитесь экрана, чтобы включить звук':'Ваш голос');
   requestAnimationFrame(finTick);
 }
-$('finPlay').addEventListener('click',()=>{if(exporting||busy)return;ac();if(v.paused||v.ended){if(v.ended||vt.end||v.currentTime>=v.duration-.05)jump(0);v.play().catch(()=>{})}else v.pause()});
+$('finPlay').addEventListener('click',()=>{if(exporting||busy)return;if(party.on||studio.on)ac();else musicWake();if(v.paused||v.ended){if(v.ended||vt.end||v.currentTime>=v.duration-.05)jump(0);v.play().catch(()=>{})}else v.pause()});
 $('finSeek').addEventListener('input',e=>{if(!exporting&&!busy)jump(+e.target.value)});
 // Вся игра на весь экран. Разворачиваем страницу целиком, поэтому переходы между экранами из режима не выбрасывают.
 // Где браузер этого не умеет (Safari на iPhone), кнопки нет. Код одинаковый в index.html и room.html.
@@ -3091,7 +3093,7 @@ function partyKids(){
   if(!party.on||party.phase!=='pick')return;reelFor=0;
   const ok=new Set(partyClips().map(c=>c.id)),bad=actors().filter(p=>p.clip&&!ok.has(p.clip));
   for(const p of bad){p.clip=p.pin=null;p.redo=true;cues.list=cues.list.filter(x=>x!==p);if(cues.now===p){cues.stop();cueNext()}}
-  if(bad.length)party.pickEnd=Math.max(party.pickEnd,Date.now()+30000);partyDraw();
+  if(bad.length&&party.pickAll)party.pickEnd=Math.max(party.pickEnd,Date.now()+30000);partyDraw();
 }
 const clipSec=c=>Math.round(((c.lvl||c.env||[]).length)/100);
 const clipInfo=c=>[c.role||'',clipSec(c)?fmt(clipSec(c)):'','реплик:\u00a0'+c.segs.length].filter(Boolean).join(' · ');
@@ -3142,17 +3144,28 @@ function timerDraw(now){
 
 // Ход времени на экране выбора. Кто не успел, получает случайный ролик, и игра идёт дальше сама. Выбрали все: ждать нечего, остаётся пять секунд, чтобы дослушать фразу или передумать.
 const PICK_SEC=[60,120,180,240,300],PICK_OWN=60000;let pickSec=60;try{const q=+localStorage.getItem('dub:pick');if(PICK_SEC.includes(q))pickSec=q}catch(e){}
-function pickLenShow(){$('pickLen').textContent=$('pickMin').value=pickSec/60}
+let timersOn=true;try{timersOn=localStorage.getItem('dub:timers')!=='0'}catch(e){}
+const pickLenOut=()=>{const t=$('pickMin').value+' мин';$('pickMinOut').textContent=t+' на выбор';$('pickMin').setAttribute('aria-valuetext',t)};
+function pickLenShow(){$('pickMin').value=pickSec/60;pickLenOut()}
 function pickLenSet(sec){
   const was=pickSec;pickSec=sec;try{localStorage.setItem('dub:pick',pickSec)}catch(e){}pickLenShow();
-  if(party.on&&party.phase==='pick'){party.pickEnd=Math.max(Date.now()+10000,party.pickEnd+(pickSec-was)*1000);party.pickAll=pickSec*1000;partyDraw()}
+  if(party.on&&party.phase==='pick'&&party.pickAll){party.pickEnd=Math.max(Date.now()+10000,party.pickEnd+(pickSec-was)*1000);party.pickAll=pickSec*1000;partyDraw()}
 }
-for(const q of PICK_SEC)$('pickMin').add(new Option(q/60+' мин',q/60));pickLenShow();
-$('pickMin').addEventListener('change',e=>pickLenSet(e.target.value*60));
-$('pickMin').closest('label').addEventListener('click',e=>{if(e.target!==$('pickMin'))try{$('pickMin').showPicker()}catch(q){}}); // нажали на слова: список открывается, как от квадрата
-function pickClock(){party.pickAll=pickSec*1000;party.pickEnd=Date.now()+party.pickAll;party.pickNote=''}
+// Без таймеров (pickAll и voteEnd равны нулю) выбор и голосование заканчивает хозяин кнопкой. Переключили посреди этапа: действует сразу.
+function timersSet(on){
+  timersOn=on;$('timersOn').checked=on;try{localStorage.setItem('dub:timers',on?'1':'0')}catch(e){}
+  if(!party.on)return;
+  if(party.phase==='pick'&&(on?!party.pickEnd:party.pickAll&&pickLeft()>0))pickClock();else if(party.phase==='vote'&&(on?!party.voteEnd:voteLeft()>0))voteClock();else return;
+  partyDraw();
+}
+$('timersOn').checked=timersOn;pickLenShow();
+$('timersOn').addEventListener('change',e=>timersSet(e.target.checked));
+$('pickMin').addEventListener('input',pickLenOut);
+$('pickMin').addEventListener('change',e=>{pickLenSet(e.target.value*60);if(!timersOn)timersSet(true)});
+function pickClock(){party.pickAll=timersOn?pickSec*1000:0;party.pickEnd=timersOn?Date.now()+party.pickAll:0;party.pickNote=''}
+function pickStop(){if(party.phase==='pick'&&!party.pickEnd){party.pickEnd=Date.now()-600;partyDraw();pickTick()}} // кнопка хозяина: дальше всё как по таймеру
 // Время не сокращается, даже когда выбрали все: кто-то ещё нажимает на ролики ради звуков.
-const pickLeft=()=>party.pickEnd-Date.now();
+const pickLeft=()=>party.pickEnd?party.pickEnd-Date.now():Infinity;
 function pickTick(){
   if(!party.on||party.phase!=='pick'||busy||pickLeft()>-600)return; // последний хлопок видно до смены экрана
   const say=t=>{if(party.pickNote!==t){party.pickNote=t;partyDraw()}},late=actors().filter(p=>!p.clip);
@@ -3166,8 +3179,9 @@ function pickTick(){
 setInterval(pickTick,200);
 // Голосуют 20 секунд. Кто не успел, того не ждём, считаем отданные голоса. Если за устройством хозяина голосуют по очереди несколько человек, у каждого следующего есть хотя бы 10 секунд.
 const VOTE_SEC=20,VOTE_NEXT=10;
-const voteLeft=()=>party.voteEnd-Date.now();
-function voteStart(){party.voteEnd=Date.now()+VOTE_SEC*1000;go('vote')}
+const voteLeft=()=>party.voteEnd?party.voteEnd-Date.now():Infinity;
+function voteClock(){party.voteEnd=timersOn?Date.now()+VOTE_SEC*1000:0}
+function voteStart(){voteClock();go('vote')}
 setInterval(()=>{if(party.on&&party.phase==='vote'&&!busy&&voteLeft()<=-600)endVote()},200);
 
 /* связь с телефонами */
@@ -3343,7 +3357,7 @@ function viewFor(p){
   else if(ph==='rules'){o.head='Ведущий объясняет правила';o.text='Смотрите на экран хозяина.';o.skip=p===rulesSkipper()}
   else if(p.aud&&ph!=='vote'&&ph!=='final'){o.head='Вы зритель';o.text='Игра уже идёт. Вы сможете голосовать, а в следующей партии сыграете.'}
   else if(ph==='pick'){
-    o.kind='pick';o.tm={left:pickLeft(),all:party.pickAll};o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
+    o.kind='pick';o.tm=party.pickAll?{left:pickLeft(),all:party.pickAll}:null;o.head='Выберите видео';o.text=p.redo?'Хозяин включил семейный фильтр, прежнее видео не подходит.':'Его озвучите вы и ещё один случайный игрок.';o.mine=p.clip;
     o.clips=partyClips().map(c=>({id:c.id,...cardOf(c),i:clipInfo(c),q:[c.title,c.scene,c.find,c.role,c.actor,c.director,c.year].filter(Boolean).join(' '),k:CATS.filter(([v])=>inCat(c,v)).map(([v])=>v),p:hasPic(c)?1:0,x:actors().some(q=>q!==p&&q.clip===c.id)}));
   }else if(ph==='record'){
     o.kind='record';o.tasks=party.rounds.flatMap((x,r)=>x.who.flatMap((id,t)=>id===p.id?[{r,t,k:takeKey(r,t),title:x.clip.title,s:[sceneOf(x.clip),x.clip.role].filter(Boolean).join(' · '),own:x.by===id,clip:{id:x.clip.id,...cardOf(x.clip)},done:!!x.takes[t]}]:[])).sort((a,b)=>b.own-a.own);
@@ -3352,7 +3366,7 @@ function viewFor(p){
   else if(ph==='show'){o.head='Смотрите на экран хозяина';o.text='Дубль '+(party.t+1)+': '+pName(R.who[party.t])}
   else if(ph==='vote'){
     if(R.who.includes(p.id)){o.head='Голосуют остальные';o.text='За ролик, где вы озвучивали, вы не голосуете.'}
-    else{o.kind='vote';o.r=party.r;o.tm={left:voteLeft(),all:VOTE_SEC*1000};o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.zo=R.who.map(id=>whoOf(id).a);o.mine=p.id in R.votes?R.votes[p.id]:null}
+    else{o.kind='vote';o.r=party.r;o.tm=party.voteEnd?{left:voteLeft(),all:VOTE_SEC*1000}:null;o.head='Чей дубль лучше?';o.text='«'+titleOf(R.clip)+'»';o.opts=R.who.map(pName);o.zo=R.who.map(id=>whoOf(id).a);o.mine=p.id in R.votes?R.votes[p.id]:null}
   }else if(ph==='result'&&!(R.count&&R.count.done)){o.head='Считаем голоса';o.text='Смотрите на экран хозяина.'} // счёт раньше общего экрана не выдаём
   else if(ph==='result'){const c=tally(R);o.head=!c[0]&&!c[1]?'Никто не проголосовал':c[0]===c[1]?'Ничья':'Побеждает '+pName(R.who[c[0]>c[1]?0:1]);o.text=c[0]||c[1]?c[0]+' : '+c[1]:''}
   else if(ph==='final'){const l=ranking(),i=l.indexOf(p);o.kind='final';o.head=i>=0&&p.pts===l[0].pts&&p.pts>0?'Вы победили!':'Игра окончена';o.list=l.map(q=>({t:q.name,s:q.pts+' '+plural(q.pts,'голос','голоса','голосов')}));if(party.win)o.win=winFor(party.win,p)}
@@ -3373,7 +3387,7 @@ function setPick(p,id){
 function setVote(p,r,i){
   const R=party.rounds[party.r];if(party.phase!=='vote'||r!==party.r||(i!==0&&i!==1)||R.who.includes(p.id))return;
   R.votes[p.id]=i;if(voters(R).every(q=>q.id in R.votes)){endVote();return}
-  if(!p.phone&&voterHere())party.voteEnd=Math.max(party.voteEnd,Date.now()+VOTE_NEXT*1000);partyDraw();
+  if(party.voteEnd&&!p.phone&&voterHere())party.voteEnd=Math.max(party.voteEnd,Date.now()+VOTE_NEXT*1000);partyDraw();
 }
 function go(phase){
   const was=party.phase,R=party.rounds[party.r];if(phase!=='pick')cueStop();if(phase!=='rules')hostHush();party.phase=phase;partyDraw();window.scrollTo(0,0);
@@ -3462,7 +3476,7 @@ function duoBox(R,all,on){
     if(p.zoo!=null){const z=zooEl(p.zoo,0,'',null,null,'vs'+i);zooAll.get('vs'+i).loop=()=>R.loops&&R.loops[i]&&R.loops[i].img;z.setAttribute('aria-hidden','true');d.append(z)}
     d.append(el('b',null,p.name),el('span','pts',String(p.pts)));box.append(d)});
   for(let k=0;k<all;k++)dots.append(el('i',k<on?k>=(R.shown||0)?'on new':'on':''));
-  R.shown=on;dots.setAttribute('role','img');dots.setAttribute('aria-label','Проголосовали: '+on+' из '+all);mid.append(party.phase==='vote'?timerEl(voteLeft(),VOTE_SEC*1000):el('div','timer'),dots);box.append(mid);return box;
+  R.shown=on;dots.setAttribute('role','img');dots.setAttribute('aria-label','Проголосовали: '+on+' из '+all);if(party.voteEnd)mid.append(party.phase==='vote'?timerEl(voteLeft(),VOTE_SEC*1000):el('div','timer'));mid.append(dots);box.append(mid);return box;
 }
 // Подсчёт: точки по одной улетают к тем, за кого голос, и с каждой у игрока прибавляется очко. Порядок случайный, чтобы по нему не угадать, кто как голосовал.
 // Блок один на весь подсчёт: комната перерисовывается, когда кто-то теряет связь, и анимация от этого не должна начинаться заново.
@@ -3504,7 +3518,7 @@ addEventListener('keydown',e=>{
 });
 // Список под экраном комнаты: перерисовываем, только если сменились игрок или сами ролики, иначе обновляем отметки и отрывок под мышкой не обрывается.
 function pickDraw(){
-  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);$('timerDock').hidden=!P;whoEl($('who'),P?{n:P.name,a:P.zoo,m:zooMood(P)}:null);
+  const P=picker(),was=document.body.classList.contains('picking');document.body.classList.toggle('picking',!!P);$('timerDock').hidden=!P||!party.pickAll;whoEl($('who'),P?{n:P.name,a:P.zoo,m:zooMood(P)}:null);
   if(!P){if(was){peekStop();ownCard.classList.remove('wait');ownCard.querySelector('.err').textContent='';filt.q=filt.cat='';$('q').value='';renderLib()}return}
   if(renderLib.of!==P.id+partyClips().map(c=>c.id).join())renderLib();else libMarks();
 }
@@ -3547,7 +3561,9 @@ function partyDraw(){
     if(need){const w=row(btn('Подключить папку «контент»',()=>{afterPick=()=>partyDraw();pickFolder()},'primary'),el('span','note','Отсюда игра возьмёт ролики, чтобы передать их игрокам. Папка лежит рядом с игрой.'));w.style.marginBottom='18px';B.append(w)}
     if(n<MINP)go.append(el('span','note','Нужно минимум трое'));go.append(s);end.append(who,go);B.append(end);
   }else if(ph==='pick'){
-    const tm=timerEl(pickLeft(),party.pickAll),top=el('div','picktop');top.append(el('h2',null,'Выбираем видео'));if(picker())$('timerDock').append(tm);else top.append(tm);B.append(top);
+    const top=el('div','picktop');top.append(el('h2',null,'Выбираем видео'));B.append(top);
+    if(party.pickAll){const tm=timerEl(pickLeft(),party.pickAll);if(picker())$('timerDock').append(tm);else top.append(tm)}
+    else if(!party.pickEnd){const k=actors().filter(p=>p.clip).length,all=k===actors().length,b=btn(all?'Дальше':k?'Остальным случайное видео':'Всем случайное видео',pickStop,all?'red':'');b.id='pickNext';top.append(b)}
     if(party.pickNote)B.append(el('p','timernote',party.pickNote));B.append(people(false));
   }else if(ph==='record'){
     const all=party.rounds.flatMap((x,r)=>x.who.map((id,t)=>({id,r,t,x,done:!!x.takes[t]}))),n=all.filter(a=>a.done).length;
@@ -3562,7 +3578,7 @@ function partyDraw(){
     const vs=voters(R),done=vs.filter(p=>p.id in R.votes).length,h=voterHere();
     B.append(el('h2','mid','Чей дубль лучше?'),duoBox(R,vs.length,done));
     if(h){const r=el('div','voter');r.append(el('span',null,h.name+' голосует'));R.who.forEach((id,i)=>{const b=btn('',()=>setVote(h,party.r,i));b.append(...(i?[pName(id),' →']:['← ',pName(id)]));r.append(b)});B.append(r)}
-    const w=row(picBtn(btn('',()=>{party.t=0;go('show');openTake(party.r,0,'fin')}),'again','Посмотреть ещё раз'));w.style.justifyContent='center';B.append(w);
+    const w=row(picBtn(btn('',()=>{party.t=0;go('show');openTake(party.r,0,'fin')}),'again','Посмотреть ещё раз'));if(!party.voteEnd){const b=btn('Подсчитать голоса',endVote,'red');b.id='voteNext';w.append(b)}w.style.justifyContent='center';B.append(w);
   }else if(ph==='result'){
     B.append(countBox(R));const w=row(party.r<party.rounds.length-1?picBtn(btn('',nextRound,'red'),'next','Следующий ролик'):btn('Итоги',nextRound,'red'));
     w.style.justifyContent='center';w.style.visibility=R.count.done?'':'hidden';B.append(w);
@@ -4171,7 +4187,7 @@ function saveTake(R,i,k,lines,buf){
   if(sg.some(q=>q.url)){const old=kept.get(k);if(old)old.segs.forEach(dropTake);kept.set(k,{segs:sg,cur:0,pan:'fin'});R.takes[i]=k}partyDraw();
 }
 $('partyBtn').addEventListener('click',partyOpen);
-$('soloBtn').addEventListener('click',()=>showStart(false));
+$('soloBtn').addEventListener('click',()=>{showStart(false);musicWake()});
 $('joinBtn').addEventListener('click',()=>{location.href=ROOM_URL});
 // Во время игры крестик сначала переспрашивает словами: записи после закрытия не вернуть.
 {let t=0;const b=$('partyExit'),face=()=>{t=0;picBtn(b,'close','Закрыть комнату')};face();
@@ -4180,7 +4196,7 @@ b.addEventListener('click',()=>{if(party.phase!=='lobby'&&!t){b.classList.remove
 <script>
 /* ---------- ведущий комнаты: голос, музыка и правила перед партией ----------
    Ведущий — «!» из логотипа. Перед первой партией прыгает логотип, «!» открывает глаза и один раз объясняет правила (сцены ниже рисуются под его слова), потом коротко объявляет, что сейчас происходит.
-   Звук идёт только со страницы хозяина. Музыка молчит, когда люди записывают голос и когда идёт показ. Файлы лежат в «контент/_ведущий»: без них правила идут молча, с подписями. */
+   Звук идёт только со страницы хозяина. Музыка молчит, когда люди записывают голос и когда идёт показ; в одиночной игре она своя (musicSolo). Файлы лежат в «контент/_ведущий»: без них правила идут молча, с подписями. */
 const HOST_DIR=BASE+'_ведущий/';
 // d: секунды, e: громкость голоса 15 раз в секунду цифрами 0–9 (по ней «!» двигается), at: когда в сцене что происходит. Измерено по самим записям, при замене файла мерить заново.
 const HOST_LINES={
@@ -4203,22 +4219,37 @@ const HOST_LINES={
   pick1:{d:3.28,e:"2337889957633379985310004596797888766657646753210"}};
 const RULES=['r0','r1','r2','r3','r4','r5','r6'],RULES_SOUND=['intro',...RULES],MUSIC={theme:'theme.mp3',think:'think.mp3',vote:'vote.mp3'};
 let hostOn=true,musicOn=true;try{hostOn=localStorage.getItem('dub:host')!=='0';musicOn=localStorage.getItem('dub:music')!=='0'}catch(e){}
+const volOf=(k,d)=>{try{const q=localStorage.getItem(k);if(q!==null&&+q>=0&&+q<=100)return +q}catch(e){}return d};
+let hostVol=volOf('dub:hostvol',100),musicVol=volOf('dub:musicvol',50); // проценты на ползунках; музыка на середине звучит как задумано, выше громче
 $('hostOn').checked=hostOn;$('musicOn').checked=musicOn;
+function volShow(){for(const [k,q] of [['hostVol',hostVol],['musicVol',musicVol]]){$(k).value=q;$(k+'Out').textContent=q+'%'}}
+volShow();
+// Сдвинули ползунок выключенной настройки: она включается. Чтобы громкость было с чем сравнить, ведущий говорит короткую фразу, а музыка, если сейчас молчит, звучит пару секунд.
+$('hostVol').addEventListener('input',e=>{hostVol=+e.target.value;volShow();if(sound.say&&sound.say.vol)sound.say.vol()});
+$('hostVol').addEventListener('change',()=>{try{localStorage.setItem('dub:hostvol',hostVol)}catch(q){}if(!hostOn)$('hostOn').click();if(!sound.say){voiceWake();hostSay('show2')}});
+$('musicVol').addEventListener('input',e=>{musicVol=+e.target.value;volShow();if(!musicOn)$('musicOn').click();sound.demo=performance.now()+2500;musicWake()});
+$('musicVol').addEventListener('change',()=>{try{localStorage.setItem('dub:musicvol',musicVol)}catch(q){}sound.demo=performance.now()+2500;musicWake()});
 $('hostOn').addEventListener('change',e=>{hostOn=e.target.checked;try{localStorage.setItem('dub:host',hostOn?'1':'0')}catch(q){}if(!hostOn){hostHush();if(rules.on)rulesEnd()}});
-$('musicOn').addEventListener('change',e=>{musicOn=e.target.checked;try{localStorage.setItem('dub:music',musicOn?'1':'0')}catch(q){}musicRun()});
+$('musicOn').addEventListener('change',e=>{musicOn=e.target.checked;try{localStorage.setItem('dub:music',musicOn?'1':'0')}catch(q){}if(musicOn)musicWake()});
 // Проигрыватели будит нажатие «Создать комнату» или «Начать игру»: без касания Safari новому элементу играть не даст.
 const FX=['clap.mp3','pop.mp3'];
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
-const sound={voice:null,music:{},say:null,tick:0,files:{},lines:{},fx:{}};
+const sound={voice:null,music:{},say:null,tick:0,demo:0,files:{},lines:{},fx:{}};
 function soundEl(src){
   const e=new Audio();e.preload='auto';const p={e,amp:null,v:0};
   if(WEB){const c=ac();p.amp=c.createGain();c.createMediaElementSource(e).connect(p.amp);p.amp.connect(c.destination)} // с диска Web Audio даёт тишину
   e.src=src;soundVol(p,0);const q=e.play();if(q)q.catch(()=>{});return p;
 }
 function soundVol(p,v){p.v=v;if(p.amp)p.amp.gain.value=v;else p.e.volume=Math.min(1,v)}
+// После микрофона на iPhone Web Audio создаётся заново (micFree), прежний проигрыватель молчит: тогда нужен новый.
+const soundOld=p=>!p||!!p.amp&&p.amp.context!==actx;
+function voiceWake(){ac();if(soundOld(sound.voice))sound.voice=soundEl(HUSH)}
+function musicWake(){
+  ac();for(const [k,f] of Object.entries(MUSIC)){const was=sound.music[k];if(soundOld(was)){if(was)was.e.pause();const p=sound.music[k]=soundEl(HUSH);p.on=false;p.src=encodeURI(HOST_DIR+f)}}
+  musicRun();
+}
 function soundWake(){
-  ac();if(!sound.voice)sound.voice=soundEl(HUSH);
-  for(const [k,f] of Object.entries(MUSIC))if(!sound.music[k]){const p=sound.music[k]=soundEl(HUSH);p.on=false;p.src=encodeURI(HOST_DIR+f)}
+  voiceWake();musicWake();
   for(const f of FX)if(!sound.fx[f]){
     if(!WEB)sound.fx[f]=soundEl(HUSH);
     else{const p=sound.fx[f]={};fetch(encodeURI(HOST_DIR+f)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).then(b=>{p.buf=b}).catch(()=>{})}
@@ -4226,7 +4257,6 @@ function soundWake(){
   // Голос правил готовим заранее, чтобы реплики начинались сразу: на сайте раскодированным в памяти, с диска отдельным проигрывателем на каждую.
   if(WEB&&hostOn)for(const k of RULES_SOUND)if(!sound.files[k])sound.files[k]=fetch(encodeURI(HOST_DIR+k+'.mp3')).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac().decodeAudioData(b)).catch(()=>null);
   if(!WEB&&hostOn)for(const k of RULES_SOUND)if(!sound.lines[k]){const e=sound.lines[k]=new Audio();e.preload='auto';e.src=encodeURI(HOST_DIR+k+'.mp3')}
-  musicRun();
 }
 // Короткие звуки: шлепок хлопушки и лопнувший пузырёк. На сайте они лежат в памяти уже раскодированными, чтобы попасть точно в кадр.
 function fxPlay(f,vol){
@@ -4246,28 +4276,41 @@ function hostSay(k,on,end){
   late=setTimeout(()=>{e.pause();fin(false)},4000);
   Promise.resolve(sound.files[k]).then(u=>{
     if(sound.say!==me)return;
-    if(u){const c=ac(),n=c.createBufferSource(),stop=me.stop;n.buffer=u;n.connect(c.destination);n.onended=()=>fin(true);me.stop=()=>{n.onended=null;n.stop();stop()};n.start();clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on();return}
+    if(u){const c=ac(),n=c.createBufferSource(),stop=me.stop;g=c.createGain();n.buffer=u;n.connect(g);g.connect(c.destination);me.vol=()=>{g.gain.value=hostVol/100};me.vol();n.onended=()=>fin(true);me.stop=()=>{n.onended=null;n.stop();stop()};n.start();clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on();return}
     e.onplaying=()=>{if(sound.say!==me)return;clearTimeout(late);me.t0=performance.now();late=setTimeout(()=>fin(true),HOST_LINES[k].d*1000+1500);if(on)on()};
-    e.onended=()=>fin(true);e.onerror=()=>fin(false);if(ready){e.currentTime=0;e.volume=1}else{e.src=encodeURI(HOST_DIR+k+'.mp3');soundVol(sound.voice,1)}const q=e.play();if(q)q.catch(()=>fin(false))});
+    e.onended=()=>fin(true);e.onerror=()=>fin(false);me.vol=()=>{if(ready)e.volume=hostVol/100;else soundVol(sound.voice,hostVol/100)};me.vol();if(ready)e.currentTime=0;else e.src=encodeURI(HOST_DIR+k+'.mp3');const q=e.play();if(q)q.catch(()=>fin(false))});
 }
 function hostHush(){if(sound.say)sound.say.stop()}
 // Короткие объявления этапов: варианты идут по кругу, чтобы не приедались.
 const hostTurn={};
 function hostCall(kind){const l=Object.keys(HOST_LINES).filter(k=>k.replace(/\d+$/,'')===kind);if(!l.length)return;const n=hostTurn[kind]=(hostTurn[kind]??Math.floor(Math.random()*l.length)-1)+1;hostSay(l[n%l.length])}
 function musicWant(){
-  if(!musicOn||!party.on||!$('work').hidden)return[null,0];const ph=party.phase,k=ph==='lobby'||ph==='rules'||ph==='final'?'theme':ph==='pick'?'think':ph==='vote'||ph==='result'?'vote':null;
-  let v={lobby:.42,rules:.42,final:.5,pick:.3,vote:.38,result:.38}[ph]||0;if(sound.say)v*=.38;if(cues.now||peek.stop)v*=.12;return[k,v];
+  if(!musicOn)return[null,0];let [k,v]=party.on?musicRoom():musicSolo();
+  if(!v&&performance.now()<sound.demo&&!$('topSet').hidden){k='theme';v=.42}
+  if(sound.say)v*=.38;if(cues.now||peek.stop)v*=.12;return[k,v*musicVol/50];
 }
-function musicRun(){if(!sound.tick&&party.on)sound.tick=setInterval(musicTick,50)}
+function musicRoom(){
+  if(!$('work').hidden)return[null,0];const ph=party.phase,k=ph==='lobby'||ph==='rules'||ph==='final'?'theme':ph==='pick'?'think':ph==='vote'||ph==='result'?'vote':null;
+  return[k,{lobby:.42,rules:.42,final:.5,pick:.3,vote:.38,result:.38}[ph]||0];
+}
+// Одиночная игра: музыка играет, пока выбирают ролик и когда досмотрели премьеру. На экране записи и пока вкладка скрыта, тихо.
+function musicSolo(){
+  if(document.hidden||studio.on)return[null,0];
+  if($('work').hidden)return document.body.classList.contains('start')?[null,0]:['think',.3];
+  return curPanel==='fin'&&!exporting&&v.paused&&(v.ended||vt.end)?['theme',.3]:[null,0];
+}
+function musicRun(){if(!sound.tick&&sound.music.theme)sound.tick=setInterval(musicTick,50)}
+setInterval(()=>{if(!sound.tick&&sound.music.theme&&musicWant()[1])musicRun()},400);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!party.on)for(const p of Object.values(sound.music))if(p.on){soundVol(p,0);p.on=false;p.e.pause()}}); // в скрытой вкладке таймеры редкие, плавно не затихнуть
 function musicTick(){
   const [k,v]=musicWant();let live=false;
   for(const [n,p] of Object.entries(sound.music)){
     const to=n===k?v:0;
     if(to&&!p.on){p.on=true;if(!p.set){p.set=true;p.e.src=p.src;p.e.loop=true}else if(n!=='theme')p.e.currentTime=0;const q=p.e.play();if(q)q.catch(()=>{p.on=false})}
-    const s=to<p.v?(to?.05:.025):.02;soundVol(p,Math.abs(to-p.v)<=s?to:p.v+Math.sign(to-p.v)*s);
+    const s=to<p.v?(to||!party.on?.05:.025):.02;soundVol(p,Math.abs(to-p.v)<=s?to:p.v+Math.sign(to-p.v)*s);
     if(p.on&&!p.v&&!to){p.on=false;p.e.pause()}if(p.on)live=true;
   }
-  if(!live&&!party.on){clearInterval(sound.tick);sound.tick=0}
+  if(!live&&!v&&!party.on){clearInterval(sound.tick);sound.tick=0}
 }
 
 /* Правила. Поле сцены 1000×700 с центром в нуле, всегда целиком на экране, занавес и свет заходят за его края. */
