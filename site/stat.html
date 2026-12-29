@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c0b">
+<meta name="robots" content="noindex">
+<title>Дубляшь! Счётчики роликов</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/dublyash/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0c0b;--bg2:#241e1b;--cream:#f4eadb;--red:#e5351f;--line:rgba(244,234,219,.16);--dim:rgba(244,234,219,.66);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.35 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+h1{margin:0 0 18px;font:400 clamp(24px,6vw,38px)/1.15 "Dela Gothic One",Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.bar button,form button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;cursor:pointer}
+.bar button[aria-pressed=true],form button{background:var(--red);border-color:var(--red);color:#fff}
+form{display:flex;gap:8px;margin:0 0 14px}form input{min-height:44px;min-width:0;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);text-transform:uppercase}
+#note{color:var(--dim);margin:0 0 14px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:18px;cursor:pointer}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);flex:none}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:400;font-size:13px;color:var(--dim);vertical-align:bottom;padding:0}
+.grp th{padding:6px 4px 0;text-align:right}
+th button{width:100%;min-height:44px;padding:4px;border:0;background:none;cursor:pointer;text-align:right}
+th:first-child button{text-align:left}
+th[aria-sort] button{color:var(--cream);font-weight:700}
+td{padding:10px 4px;border-top:1px solid var(--line);text-align:right}td:first-child{text-align:left;overflow-wrap:anywhere}
+td small{display:block;color:var(--dim)}td.z{color:var(--dim)}
+tfoot td{font-weight:700}
+@media(max-width:600px){ /* телефон: название строкой выше, числа под ним */
+  table,thead,tbody,tfoot{display:block}tr{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:8px 0}thead tr{border:0;padding:0}
+  td{border:0;padding:4px}td:first-child,th:first-child{grid-column:1/-1}.grp th:first-child{display:none}.grp th{grid-column:span 2}
+}
+:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Счётчики роликов</h1>
+<form id="form" hidden><input id="code" aria-label="Промокод" placeholder="Промокод" autocomplete="off" autocapitalize="characters"><button>Показать</button></form>
+<div class="bar" id="bar" hidden><button data-d="0">Всё время</button><button data-d="30">30 дней</button><button data-d="7">7 дней</button></div>
+<p id="note" role="status"></p>
+<table id="tab" hidden>
+<thead><tr class="grp"><th></th><th colspan="2" scope="colgroup">Одиночная игра</th><th colspan="2" scope="colgroup">Комната</th></tr>
+<tr><th data-s="-1"><button>Ролик</button></th><th data-s="0"><button>Открыли</button></th><th data-s="1"><button>Записали</button></th><th data-s="2"><button>Выбрали</button></th><th data-s="3"><button>Записали</button></th></tr></thead>
+<tbody></tbody><tfoot></tfoot>
+</table>
+<label><input type="checkbox" id="me"> Не считать игру в этом браузере</label>
+</main>
+<script>
+const $=id=>document.getElementById(id),tab=$('tab');let data=null,by=0,days=0,code='';
+try{code=localStorage.getItem('dub:code')||'';$('me').checked=localStorage.getItem('dub:nostat')==='1'}catch(e){}
+$('me').addEventListener('change',e=>{try{e.target.checked?localStorage.setItem('dub:nostat','1'):localStorage.removeItem('dub:nostat')}catch(x){}});
+const row=(name,sub,n)=>{const r=document.createElement('tr'),t=r.insertCell();t.textContent=name;if(sub){const s=document.createElement('small');s.textContent=sub;t.append(s)}for(const x of n){const c=r.insertCell();c.textContent=x;if(!x)c.className='z'}return r};
+function draw(){
+  const l=[...data.rows].sort((a,b)=>(by<0?0:b.n[by]-a.n[by])||a.title.localeCompare(b.title,'ru')||a.scene.localeCompare(b.scene,'ru'));
+  tab.tBodies[0].replaceChildren(...l.map(r=>row(r.title,r.scene,r.n)));tab.tFoot.replaceChildren(row('Всего','',[0,1,2,3].map(i=>l.reduce((s,r)=>s+r.n[i],0))));
+  tab.querySelectorAll('[data-s]').forEach(h=>+h.dataset.s===by?h.setAttribute('aria-sort',by<0?'ascending':'descending'):h.removeAttribute('aria-sort'));
+  $('bar').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===days));
+  $('note').textContent=data.since?'Считаем с '+data.since.split('-').reverse().join('.')+'.':'Пока никто ничего не открывал.';
+}
+async function load(){
+  if(!code){$('form').hidden=false;$('note').textContent='Введите промокод от картотеки.';return}
+  $('note').textContent='Загружаю…';let t='';
+  try{t=await(await fetch('../stat.php',{method:'POST',body:new URLSearchParams({code,days})})).text()}catch(e){}
+  if(t.startsWith('ST1-code')){tab.hidden=$('bar').hidden=true;$('form').hidden=false;$('note').textContent='Такой промокод не подходит.';return}
+  try{if(!t.startsWith('ST1+'))throw 0;data=JSON.parse(t.slice(4))}catch(e){$('note').textContent='Не получилось загрузить числа. Обновите страницу.';return}
+  $('form').hidden=true;tab.hidden=$('bar').hidden=false;draw();
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();code=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');load()});
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b){days=+b.dataset.d;load()}});
+tab.tHead.addEventListener('click',e=>{const h=e.target.closest('[data-s]');if(h){by=+h.dataset.s;draw()}});
+load();
+</script>
+</body>
+</html>

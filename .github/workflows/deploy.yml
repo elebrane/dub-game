@@ -51,6 +51,7 @@ jobs:
           # Запасная связь комнат работает, только когда на Джино включена услуга PHP.
           case "$(curl -s -m 15 "$s://partyv.ru/dublyash/rele.php?do=has&room=KTKB" | head -c 5 | tr -d '\0' || true)" in RL1*) echo "запасная связь комнат работает";; *) echo "::notice::Запасная связь комнат не отвечает: PHP на Джино не включён";; esac
           check 403 dublyash/rele-data/host
+          check 200 dublyash/stat/; check 403 dublyash/stat-data/x.json
           # Сами страницы ошибок: наш текст вместо заглушки Джино.
           own(){ b=$(curl -s -m 15 "$s://partyv.ru/$1" || true); case "$b" in *"$2"*) echo "своя страница /$1";; '') echo "::warning::Не удалось проверить страницу ошибки /$1";; *) bad=1; echo "::error::/$1: страница ошибки не наша";; esac; }
           own net-takoy-stranitsy 'Такой сцены нет'; own dublyash/friends/list.json 'Закрытый показ'

@@ -36,6 +36,9 @@ g=swap(g,"(function loadLib(){",F('promo.js').trimEnd()+"\n(function loadLib(){"
 g=swap(g,"metaLoad();renderLib()}};","metaLoad();renderLib();promoStart()}};",1);
 g=swap(g,"if(!left){renderLib();return}","if(!left){renderLib();promoStart();return}",1);
 g=swap(g,'  <!-- сюда сборка сайта вставляет промокод -->',F('promo.html').trimEnd(),1);
+// Счётчики роликов (stat.js) оборачивают четыре функции игры, поэтому вставляются последними. Переименовали функцию: сборка остановится здесь.
+for(const f of ['async function openClip(','function recordLine(','function setPick(','function makePairs('])if(g.split(f).length!==2)throw new Error('Счётчикам нужна функция: '+f);
+g=swap(g,'</body>','<script>\n'+F('stat.js').trimEnd()+'\n</script>\n</body>',1);
 if(/BASE\+c\.id/.test(g))throw new Error('Остался путь мимо dirOf');
 if(/elebrane\.github\.io/.test(g+r))throw new Error('Остался старый адрес');
 for(const f of ['icon-32.png','icon-180.png'])fs.copyFileSync(path.join(repo,f),path.join(game,f));
@@ -44,6 +47,8 @@ fs.mkdirSync(path.join(game,'room'));fs.writeFileSync(path.join(game,'room','ind
 fs.copyFileSync(path.join(here,'game.htaccess'),path.join(game,'.htaccess'));
 fs.copyFileSync(path.join(here,'rele.php'),path.join(game,'rele.php')); // запасная связь комнат, заработает, когда на хостинге включён PHP
 fs.copyFileSync(path.join(here,'pass.php'),path.join(game,'pass.php')); // пропуска на закрытые ролики комнаты, тоже через PHP
+fs.copyFileSync(path.join(here,'stat.php'),path.join(game,'stat.php')); // счётчики роликов
+fs.mkdirSync(path.join(game,'stat'));fs.copyFileSync(path.join(here,'stat.html'),path.join(game,'stat','index.html'));
 // Страницы ошибок (root.htaccess): вместо букв логотипа цифры кода, «!» и прыжки мячика берутся из index.html, чтобы анимация была одна.
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw new Error('Не найдено: '+a);return s.slice(i,j+b.length)};
 const digits=JSON.parse(F('digits.json')),anim=cut(g,'function logoMove(','\n}\n')+cut(g,'function logoAnim(','\n}\n'),stick=cut(cut(g,'<path class="lst"','/>'),' d="','"');
