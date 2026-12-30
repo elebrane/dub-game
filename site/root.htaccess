@@ -13,8 +13,8 @@ ErrorDocument 500 /errors/500.html
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
-  # Коды на P принадлежат «Своей игре» (см. rooms в games.js), у «Дубляшь!» таких нет.
-  RewriteRule ^([Pp][BKMTHbkmth]{3})/?$ /svoyaigra/room/#$1 [R=302,NE,L]
+  # Коды на P принадлежат «Своей игре» (см. rooms в games.js), у «Дубляшь!» таких нет. Адрес полный: из короткого пути Apache за nginx Джино собирает http, и выходит лишний переход.
+  RewriteRule ^([Pp][BKMTHbkmth]{3})/?$ https://partyv.ru/svoyaigra/room/#$1 [R=302,NE,L]
   # Роботам мессенджеров лёгкая страничка, почему так, написано в site/game.htaccess.
   RewriteCond %{HTTP_USER_AGENT} "TelegramBot|WhatsApp|facebookexternalhit|Twitterbot|Discordbot|Slackbot" [NC]
   RewriteRule ^(?:[ABEKMHOPCTYXabekmhopctyx]|А|В|Е|К|М|Н|О|Р|С|Т|У|Х|а|в|е|к|м|н|о|р|с|т|у|х){4}/?$ dublyash/preview-room.html [L]
