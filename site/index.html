@@ -141,7 +141,7 @@ p{margin:0}
 <section id="soon"><h2>Скоро</h2><p>Ещё игры для вашей компании</p></section>
 <noscript><p><a href="dublyash/" style="color:var(--gold)">Дубляшь!</a></p></noscript>
 </main>
-<script src="games.js"></script>
+<script src="games.js?v=2"></script>
 <script>
 // Вход в комнату: ведёт на partyv.ru/КОД, дальше адрес разбирает сервер (root.htaccess). Раскладка и регистр не важны, буквы те же, что в readCode из room.html.
 // Имя страница игрока берёт из dub:room:name, а отметка partyv:go говорит ей войти сразу, без второй такой же формы.
@@ -162,7 +162,7 @@ $('join').addEventListener('submit',e=>{
   if(bad){err('codeErr',bad);codeIn.focus();return}
   if(!n){if(was!==codeIn)err('nameErr','Впишите имя');nameIn.focus();return}
   try{localStorage.setItem('dub:room:name',n);sessionStorage.setItem('partyv:go',c)}catch(e){}
-  location.href='/'+c;
+  const g=gameOf(c);location.href=g&&g.join?g.join+c:'/'+c;
 });
 // После четвёртой буквы курсор сам переходит к имени.
 codeIn.addEventListener('input',e=>{err('codeErr','');if(e.isComposing)return;const c=readCode();if(codeIn.value!==c)codeIn.value=c;show();if(c.length===4){const bad=codeBad(c);if(bad)err('codeErr',bad);else nameIn.focus()}});
