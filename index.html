@@ -609,10 +609,10 @@ body:not(.inwork) .mast:has(#pageFull:not([hidden])) .mleft{right:130px}
 /* в финале на узком экране время вытесняло за край кнопку «Видео на весь экран» */
 @media (max-width:400px){#work.finmode #finTime{display:none}}
 .mast .logo{display:block;font-size:clamp(32px,6.4vw,76px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase;color:var(--cream);text-shadow:none;white-space:nowrap}
-/* partyV: ссылка на все игры, только на первом экране. В одном ряду с настройками и полным экраном, той же высоты и с тем же контуром. */
-.allgames{display:none;position:absolute;left:20px;top:22px;z-index:1;height:46px;align-items:center;padding:0 19px 2px;border:1px solid var(--line);border-radius:999px;color:var(--cream);font:400 20px/1 var(--display);text-decoration:none;transition:background .2s,transform .35s var(--ease)}
+/* partyV: ссылка на все игры, только на первом экране. В одном ряду с настройками и полным экраном, но простым текстом, чтобы не спорила с кнопками игры; ссылку выдаёт наведение. */
+.allgames{display:none;position:absolute;left:20px;top:22px;z-index:1;height:46px;align-items:center;padding-bottom:2px;color:var(--cream);opacity:.62;font:400 24px/1 var(--display);text-decoration:underline 2px transparent;text-underline-offset:6px;transition:opacity .2s,text-decoration-color .2s}
 body.start:not(.inparty,.inwork) .allgames{display:flex}
-.allgames:hover{background:var(--lacquer-3);transform:scale(1.04)}.allgames:active{transform:scale(.97)}
+.allgames:is(:hover,:focus-visible,:active){opacity:1;text-decoration-color:var(--cinnabar)}
 /* логотип нарисован: широкий шрифт со скруглёнными углами, 160 единиц рисунка на 1em */
 .mast .logo svg{display:inline-block;width:6.42em;height:1.07em;vertical-align:middle;overflow:visible;pointer-events:none}
 .logo .ldot,.logo .lred{fill:var(--cinnabar)}
@@ -620,9 +620,9 @@ body.start:not(.inparty,.inwork) .allgames{display:flex}
 @media (min-height:560px){body.start:not(.inparty) .mast{padding-top:calc(clamp(32px,6.4vw,76px)*1.6)}}
 @media (min-height:560px) and (max-width:720px){body.start:not(.inparty) .mast{padding-top:calc(clamp(30px,9vw,44px)*1.7)}}
 @media (max-width:720px){.allgames{top:14px}}
-@media (max-width:480px){.mast:has(#pageFull:not([hidden])) .allgames{height:40px;padding:0 16px 2px;font-size:18px}body.start:not(.inparty) .mast{padding-top:84px}}
+@media (max-width:480px){.mast:has(#pageFull:not([hidden])) .allgames{height:40px;font-size:22px}body.start:not(.inparty) .mast{padding-top:84px}}
 /* низкое окно и телефон лёжа: логотип стоит в самом верху, поэтому partyV встаёт справа, рядом со значками */
-@media (max-height:559px) and (min-width:481px){.allgames{left:auto;right:74px}.mast:has(#pageFull:not([hidden])) .allgames{right:128px}}
+@media (max-height:559px) and (min-width:481px){.allgames{left:auto;right:84px}.mast:has(#pageFull:not([hidden])) .allgames{right:138px}}
 @media (min-height:860px){body.lobby .mast{padding-top:calc(clamp(30px,6.4vw,76px)*1.6)}}
 body:not(.inwork) .mast .logo{display:inline-block;position:relative}
 .logo .alpha{position:absolute;left:calc(100% + 1em);top:-.1em;transition:opacity .25s;transform-origin:0 0;transform:rotate(16deg);animation:swing 3.4s steps(13) infinite;background:var(--cinnabar);color:#fff;font:600 max(.18em,10px)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:.5em .75em;border-radius:.35em;white-space:nowrap}

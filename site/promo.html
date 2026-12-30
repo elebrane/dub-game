@@ -7,9 +7,12 @@
       #promoCode{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--cream);font:inherit;font-size:18px;-webkit-appearance:none;appearance:none}
       #promoCode::placeholder{color:var(--muted);opacity:1}
       #promoGo{flex:none;width:46px;height:46px;border:0;background:var(--cream);color:var(--lacquer)}
+      /* Промокод применён: всё спокойным мелким текстом, «убрать» не должно выглядеть кнопкой. */
+      #promoOff{margin:0;padding:10px 6px;border:0;background:none;color:var(--muted);font-size:14px;opacity:.75;cursor:pointer}
+      #promoOff:is(:hover,:focus-visible){opacity:1;text-decoration:underline;text-underline-offset:3px}
       @media (max-width:720px){#promoForm{max-width:none}}
     </style>
     <form id="promoForm" hidden><input type="text" id="promoCode" placeholder="Промокод" aria-label="Промокод" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="40"><button class="icon" id="promoGo" type="submit" title="Открыть картотеку" aria-label="Открыть картотеку"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></form>
-    <div class="row" id="promoOn" hidden><span class="note" style="margin:0" id="promoCount"></span><button class="btn sm" id="promoOff" type="button">Убрать промокод</button></div>
+    <div class="row" id="promoOn" hidden style="gap:0 4px"><span class="note" style="margin:0" id="promoCount"></span><button id="promoOff" type="button" title="Убрать промокод" aria-label="Убрать промокод">убрать</button></div>
     <p class="note" id="promoNote" role="status" hidden></p>
   </div>
