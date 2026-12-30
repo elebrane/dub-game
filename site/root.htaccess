@@ -3,6 +3,11 @@
 ErrorDocument 403 /errors/403.html
 ErrorDocument 404 /errors/404.html
 ErrorDocument 500 /errors/500.html
+# Папка игры без косой черты в конце (partyv.ru/tancy): сразу на https, иначе Apache сам дописывает черту и уводит на http.
+# Не RewriteRule: у dublyash/ свой .htaccess с RewriteEngine, и правила отсюда на неё не действуют. Новую игру добавить в список.
+<IfModule mod_alias.c>
+  RedirectMatch 301 ^/(dublyash|dublyash/room|svoyaigra|svoyaigra/room|tancy)$ https://partyv.ru/$1/
+</IfModule>
 # Ссылка на комнату, partyv.ru/KTKB: комнаты общие для всех игр, поэтому имени игры в ней нет. Пока игра одна, код открывает страницу игрока «Дубляшь!».
 # Только четыре буквы из набора кодов, русские или латинские, любого регистра. Настоящие файлы и папки главнее.
 <IfModule mod_rewrite.c>
