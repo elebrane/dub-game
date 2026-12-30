@@ -9,7 +9,7 @@ concurrency: jino
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 14
     env:
       JINO_HOST: 3c947919fef6.hosting.myjino.ru
       JINO_PORT: '2222'
@@ -45,7 +45,7 @@ jobs:
           s=https; curl -sS -I -m 15 -o /dev/null https://partyv.ru/ || { s=http; echo "::warning::HTTPS на partyv.ru ещё не работает"; }
           bad=0
           check(){ c=$(curl -s -I -m 15 -o /dev/null -w '%{http_code}' "$s://partyv.ru/$2" || true); echo "$c /$2"; case "$c" in "$1") ;; 000) echo "::warning::Не удалось проверить /$2";; *) bad=1; echo "::error::/$2: ответ $c, ожидался $1";; esac; }
-          for u in '' games.js sw.js dublyash/ dublyash/room/ dublyash/room.html dublyash/content/library.js; do check 200 "$u"; done
+          for u in '' games.js sw.js dublyash/ dublyash/room/ dublyash/room.html dublyash/content/library.js tancy/ tancy/dances/volna.mp4 tancy/dances/volna.js tancy/pose/vision_wasm.wasm.bin; do check 200 "$u"; done
           check 200 KTKB; check 404 QWQW; check 200 dublyash/KTKB; check 404 dublyash/QWQW; check 302 dublyash/index.html
           for u in 403 404 500; do check 200 "errors/$u.html"; done
           # Запасная связь комнат работает, только когда на Джино включена услуга PHP.
@@ -59,7 +59,7 @@ jobs:
           to=$(curl -s -I -m 15 -o /dev/null -w '%{redirect_url}' "$s://partyv.ru/dublyash/index.html?zvuk" || true); echo "index.html -> $to"
           case "$to" in 'https://partyv.ru/dublyash/?zvuk') ;; '') echo "::warning::Не удалось проверить переадресацию с index.html";; *) bad=1; echo "::error::index.html ведёт не туда";; esac
           # Превью ссылок: робот Телеграма должен целиком получить лёгкую страничку и картинку, а не игру. Мы тоже за границей, проверка честная.
-          for u in dublyash/ KTKB dublyash/KTKB shots/dublyash-preview-s.jpg shots/dublyash-preview-2.jpg; do
+          for u in dublyash/ tancy/ KTKB dublyash/KTKB shots/dublyash-preview-s.jpg shots/dublyash-preview-2.jpg shots/tancy-preview-s.jpg; do
             n=$(curl -s -m 12 -A 'TelegramBot (like TwitterBot)' -o /dev/null -w '%{http_code} %{size_download} %{time_total}' "$s://partyv.ru/$u" || true); echo "превью /$u: $n"
             set -- $n; [ "$1" != 200 ] || [ "${2:-0}" -le 100000 ] || { bad=1; echo "::error::/$u: роботу отдаётся тяжёлая страница"; }
           done

@@ -21,7 +21,7 @@ for t in $TARGETS; do
   echo "cd .."
 done > "$tmp/batch"
 export SSH_ASKPASS="$tmp/ask" SSH_ASKPASS_REQUIRE=force DISPLAY="${DISPLAY:-:0}" JINO_PASSWORD
-sftp_run(){ timeout 240 sftp -v -4 -oServerAliveInterval=10 -oServerAliveCountMax=3 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=15 \
+sftp_run(){ timeout 480 sftp -v -4 -oServerAliveInterval=10 -oServerAliveCountMax=3 -oBatchMode=no -oPubkeyAuthentication=no -oNumberOfPasswordPrompts=1 -oConnectTimeout=15 \
   -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$KNOWN_HOSTS" -P "$JINO_PORT" -b "$1" "$JINO_USER@$JINO_HOST" > "$2" 2>"$tmp/log"; }
 # В корне сайта мог лежать чужой .htaccess (его пишет и панель Джино): такой не затираем, отправка останавливается.
 n=0; for t in $TARGETS; do n=$((n+1)); printf 'cd "%s"\n-get .htaccess "%s"\nls -1a\ncd ..\n' "$t" "$tmp/root$n"; done > "$tmp/look"

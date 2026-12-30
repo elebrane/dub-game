@@ -71,10 +71,17 @@ for(const [code,text,retry,wait] of [['403','Закрытый показ',''],['
   for(const [k,v,n] of [['CODE',code,1],['TEXT',text,2],['DIGITS',svg,1],['RETRY',retry,1],['TG',retry&&!wait?TG:'',1],['HOME',wait?'':HOME,1],['ICON',ICON,1],['WAIT',wait?F('wait.js').trimEnd():'',1],['ANIM',a.trimEnd(),1]])e=swap(e,`{{${k}}}`,v,n);
   if(wait)pages[code]=e;else fs.writeFileSync(path.join(out,'errors',code+'.html'),e);
 }
+// «Танцы с Виской и Севой»: папка идёт как есть, звуки и сборщик видео общие с «Дубляшь!».
+const dance=path.join(out,'tancy');fs.cpSync(path.join(repo,'tancy'),dance,{recursive:true});
+let d=fs.readFileSync(path.join(dance,'index.html'),'utf8');
+d=swap(d,'../контент/_видео/','../dublyash/content/_video/',1);
+d=swap(d,'../контент/_ведущий/','../dublyash/content/_host/',2);
+if(d.includes('контент/'))throw new Error('В tancy/ остался прежний путь');
+fs.writeFileSync(path.join(dance,'index.html'),d);
 fs.copyFileSync(path.join(here,'root.htaccess'),path.join(out,'.htaccess'));
 fs.writeFileSync(path.join(out,'sw.js'),swap(F('sw.js'),'{{PAGES}}',JSON.stringify(pages),1));
 // Подключают его главная, игра и страница игрока. Только на сайте: файлу игры на Mac это не нужно.
-for(const f of ['index.html','dublyash/index.html','dublyash/room/index.html']){
+for(const f of ['index.html','dublyash/index.html','dublyash/room/index.html','tancy/index.html']){
   const p=path.join(out,f);
   fs.writeFileSync(p,swap(fs.readFileSync(p,'utf8'),'</body>',"<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>\n</body>",1));
 }
@@ -87,12 +94,11 @@ ${og}
 </head><body><a href="room/">Войти в комнату</a></body></html>
 `);
 // Лёгкие странички для роботов мессенджеров, их подставляет game.htaccess: страница и картинка вместе с шифрованием должны уложиться в 16 КБ каждая.
-const small='dublyash-preview-s.jpg';
-if(fs.statSync(path.join(here,'shots',small)).size>12e3)throw new Error('Лёгкая картинка превью больше 12 КБ');
-for(const [f,html,t] of [['preview.html',g,'Дубляшь!'],['preview-room.html',r,'Дубляшь! Комната']]){
+for(const [dir,f,html,t,small] of [[game,'preview.html',g,'Дубляшь!','dublyash-preview-s.jpg'],[game,'preview-room.html',r,'Дубляшь! Комната','dublyash-preview-s.jpg'],[dance,'preview.html',d,'Танцы с Виской и Севой','tancy-preview-s.jpg']]){
+  if(fs.statSync(path.join(here,'shots',small)).size>12e3)throw new Error('Лёгкая картинка превью больше 12 КБ: '+small);
   const m=html.match(/<meta (?:property="og:|name="twitter:)[^>]*>/g).join('\n').replace(/shots\/[^"]+/,'shots/'+small).replace(/(image:width" content=")\d+/,'$1640').replace(/(image:height" content=")\d+/,'$1336');
   if(!m.includes(small))throw new Error('В превью нет картинки');
-  fs.writeFileSync(path.join(game,f),`<!doctype html>\n<html lang="ru"><head><meta charset="utf-8"><title>${t}</title>\n${m}\n</head><body>${t}</body></html>\n`);
+  fs.writeFileSync(path.join(dir,f),`<!doctype html>\n<html lang="ru"><head><meta charset="utf-8"><title>${t}</title>\n${m}\n</head><body>${t}</body></html>\n`);
 }
 // Картотека для друзей живёт только на хостинге: обычная сборка папку friends/ не создаёт, поэтому обновление не трогает ни ролики, ни промокоды.
 // Для установки с нуля задайте DUB_CODES: файл с кодами, строка «КОД имя». Этот файл и готовую папку friends/ в репозиторий не класть.

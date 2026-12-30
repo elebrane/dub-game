@@ -7,6 +7,9 @@ ErrorDocument 500 /errors/500.html
 # Только четыре буквы из набора кодов, русские или латинские, любого регистра. Настоящие файлы и папки главнее.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # «Танцы с Виской и Севой»: роботам мессенджеров лёгкая страничка, почему так, написано в site/game.htaccess.
+  RewriteCond %{HTTP_USER_AGENT} "TelegramBot|WhatsApp|facebookexternalhit|Twitterbot|Discordbot|Slackbot" [NC]
+  RewriteRule ^tancy/(?:index\.html)?$ tancy/preview.html [L]
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
