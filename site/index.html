@@ -59,19 +59,21 @@ p{margin:0}
 #join button svg{display:none;width:28px;height:28px}
 #join button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
-#games{display:grid;gap:44px;list-style:none;margin:30px 0 0;padding:0}
-#games a{position:relative;display:grid;gap:22px;padding:28px 24px 0;border-radius:22px;color:#fff;text-decoration:none}
-#games h2{font-size:38px;overflow-wrap:anywhere}
-#games p{margin-top:10px}
+/* Все игры одного размера. Логотипы разной формы встают в одинаковую область .mark, поэтому подписи и кадры у соседних карточек на одной высоте. */
+#games{display:grid;gap:40px;list-style:none;margin:30px 0 0;padding:0}
+#games a{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 53%;grid-template-rows:auto 1fr;gap:16px 18px;height:100%;padding:24px 0 0 22px;border-radius:22px;color:#fff;text-decoration:none}
+.mark{grid-column:1/-1;display:flex;align-items:center;height:104px;margin:0;padding-right:22px;font-size:38px}
+.mark img{display:block;width:auto;height:auto;max-width:100%;max-height:100%}
+#games p{font-size:17px;line-height:1.35;text-wrap:balance}
 #games a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.who{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:21px;font-weight:600;line-height:1}
+.who{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:21px;font-weight:600;line-height:1}
 .who svg{width:25px;height:25px;fill:currentColor}
 /* Кадр наклонён и выходит за края карточки. */
-.shot{display:block;width:calc(100% + 16px);height:auto;margin:0 -16px -26px 0;border:4px solid #f4eadb;border-radius:14px;transform:rotate(3deg);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:transform .25s}
+.shot{display:block;width:calc(100% + 8px);height:auto;margin:0 -8px -16px 0;border:4px solid #f4eadb;border-radius:14px;transform:rotate(3deg);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:transform .25s}
 /* Место будущих игр: пунктир и приглушённый текст, чтобы не принимали за кнопку. */
-#soon{margin-top:50px;padding:24px;border:3px dashed rgba(244,234,219,.28);border-radius:22px;color:rgba(244,234,219,.62)}
-#soon h2{font-size:28px}
-#soon p{margin-top:8px}
+#soon{margin-top:50px;padding:20px 24px;border:3px dashed rgba(244,234,219,.28);border-radius:22px;color:rgba(244,234,219,.62)}
+#soon h2{font-size:26px}
+#soon p{margin-top:6px}
 
 /* Планшет и билет в шапке компьютера: корешок с кнопкой сбоку. */
 @media (min-width:701px){
@@ -85,17 +87,18 @@ p{margin:0}
   #join button svg{display:block}
   .cap{height:34px;font-size:16px;line-height:34px}#game{font-size:28px;line-height:34px}
   #cells{gap:14px}#cells i{height:116px;font-size:100px}
-  #games{margin-top:64px;gap:70px}
-  #games a{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px;padding:36px 0 36px 42px;border-radius:26px}
-  #games h2{font-size:52px}
-  .shot{width:calc(100% + 20px);margin:-66px -20px -66px 0;transform:rotate(4deg)}
-  #soon{display:flex;align-items:baseline;gap:20px;margin-top:64px;padding:28px 42px;border-radius:26px}
+  #games{margin-top:64px;gap:58px}
+  #games a{grid-template-columns:minmax(0,1fr) 46%;grid-template-rows:1fr 1fr;gap:20px 30px;height:300px;padding:0 0 0 42px;border-radius:26px}
+  .mark{grid-column:1;align-self:end;height:118px;padding:0}
+  #games p{font-size:20px}
+  .shot{grid-area:1/2/3/3;align-self:center;width:calc(100% + 16px);margin:0 -16px 0 0;transform:rotate(4deg)}
+  #soon{display:flex;align-items:baseline;gap:20px;margin-top:60px;padding:24px 42px;border-radius:26px}
 }
 
 /* Компьютер. */
 @media (hover:hover) and (pointer:fine) and (min-width:1000px){
-  main{max-width:1240px;padding:34px 40px 60px}
-  header{display:flex;justify-content:space-between;align-items:center;gap:32px;margin-bottom:52px}
+  main{max-width:1280px;padding:34px 40px 32px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:32px;margin-bottom:38px}
   .logo{display:block;margin:0}.logo p{margin-top:9px}
   #join{--n:11px;display:flex;height:92px}
   .l{display:flex;gap:24px;padding:10px 24px 0 26px;border-radius:18px 0 0 18px}
@@ -105,19 +108,15 @@ p{margin:0}
   .r{width:176px;padding:0 16px 0 18px}.r::before{top:16px;bottom:16px;border-width:3px}
   #join button{gap:10px;height:60px;border-radius:14px;font-size:19px}#join button svg{width:26px;height:26px}
   #join.go button:hover svg{transform:translateX(4px)}#join button svg{transition:transform .2s}
-  /* Первая игра во всю ширину, остальные по три в ряд. */
-  #games{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 26px;margin:0}
-  #games li:first-child{grid-column:1/-1}
-  #games a{height:100%;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:26px;padding:30px 30px 0}
-  #games h2{font-size:32px}
-  .shot{width:calc(100% + 8px);margin:0 -8px -22px 0;transform:rotate(3deg)}
-  #games li:first-child a{height:min(480px,62vh);min-height:400px;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;padding:0 0 0 56px}
-  #games li:first-child h2{font-size:clamp(56px,6.4vw,84px);overflow-wrap:normal}
-  #games li:first-child p{font-size:24px}
-  #games li:first-child .who{margin-top:22px;font-size:26px}
-  /* Не шире половины окна, иначе кадр закроет название. */
-  #games li:first-child .shot{width:min(max(81vh,520px),625px,49vw);margin:0 -20px 0 0}
-  #games a:hover .shot{transform:rotate(1.5deg) scale(1.02)}
+  /* Игры по три в ряд, одинаковые. */
+  #games{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 30px;margin:0}
+  #games a{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:20px;padding:30px 28px 0}
+  .mark{height:clamp(110px,15vh,150px)}
+  #games p{font-size:19px}
+  .shot{grid-area:auto;width:calc(100% + 34px);margin:4px -17px -24px;transform:rotate(3deg)}
+  #games li:nth-child(3n+2) .shot{transform:rotate(-2.5deg)}
+  #games a:hover .shot{transform:rotate(0) scale(1.03)}
+  #soon{justify-content:center;margin-top:56px;padding:18px 42px}
 }
 @media (prefers-reduced-motion:reduce){.shot,#join button svg{transition:none}.code:focus-within .now{animation:none}}
 </style>
@@ -141,7 +140,7 @@ p{margin:0}
 <section id="soon"><h2>Скоро</h2><p>Ещё игры для вашей компании</p></section>
 <noscript><p><a href="dublyash/" style="color:var(--gold)">Дубляшь!</a></p></noscript>
 </main>
-<script src="games.js?v=2"></script>
+<script src="games.js?v=3"></script>
 <script>
 // Вход в комнату: ведёт на partyv.ru/КОД, дальше адрес разбирает сервер (root.htaccess). Раскладка и регистр не важны, буквы те же, что в readCode из room.html.
 // Имя страница игрока берёт из dub:room:name, а отметка partyv:go говорит ей войти сразу, без второй такой же формы.
@@ -175,8 +174,9 @@ const list=document.getElementById('games');
 for(const g of GAMES){
   const li=document.createElement('li'),a=document.createElement('a'),box=document.createElement('div');
   const add=(t,s)=>{const e=document.createElement(t);e.textContent=s;box.append(e);return e};
-  a.href=encodeURIComponent(g.folder)+'/';a.style.background=g.color||'#5a4424';a.append(box);
-  add('h2',g.title);if(g.text)add('p',g.text);
+  a.href=encodeURIComponent(g.folder)+'/';a.style.background=g.color||'#5a4424';// Логотип рисунком, без него название текстом.
+  const h=document.createElement('h2');h.className='mark';if(g.logo){const i=new Image(...g.logoSize);i.alt=g.title;i.src=g.logo;h.append(i)}else h.textContent=g.title;a.append(h,box);
+  if(g.text)add('p',g.text);
   if(g.players){
     const w=add('div','');w.className='who';w.setAttribute('role','img');w.setAttribute('aria-label','Игроков: '+g.players);
     w.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><path d="M3 22c0-5.5 3.8-9 9-9s9 3.5 9 9z"/></svg>';w.append(g.players);
