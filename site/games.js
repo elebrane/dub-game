@@ -19,7 +19,7 @@ const GAMES = [
   {
     folder: 'svoyaigra',
     title: 'Своя игра',
-    text: 'Квиз с кнопкой: отвечайте с телефона',
+    text: 'Сразитесь в викторине',
     players: '1–10',
     color: '#2b3a8c',
     logo: 'logos/svoyaigra.svg', logoSize: [477, 271],
@@ -30,7 +30,7 @@ const GAMES = [
   {
     folder: 'tancy',
     title: 'Танцы с Виской и Севой',
-    text: 'Повторите танец за котами перед камерой',
+    text: 'Повторите танец за котами',
     players: '1–4',
     color: '#2a1457',
     logo: 'logos/tancy.svg', logoSize: [2006, 681],

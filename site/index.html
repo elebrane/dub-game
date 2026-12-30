@@ -70,10 +70,8 @@ p{margin:0}
 .who svg{width:25px;height:25px;fill:currentColor}
 /* Кадр наклонён и выходит за края карточки. */
 .shot{display:block;width:calc(100% + 8px);height:auto;margin:0 -8px -16px 0;border:4px solid #f4eadb;border-radius:14px;transform:rotate(3deg);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:transform .25s}
-/* Место будущих игр: пунктир и приглушённый текст, чтобы не принимали за кнопку. */
-#soon{margin-top:50px;padding:20px 24px;border:3px dashed rgba(244,234,219,.28);border-radius:22px;color:rgba(244,234,219,.62)}
-#soon h2{font-size:26px}
-#soon p{margin-top:6px}
+/* О будущих играх: просто строка в самом низу, чтобы не принимали за кнопку. */
+#soon{margin:56px 0 0;color:rgba(244,234,219,.62);font-size:22px;text-align:center}
 
 /* Планшет и билет в шапке компьютера: корешок с кнопкой сбоку. */
 @media (min-width:701px){
@@ -92,12 +90,12 @@ p{margin:0}
   .mark{grid-column:1;align-self:end;height:118px;padding:0}
   #games p{font-size:20px}
   .shot{grid-area:1/2/3/3;align-self:center;width:calc(100% + 16px);margin:0 -16px 0 0;transform:rotate(4deg)}
-  #soon{display:flex;align-items:baseline;gap:20px;margin-top:60px;padding:24px 42px;border-radius:26px}
+  #soon{margin-top:72px;font-size:26px}
 }
 
 /* Компьютер. */
 @media (hover:hover) and (pointer:fine) and (min-width:1000px){
-  main{max-width:1280px;padding:34px 40px 32px}
+  main{max-width:max(1240px,158svh);padding:34px 40px 32px}
   header{display:flex;justify-content:space-between;align-items:center;gap:32px;margin-bottom:38px}
   .logo{display:block;margin:0}.logo p{margin-top:9px}
   #join{--n:11px;display:flex;height:92px}
@@ -108,15 +106,16 @@ p{margin:0}
   .r{width:176px;padding:0 16px 0 18px}.r::before{top:16px;bottom:16px;border-width:3px}
   #join button{gap:10px;height:60px;border-radius:14px;font-size:19px}#join button svg{width:26px;height:26px}
   #join.go button:hover svg{transform:translateX(4px)}#join button svg{transition:transform .2s}
-  /* Игры по три в ряд, одинаковые. */
-  #games{grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 30px;margin:0}
-  #games a{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:20px;padding:30px 28px 0}
-  .mark{height:clamp(110px,15vh,150px)}
-  #games p{font-size:19px}
-  .shot{grid-area:auto;width:calc(100% + 34px);margin:4px -17px -24px;transform:rotate(3deg)}
+  /* Игры по три в ряд, одинаковые. Первый экран занят ими целиком, строка о новых играх ниже, её видно после прокрутки. */
+  #games{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(max(430px,100svh - 218px),auto);gap:60px 34px;margin:0}
+  #games a{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:20px;padding:clamp(20px,3.4vh,34px) 28px 0}
+  .mark{height:clamp(84px,17vh,190px)}
+  #games p{font-size:20px}
+  /* Ширина кадра ещё и по высоте окна: на низком экране карточка должна поместиться целиком. */
+  .shot{grid-area:auto;justify-self:center;width:min(100% + 34px,max(250px,(88svh - 370px)*1.21));margin:0 -17px -24px;transform:rotate(3deg)}
   #games li:nth-child(3n+2) .shot{transform:rotate(-2.5deg)}
   #games a:hover .shot{transform:rotate(0) scale(1.03)}
-  #soon{justify-content:center;margin-top:56px;padding:18px 42px}
+  #soon{margin:84px 0 40px}
 }
 @media (prefers-reduced-motion:reduce){.shot,#join button svg{transition:none}.code:focus-within .now{animation:none}}
 </style>
@@ -137,7 +136,7 @@ p{margin:0}
 </form>
 </header>
 <ul id="games"></ul>
-<section id="soon"><h2>Скоро</h2><p>Ещё игры для вашей компании</p></section>
+<h2 id="soon">Скоро будут ещё игры</h2>
 <noscript><p><a href="dublyash/" style="color:var(--gold)">Дубляшь!</a></p></noscript>
 </main>
 <script src="games.js?v=3"></script>
