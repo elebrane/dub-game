@@ -146,7 +146,12 @@ const DIR='dances/',DANCES=[ // who: по чьим лапам размечены
  {id:'vecherinka',name:'Вечеринка',who:'R',sec:28,pos:75,size:6005200},
  {id:'bantik',name:'Токио',who:'B',sec:27,pos:25,low:1,size:7079667},
  {id:'chasy',name:'Коко джамбо',who:'R',sec:13,pos:50,size:3033671},
- {id:'kuhnya',name:'Кухонный хит',who:'R',sec:12,pos:72,size:2172047}];
+ {id:'kuhnya',name:'Кухонный хит',who:'R',sec:12,pos:72,size:2172047},
+ {id:'neon',name:'Неон',who:'R',sec:22,pos:40,size:6520006},
+ {id:'zerkalo',name:'Ми чико',who:'R',sec:14,pos:88,size:3709964},
+ {id:'koridor',name:'В коридоре',who:'R',sec:15,pos:40,size:2983187},
+ {id:'selfi',name:'Звезда кадра',who:'R',sec:17,pos:45,size:2474077},
+ {id:'okno',name:'У окна',who:'R',sec:15,pos:0,low:1,size:2564243}];
 let DAY=DANCES[0],DANCE=null,K=[],clip=null; // clip нужен целиком: из него же собирается видео в конце
 const prog={};const script=id=>window.MOVES&&MOVES[id]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=DIR+id+'.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error(s.src))};document.head.append(s)});
 const box={},pull=d=>box[d.id]=box[d.id]||(async()=>{prog[d.id]={g:0,t:d.size};const[v]=await Promise.all([file(DIR+d.id+'.mp4',prog[d.id]),script(d.id)]);prog[d.id].g=d.size;return new Blob([v],{type:'video/mp4'})})().catch(e=>{delete box[d.id];throw e});
@@ -329,7 +334,7 @@ function keep(t){if(pend>5)return;const o={t,b:null},to=shots;to.push(o);pend++;
 function lagOf(rs){const d=rs.filter(r=>r.s>=.5&&r.a0!=null).map(r=>(r.a0+r.a1)/2-r.k.t).sort((a,b)=>a-b);return d.length<4?0:Math.max(0,Math.min(.35,d[d.length>>1]))}
 const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
 // Кадр ролика поднят на up пикселей, снизу пол дорисован; clear: ниже этой высоты лапы котов не двигаются, туда и встаёт игрок. floor: где в ролике кончается сам кадр.
-const STAGE={volna:{up:180,clear:610},vecherinka:{up:200,clear:560},bantik:{up:90,clear:690},chasy:{up:160,clear:620,floor:1115},kuhnya:{up:270,clear:540}},stage=()=>({up:150,clear:630,floor:1280,...STAGE[DAY.id]});
+const STAGE={volna:{up:180,clear:610},vecherinka:{up:200,clear:560},bantik:{up:90,clear:690},chasy:{up:160,clear:620,floor:1115},kuhnya:{up:270,clear:540},neon:{up:100,clear:700},zerkalo:{up:330,clear:640},koridor:{up:210,clear:510},selfi:{up:240,clear:430},okno:{up:0,clear:470}},stage=()=>({up:150,clear:630,floor:1280,...STAGE[DAY.id]});
 // На экране телефона видно 640 пикселей из 720 по ширине.
 // Туловище в пикселях: от и до, по числу игроков. Чем меньше размах рук в танце, тем крупнее.
 const BODY=[[230,340],[185,290],[155,235],[135,200]],EDGE=6,placeX=(i,n)=>40+640*(i+.5)/n;
